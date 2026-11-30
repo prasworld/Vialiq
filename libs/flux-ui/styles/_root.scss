@@ -129,6 +129,69 @@
   --ag-browser-color-scheme: dark;
 }
 
+// Legacy / class-based AG Grid stylesheet themes (.ag-theme-alpine, -quartz, -balham, -material)
+// declare --ag-* directly on the theme element with (0, 1, 0) specificity.
+// Emit Flux UI's --ag-* bindings directly on those selectors with (0, 2, 0)
+// ancestor/host specificity so they override AG Grid's built-in defaults
+// regardless of stylesheet import order (without matching .ag-theme-params-*).
+:root .ag-theme-alpine,
+:root .ag-theme-alpine-auto-dark,
+:root .ag-theme-quartz,
+:root .ag-theme-quartz-auto-dark,
+:root .ag-theme-balham,
+:root .ag-theme-balham-auto-dark,
+:root .ag-theme-material,
+:root .ag-theme-material-auto-dark,
+[data-theme='light'] .ag-theme-alpine,
+[data-theme='light'].ag-theme-alpine,
+[data-theme='light'] .ag-theme-alpine-auto-dark,
+[data-theme='light'].ag-theme-alpine-auto-dark,
+[data-theme='light'] .ag-theme-quartz,
+[data-theme='light'].ag-theme-quartz,
+[data-theme='light'] .ag-theme-quartz-auto-dark,
+[data-theme='light'].ag-theme-quartz-auto-dark,
+[data-theme='light'] .ag-theme-balham,
+[data-theme='light'].ag-theme-balham,
+[data-theme='light'] .ag-theme-balham-auto-dark,
+[data-theme='light'].ag-theme-balham-auto-dark,
+[data-theme='light'] .ag-theme-material,
+[data-theme='light'].ag-theme-material,
+[data-theme='light'] .ag-theme-material-auto-dark,
+[data-theme='light'].ag-theme-material-auto-dark {
+  @include theme.vi-ag-grid-theme('light');
+}
+
+[data-theme='dark'] .ag-theme-alpine,
+[data-theme='dark'].ag-theme-alpine,
+[data-theme='dark'] .ag-theme-alpine-auto-dark,
+[data-theme='dark'].ag-theme-alpine-auto-dark,
+[data-theme='dark'] .ag-theme-quartz,
+[data-theme='dark'].ag-theme-quartz,
+[data-theme='dark'] .ag-theme-quartz-auto-dark,
+[data-theme='dark'].ag-theme-quartz-auto-dark,
+[data-theme='dark'] .ag-theme-balham,
+[data-theme='dark'].ag-theme-balham,
+[data-theme='dark'] .ag-theme-balham-auto-dark,
+[data-theme='dark'].ag-theme-balham-auto-dark,
+[data-theme='dark'] .ag-theme-material,
+[data-theme='dark'].ag-theme-material,
+[data-theme='dark'] .ag-theme-material-auto-dark,
+[data-theme='dark'].ag-theme-material-auto-dark {
+  @include theme.vi-ag-grid-theme('dark');
+}
+
+:root .ag-theme-alpine-dark,
+:root .ag-theme-quartz-dark,
+:root .ag-theme-balham-dark,
+:root .ag-theme-material-dark {
+  @include theme.vi-theme(
+    theme.$vi-theme--dark,
+    $emit-custom-properties: true,
+    $emit-difference: true,
+    $browser-color-scheme: dark
+  );
+}
+
 /**
  * Strip var() wrapper from CSS custom properties
  * Used to extract the fallback value for :root initialization

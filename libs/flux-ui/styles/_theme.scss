@@ -210,6 +210,7 @@ $vi-theme--dark: map.merge(
 @mixin vi-ag-grid-theme($browser-color-scheme: null) {
   // Core surfaces & viewport
   --ag-accent-color: #{$color-primary};
+  --ag-alpine-active-color: #{$color-primary};
   --ag-background-color: #{$layer-01};
   --ag-data-background-color: #{$layer-01};
   --ag-wrapper-background-color: #{$layer-01};
@@ -217,11 +218,15 @@ $vi-theme--dark: map.merge(
   --ag-chrome-background-color: #{$layer-02};
   --ag-header-background-color: #{$layer-02};
   --ag-toolbar-background-color: #{$layer-02};
+  --ag-control-panel-background-color: #{$layer-02};
+  --ag-subheader-background-color: #{$layer-01};
   --ag-panel-background-color: #{$layer-01};
   --ag-panel-title-bar-background-color: #{$layer-02};
   --ag-side-bar-background-color: #{$layer-02};
   --ag-side-button-bar-background-color: #{$layer-02};
+  --ag-side-button-selected-background-color: #{$layer-01};
   --ag-menu-background-color: #{$layer-01};
+  --ag-chip-background-color: #{$layer-03};
   --ag-pinned-row-background-color: #{$layer-02};
   --ag-pinned-source-row-background-color: #{$layer-02};
   --ag-modal-overlay-background-color: #{$layer-overlay};
@@ -232,6 +237,9 @@ $vi-theme--dark: map.merge(
   --ag-text-color: #{$text-primary};
   --ag-cell-text-color: #{$text-primary};
   --ag-header-text-color: #{$text-secondary};
+  --ag-header-foreground-color: #{$text-secondary};
+  --ag-secondary-foreground-color: #{$text-tertiary};
+  --ag-disabled-foreground-color: #{$text-disabled};
   --ag-toolbar-text-color: #{$text-primary};
   --ag-subtle-text-color: #{$text-tertiary};
   --ag-menu-text-color: #{$text-primary};
@@ -266,7 +274,11 @@ $vi-theme--dark: map.merge(
 
   // Borders & resize handles
   --ag-border-color: #{$border-02};
+  --ag-secondary-border-color: #{$border-02};
   --ag-row-border: #{$border-width-thin} solid #{$border-02};
+  --ag-row-border-style: solid;
+  --ag-row-border-color: #{$border-02};
+  --ag-row-border-width: #{$border-width-thin};
   --ag-header-row-border: #{$border-width-thin} solid #{$border-02};
   --ag-footer-row-border: #{$border-width-thin} solid #{$border-02};
   --ag-pinned-column-border: #{$border-width-thin} solid #{$border-03};
@@ -283,14 +295,20 @@ $vi-theme--dark: map.merge(
   --ag-input-background-color: #{$input-bg};
   --ag-input-text-color: #{$input-text};
   --ag-input-border: #{$border-width-thin} solid #{$input-border};
+  --ag-input-border-color: #{$input-border};
+  --ag-input-border-color-invalid: #{$color-error};
   --ag-input-placeholder-text-color: #{$input-placeholder};
   --ag-input-icon-color: #{$text-secondary};
   --ag-input-focus-background-color: #{$input-bg};
   --ag-input-focus-text-color: #{$input-text};
   --ag-input-focus-border: #{$border-width-thin} solid #{$input-focus-ring};
+  --ag-input-focus-border-color: #{$input-focus-ring};
   --ag-input-focus-shadow: 0 0 0 2px #{$focus-ring-color};
+  --ag-input-focus-box-shadow: 0 0 0 2px #{$focus-ring-color};
+  --ag-input-error-focus-box-shadow: 0 0 0 2px #{$bg-error};
   --ag-input-disabled-background-color: #{$layer-disabled};
   --ag-input-disabled-border: #{$border-width-thin} solid #{$border-02};
+  --ag-input-disabled-border-color: #{$border-02};
   --ag-input-disabled-text-color: #{$text-disabled};
   --ag-input-invalid-background-color: #{$bg-error};
   --ag-input-invalid-border: #{$border-width-thin} solid #{$color-error};
@@ -322,6 +340,9 @@ $vi-theme--dark: map.merge(
   --ag-filter-panel-apply-button-background-color: #{$color-primary};
   --ag-column-panel-apply-button-color: #{$button-primary-text};
   --ag-column-panel-apply-button-background-color: #{$color-primary};
+  --ag-checkbox-background-color: #{$layer-01};
+  --ag-checkbox-checked-color: #{$color-primary};
+  --ag-checkbox-unchecked-color: #{$border-04};
   --ag-checkbox-unchecked-background-color: #{$layer-01};
   --ag-checkbox-unchecked-border-color: #{$border-04};
   --ag-checkbox-checked-background-color: #{$color-primary};
@@ -342,6 +363,7 @@ $vi-theme--dark: map.merge(
   --ag-tab-selected-background-color: #{$layer-01};
   --ag-tab-selected-text-color: #{$color-primary};
   --ag-tab-selected-underline-color: #{$color-primary};
+  --ag-selected-tab-underline-color: #{$color-primary};
   --ag-tab-selected-border-color: #{$border-02};
 
   // Status, tooltips, find/delta, DnD, shadows & typography
@@ -393,7 +415,9 @@ $vi-theme--dark: map.merge(
   $theme,
   $emit-custom-properties: false,
   $emit-difference: false,
-  $parent-theme: $vi-theme--light
+  $parent-theme: $vi-theme--light,
+  $emit-ag-grid: true,
+  $browser-color-scheme: null
 ) {
   @each $token-key, $token-value in $theme {
     // Only emit CSS custom properties if requested
@@ -416,7 +440,7 @@ $vi-theme--dark: map.merge(
     }
   }
 
-  @if $emit-custom-properties {
-    @include vi-ag-grid-theme();
+  @if $emit-custom-properties and $emit-ag-grid {
+    @include vi-ag-grid-theme($browser-color-scheme);
   }
 }
