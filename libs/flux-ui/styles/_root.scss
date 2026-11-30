@@ -9,8 +9,10 @@
  */
 
 @use 'variables' as *;
+@use 'theme' as theme;
 
 :root {
+  @include theme.vi-theme(theme.$vi-theme--light, $emit-custom-properties: true);
   // ========================================================================
   // Color Palettes
   // ========================================================================
@@ -108,6 +110,23 @@
   --vi-border-width-thin: #{strip-units($border-width-thin)};
   --vi-border-width-base: #{strip-units($border-width-base)};
   --vi-border-width-thick: #{strip-units($border-width-thick)};
+  --ag-browser-color-scheme: light;
+}
+
+:root[data-theme='light'],
+[data-theme='light'] {
+  @include theme.vi-theme(theme.$vi-theme--light, $emit-custom-properties: true);
+  --ag-browser-color-scheme: light;
+}
+
+:root[data-theme='dark'],
+[data-theme='dark'] {
+  @include theme.vi-theme(
+    theme.$vi-theme--dark,
+    $emit-custom-properties: true,
+    $emit-difference: true
+  );
+  --ag-browser-color-scheme: dark;
 }
 
 /**

@@ -32,7 +32,7 @@ $vi-theme--light: (
   'text-primary': $color-grey-900,
   'text-secondary': $color-grey-700,
   'text-tertiary': $color-grey-600,
-  'text-inverse': #ffffff,
+  'text-inverse': $color-white,
   'text-disabled': $color-grey-500,
   'text-helper': $color-grey-500,
   'text-success': $color-green-700,
@@ -51,7 +51,7 @@ $vi-theme--light: (
   'bg-info': $color-blue-100,
 
   // Layer/depth backgrounds (Light to Dark)
-  'layer-01': #ffffff,
+  'layer-01': $color-white,
   'layer-02': $color-grey-100,
   'layer-03': $color-grey-200,
   'layer-04': $color-grey-300,
@@ -74,25 +74,39 @@ $vi-theme--light: (
   'border-inverse-03': $color-grey-600,
   'border-inverse-04': $color-grey-500,
 
-  // Focus/interaction
+  // Focus/interaction & overlays
   'focus-ring': $color-blue-500,
-  'hover-overlay': rgba(0, 0, 0, 0.04),
-  'active-overlay': rgba(0, 0, 0, 0.08),
+  'focus-ring-color': $color-blue-200,
+  'layer-overlay': $scrim-light,
+  'hover-overlay': $overlay-hover-light,
+  'active-overlay': $overlay-active-light,
+
+  // Elevation shadows
+  'shadow-sm': $shadow-elevation-sm,
+  'shadow-md': $shadow-elevation-md,
+  'shadow-lg': $shadow-elevation-lg,
+  'shadow-xl': $shadow-elevation-xl,
   // Component-specific
   'button-primary-bg': $color-blue-600,
-  'button-primary-text': #ffffff,
+  'button-primary-text': $color-white,
   'button-secondary-bg': $color-grey-200,
   'button-secondary-text': $color-grey-900,
   'button-danger-bg': $color-red-600,
-  'button-danger-text': #ffffff,
+  'button-danger-text': $color-white,
 
-  'input-bg': #ffffff,
+  'input-bg': $color-white,
   'input-text': $color-grey-900,
   'input-border': $color-grey-200,
   'input-placeholder': $color-grey-500,
   'input-focus-ring': $color-blue-500,
 
-  'card-bg': #ffffff,
+  // Functional semantic aliases
+  'color-background': $color-white,
+  'color-foreground': $color-grey-900,
+  'color-border': $color-grey-200,
+  'color-secondary': $color-slate-100,
+
+  'card-bg': $color-white,
   'card-border': $color-grey-200
 );
 
@@ -120,29 +134,54 @@ $vi-theme--dark: map.merge(
     'layer-01': $color-grey-900,
     'layer-02': $color-grey-800,
     'layer-03': $color-grey-700,
+    'layer-04': $color-grey-600,
     'layer-selected': $color-primary,
     'layer-hover': $color-grey-800,
+    'layer-hover-01': $color-grey-800,
+    'layer-hover-02': $color-grey-700,
+    'layer-hover-03': $color-grey-600,
+    'layer-hover-04': $color-grey-500,
+    'layer-disabled': $color-grey-800,
     'layer-active': $color-grey-700,
 
     // Border colors — lighter for contrast
     'border-default': $color-grey-700,
     'border-strong': $color-grey-600,
     'border-subtle': $color-grey-800,
+    'border-01': $color-grey-800,
+    'border-02': $color-grey-700,
+    'border-03': $color-grey-600,
+    'border-04': $color-grey-500,
 
-    // Focus/interaction — adapted
+    // Functional semantic aliases
+    'color-background': $color-grey-900,
+    'color-foreground': $color-grey-100,
+    'color-border': $color-grey-700,
+    'color-secondary': $color-grey-700,
+
+    // Focus/interaction & overlays — adapted
     'focus-ring': $color-blue-400,
-    'hover-overlay': rgba(255, 255, 255, 0.04),
-    'active-overlay': rgba(255, 255, 255, 0.08),
+    'focus-ring-color': $color-blue-800,
+    'layer-overlay': $scrim-dark,
+    'hover-overlay': $overlay-hover-dark,
+    'active-overlay': $overlay-active-dark,
+
+    // Elevation shadows — adapted for dark surfaces
+    'shadow-sm': $shadow-elevation-dark-sm,
+    'shadow-md': $shadow-elevation-dark-md,
+    'shadow-lg': $shadow-elevation-dark-lg,
+    'shadow-xl': $shadow-elevation-dark-xl,
     // Component-specific
-    'button-primary-text': #ffffff,
+    'button-primary-text': $color-white,
     'button-secondary-bg': $color-grey-700,
     'button-secondary-text': $color-grey-100,
-    'button-danger-text': #ffffff,
+    'button-danger-text': $color-white,
 
     'input-bg': $color-grey-800,
     'input-text': $color-grey-100,
     'input-border': $color-grey-700,
     'input-placeholder': $color-grey-500,
+    'input-focus-ring': $color-blue-400,
 
     'card-bg': $color-grey-900,
     'card-border': $color-grey-800,
@@ -158,6 +197,184 @@ $vi-theme--dark: map.merge(
     'bg-info': $color-blue-900
   )
 );
+
+// ============================================================================
+// AG GRID THEME BINDING MIXIN
+// ============================================================================
+/**
+ * Binds AG Grid's exposed `--ag-*` CSS variables to Flux UI design tokens so
+ * AG Grid's default `alpine` theme (and derived UI controls) switch cleanly
+ * between light and dark palettes on login or runtime preference change.
+ */
+
+@mixin vi-ag-grid-theme($browser-color-scheme: null) {
+  // Core surfaces & viewport
+  --ag-accent-color: #{$color-primary};
+  --ag-background-color: #{$layer-01};
+  --ag-data-background-color: #{$layer-01};
+  --ag-wrapper-background-color: #{$layer-01};
+  --ag-odd-row-background-color: #{$layer-01};
+  --ag-chrome-background-color: #{$layer-02};
+  --ag-header-background-color: #{$layer-02};
+  --ag-toolbar-background-color: #{$layer-02};
+  --ag-panel-background-color: #{$layer-01};
+  --ag-panel-title-bar-background-color: #{$layer-02};
+  --ag-side-bar-background-color: #{$layer-02};
+  --ag-side-button-bar-background-color: #{$layer-02};
+  --ag-menu-background-color: #{$layer-01};
+  --ag-pinned-row-background-color: #{$layer-02};
+  --ag-pinned-source-row-background-color: #{$layer-02};
+  --ag-modal-overlay-background-color: #{$layer-overlay};
+  --ag-row-loading-skeleton-effect-color: #{$layer-03};
+
+  // Text & icons
+  --ag-foreground-color: #{$text-primary};
+  --ag-text-color: #{$text-primary};
+  --ag-cell-text-color: #{$text-primary};
+  --ag-header-text-color: #{$text-secondary};
+  --ag-toolbar-text-color: #{$text-primary};
+  --ag-subtle-text-color: #{$text-tertiary};
+  --ag-menu-text-color: #{$text-primary};
+  --ag-panel-title-bar-text-color: #{$text-primary};
+  --ag-panel-title-bar-icon-color: #{$text-secondary};
+  --ag-pinned-row-text-color: #{$text-primary};
+  --ag-pinned-source-row-text-color: #{$text-primary};
+  --ag-status-bar-label-color: #{$text-secondary};
+  --ag-status-bar-value-color: #{$text-primary};
+  --ag-icon-color: #{$text-secondary};
+  --ag-icon-button-color: #{$text-secondary};
+  --ag-icon-button-hover-color: #{$color-primary};
+  --ag-icon-button-hover-background-color: #{$layer-hover-01};
+  --ag-icon-button-active-color: #{$color-primary};
+  --ag-icon-button-active-background-color: #{$bg-info};
+  --ag-icon-button-active-indicator-color: #{$color-primary};
+  --ag-drag-handle-color: #{$text-tertiary};
+
+  // Hover, selection & range states
+  --ag-row-hover-color: #{$layer-hover-01};
+  --ag-row-header-hover-color: #{$layer-hover-01};
+  --ag-column-hover-color: #{$hover-overlay};
+  --ag-column-header-hover-color: #{$layer-hover-02};
+  --ag-header-cell-hover-background-color: #{$layer-hover-02};
+  --ag-header-cell-moving-background-color: #{$layer-03};
+  --ag-selected-row-background-color: #{$bg-info};
+  --ag-range-selection-border-color: #{$color-primary};
+  --ag-range-selection-background-color: #{$bg-info};
+  --ag-range-selection-highlight-color: #{$focus-ring-color};
+  --ag-range-header-highlight-color: #{$bg-info};
+  --ag-row-numbers-selected-color: #{$bg-info};
+
+  // Borders & resize handles
+  --ag-border-color: #{$border-02};
+  --ag-row-border: #{$border-width-thin} solid #{$border-02};
+  --ag-header-row-border: #{$border-width-thin} solid #{$border-02};
+  --ag-footer-row-border: #{$border-width-thin} solid #{$border-02};
+  --ag-pinned-column-border: #{$border-width-thin} solid #{$border-03};
+  --ag-pinned-row-border: #{$border-width-thin} solid #{$border-03};
+  --ag-side-panel-border: #{$border-width-thin} solid #{$border-02};
+  --ag-panel-title-bar-border: #{$border-width-thin} solid #{$border-02};
+  --ag-menu-border: #{$border-width-thin} solid #{$border-03};
+  --ag-menu-separator-color: #{$border-02};
+  --ag-tool-panel-separator-border: #{$border-width-thin} solid #{$border-02};
+  --ag-dialog-border: #{$border-width-thin} solid #{$border-03};
+  --ag-header-column-resize-handle-color: #{$border-03};
+
+  // Inputs, pickers & inline editors
+  --ag-input-background-color: #{$input-bg};
+  --ag-input-text-color: #{$input-text};
+  --ag-input-border: #{$border-width-thin} solid #{$input-border};
+  --ag-input-placeholder-text-color: #{$input-placeholder};
+  --ag-input-icon-color: #{$text-secondary};
+  --ag-input-focus-background-color: #{$input-bg};
+  --ag-input-focus-text-color: #{$input-text};
+  --ag-input-focus-border: #{$border-width-thin} solid #{$input-focus-ring};
+  --ag-input-focus-shadow: 0 0 0 2px #{$focus-ring-color};
+  --ag-input-disabled-background-color: #{$layer-disabled};
+  --ag-input-disabled-border: #{$border-width-thin} solid #{$border-02};
+  --ag-input-disabled-text-color: #{$text-disabled};
+  --ag-input-invalid-background-color: #{$bg-error};
+  --ag-input-invalid-border: #{$border-width-thin} solid #{$color-error};
+  --ag-input-invalid-text-color: #{$text-error};
+  --ag-picker-button-background-color: #{$input-bg};
+  --ag-picker-button-border: #{$border-width-thin} solid #{$input-border};
+  --ag-picker-button-focus-background-color: #{$input-bg};
+  --ag-picker-button-focus-border: #{$border-width-thin} solid #{$input-focus-ring};
+  --ag-picker-list-background-color: #{$layer-01};
+  --ag-picker-list-border: #{$border-width-thin} solid #{$border-03};
+  --ag-cell-editing-border: #{$border-width-thin} solid #{$focus-ring};
+  --ag-cell-editing-shadow: #{$shadow-md};
+  --ag-full-row-edit-invalid-background-color: #{$bg-error};
+
+  // Buttons, checkboxes, switches & tabs
+  --ag-button-background-color: #{$button-secondary-bg};
+  --ag-button-text-color: #{$button-secondary-text};
+  --ag-button-border: #{$border-width-thin} solid #{$border-03};
+  --ag-button-hover-background-color: #{$layer-hover-02};
+  --ag-button-hover-text-color: #{$button-secondary-text};
+  --ag-button-hover-border: #{$border-width-thin} solid #{$border-04};
+  --ag-button-active-background-color: #{$color-primary};
+  --ag-button-active-text-color: #{$button-primary-text};
+  --ag-button-active-border: #{$border-width-thin} solid #{$color-primary};
+  --ag-button-disabled-background-color: #{$layer-disabled};
+  --ag-button-disabled-text-color: #{$text-disabled};
+  --ag-button-disabled-border: #{$border-width-thin} solid #{$border-02};
+  --ag-filter-panel-apply-button-color: #{$button-primary-text};
+  --ag-filter-panel-apply-button-background-color: #{$color-primary};
+  --ag-column-panel-apply-button-color: #{$button-primary-text};
+  --ag-column-panel-apply-button-background-color: #{$color-primary};
+  --ag-checkbox-unchecked-background-color: #{$layer-01};
+  --ag-checkbox-unchecked-border-color: #{$border-04};
+  --ag-checkbox-checked-background-color: #{$color-primary};
+  --ag-checkbox-checked-border-color: #{$color-primary};
+  --ag-checkbox-checked-shape-color: #{$button-primary-text};
+  --ag-checkbox-indeterminate-background-color: #{$color-primary};
+  --ag-checkbox-indeterminate-border-color: #{$color-primary};
+  --ag-checkbox-indeterminate-shape-color: #{$button-primary-text};
+  --ag-toggle-button-on-background-color: #{$color-primary};
+  --ag-toggle-button-off-background-color: #{$border-04};
+  --ag-toggle-button-switch-background-color: #{$button-primary-text};
+  --ag-tab-bar-background-color: #{$layer-02};
+  --ag-tab-bar-border: #{$border-width-thin} solid #{$border-02};
+  --ag-tab-background-color: transparent;
+  --ag-tab-text-color: #{$text-secondary};
+  --ag-tab-hover-background-color: #{$layer-hover-01};
+  --ag-tab-hover-text-color: #{$color-primary};
+  --ag-tab-selected-background-color: #{$layer-01};
+  --ag-tab-selected-text-color: #{$color-primary};
+  --ag-tab-selected-underline-color: #{$color-primary};
+  --ag-tab-selected-border-color: #{$border-02};
+
+  // Status, tooltips, find/delta, DnD, shadows & typography
+  --ag-invalid-color: #{$color-error};
+  --ag-value-change-delta-up-color: #{$text-success};
+  --ag-value-change-delta-down-color: #{$text-error};
+  --ag-value-change-value-highlight-background-color: #{$bg-info};
+  --ag-find-match-color: #{$text-primary};
+  --ag-find-match-background-color: #{$bg-warning};
+  --ag-find-active-match-color: #{$button-primary-text};
+  --ag-find-active-match-background-color: #{$color-primary};
+  --ag-tooltip-background-color: #{$layer-02};
+  --ag-tooltip-text-color: #{$text-primary};
+  --ag-tooltip-border: #{$border-width-thin} solid #{$border-03};
+  --ag-tooltip-error-background-color: #{$bg-error};
+  --ag-tooltip-error-text-color: #{$text-error};
+  --ag-tooltip-error-border: #{$border-width-thin} solid #{$color-error};
+  --ag-drag-and-drop-image-background-color: #{$layer-01};
+  --ag-drag-and-drop-image-border: #{$border-width-thin} solid #{$border-03};
+  --ag-drag-and-drop-image-not-allowed-border: #{$border-width-thin} solid #{$color-error};
+  --ag-drag-and-drop-image-shadow: #{$shadow-lg};
+  --ag-focus-shadow: 0 0 0 2px #{$focus-ring-color};
+  --ag-focus-error-shadow: 0 0 0 2px #{$bg-error};
+  --ag-popup-shadow: #{$shadow-lg};
+  --ag-card-shadow: #{$shadow-md};
+  --ag-dropdown-shadow: #{$shadow-md};
+  --ag-menu-shadow: #{$shadow-lg};
+  --ag-dialog-shadow: #{$shadow-xl};
+  --ag-font-family: #{$font-family-base};
+  @if $browser-color-scheme != null {
+    --ag-browser-color-scheme: #{$browser-color-scheme};
+  }
+}
 
 // ============================================================================
 // VI-THEME MIXIN
@@ -197,5 +414,9 @@ $vi-theme--dark: map.merge(
         --vi-#{$token-key}: #{$token-value};
       }
     }
+  }
+
+  @if $emit-custom-properties {
+    @include vi-ag-grid-theme();
   }
 }

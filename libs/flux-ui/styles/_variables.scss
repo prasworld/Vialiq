@@ -25,6 +25,10 @@
 // SCSS BRIDGE VARIABLES
 // ============================================================================
 
+// -- Palette: Neutrals (white & cool slate surface) ----------
+$color-white: var(--vi-color-white, #ffffff);
+$color-slate-100: var(--vi-color-slate-100, #f0f4f8);
+
 // -- Palette: Grey  (text, borders, disabled) ---------------
 $color-grey-50: var(--vi-color-grey-50, #fafafa);
 $color-grey-100: var(--vi-color-grey-100, #f5f5f5);
@@ -141,14 +145,23 @@ $layer-selected: var(
   --vi-layer-selected,
   $color-primary
 ); // Primary selection background
+$overlay-hover-light: rgba(0, 0, 0, 0.04);
+$overlay-active-light: rgba(0, 0, 0, 0.08);
+$overlay-hover-dark: rgba(255, 255, 255, 0.04);
+$overlay-active-dark: rgba(255, 255, 255, 0.08);
+$scrim-light: rgba(0, 0, 0, 0.4);
+$scrim-dark: rgba(0, 0, 0, 0.65);
+
 $layer-dimmed: var(
   --vi-layer-dimmed,
   rgba(0, 0, 0, 0.02)
 ); // Faint tint for visual anchors
 $layer-overlay: var(
   --vi-layer-overlay,
-  rgba(0, 0, 0, 0.4)
+  $scrim-light
 ); // Scrim/backdrop for modals, drawers, sidebars
+$hover-overlay: var(--vi-hover-overlay, $overlay-hover-light);
+$active-overlay: var(--vi-active-overlay, $overlay-active-light);
 
 $layer-hover-01: var(--vi-layer-hover-01, #f3f4f6); // grey-100
 $layer-hover-02: var(--vi-layer-hover-02, #e5e7eb); // grey-200
@@ -161,6 +174,7 @@ $layer-inverse-hover: var(--vi-layer-inverse-hover, #1f2937); // grey-800
 
 $text-primary: var(--vi-text-primary, #111827); // grey-900
 $text-secondary: var(--vi-text-secondary, #4b5563); // grey-600
+$text-tertiary: var(--vi-text-tertiary, $color-grey-600);
 $text-primary-inverse: var(--vi-text-primary-inverse, #ffffff); // white
 $text-secondary-inverse: var(--vi-text-secondary-inverse, #d1d5db); // grey-300
 $text-inverse: var(--vi-text-inverse, #ffffff);
@@ -269,6 +283,29 @@ $letter-spacing-widest: var(--vi-letter-spacing-widest, 0.1em);
 
 // -- Primitive: Shadows ------------------------------------------------------
 
+// Raw light & dark elevation primitives (consumed by $vi-theme--light / $vi-theme--dark)
+$shadow-elevation-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.03);
+$shadow-elevation-md:
+  0 4px 6px -1px rgba(0, 0, 0, 0.05),
+  0 10px 15px -3px rgba(0, 0, 0, 0.1);
+$shadow-elevation-lg:
+  0 10px 15px -3px rgba(0, 0, 0, 0.05),
+  0 20px 25px -5px rgba(0, 0, 0, 0.1);
+$shadow-elevation-xl:
+  0 20px 25px -5px rgba(0, 0, 0, 0.05),
+  0 25px 50px -12px rgba(0, 0, 0, 0.15);
+
+$shadow-elevation-dark-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.35);
+$shadow-elevation-dark-md:
+  0 4px 10px -1px rgba(0, 0, 0, 0.5),
+  0 10px 18px -3px rgba(0, 0, 0, 0.45);
+$shadow-elevation-dark-lg:
+  0 10px 24px -3px rgba(0, 0, 0, 0.65),
+  0 4px 10px -2px rgba(0, 0, 0, 0.5);
+$shadow-elevation-dark-xl:
+  0 20px 36px -5px rgba(0, 0, 0, 0.7),
+  0 12px 24px -6px rgba(0, 0, 0, 0.6);
+
 // Premium multi-layered diffuse shadows
 $shadow-sm: var(--vi-shadow-sm, 0 1px 2px 0 rgba(0, 0, 0, 0.03));
 $shadow-md: var(
@@ -302,7 +339,18 @@ $shadow-inner-deep: var(
   inset 0 1px 2px rgba(0, 0, 0, 0.04)
 );
 
+// Component button & input semantic bridges
+$button-primary-text: var(--vi-button-primary-text, $color-white);
+$button-secondary-bg: var(--vi-button-secondary-bg, $color-grey-200);
+$button-secondary-text: var(--vi-button-secondary-text, $color-grey-900);
+$input-bg: var(--vi-input-bg, $layer-01);
+$input-text: var(--vi-input-text, $text-primary);
+$input-border: var(--vi-input-border, $border-03);
+$input-placeholder: var(--vi-input-placeholder, $text-helper);
+$input-focus-ring: var(--vi-input-focus-ring, $color-blue-500);
+
 // Focus Rings
+$focus-ring: var(--vi-focus-ring, $color-blue-500);
 $focus-ring-color: var(--vi-focus-ring-color, $color-blue-200);
 $focus-ring-shadow: var(--vi-focus-ring-shadow, 0 0 0 3px $focus-ring-color);
 $focus-ring-error-shadow: var(
