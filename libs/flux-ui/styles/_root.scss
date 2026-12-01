@@ -9,8 +9,10 @@
  */
 
 @use 'variables' as *;
+@use 'theme' as theme;
 
 :root {
+  @include theme.vi-theme(theme.$vi-theme--light, $emit-custom-properties: true);
   // ========================================================================
   // Color Palettes
   // ========================================================================
@@ -108,6 +110,58 @@
   --vi-border-width-thin: #{strip-units($border-width-thin)};
   --vi-border-width-base: #{strip-units($border-width-base)};
   --vi-border-width-thick: #{strip-units($border-width-thick)};
+  --ag-browser-color-scheme: light;
+}
+
+:root[data-theme='light'],
+[data-theme='light'] {
+  @include theme.vi-theme(theme.$vi-theme--light, $emit-custom-properties: true);
+  --ag-browser-color-scheme: light;
+}
+
+:root[data-theme='dark'],
+[data-theme='dark'] {
+  @include theme.vi-theme(
+    theme.$vi-theme--dark,
+    $emit-custom-properties: true,
+    $emit-difference: true
+  );
+  --ag-browser-color-scheme: dark;
+}
+
+// Legacy / class-based AG Grid stylesheet themes (.ag-theme-alpine, .ag-theme-material)
+// declare --ag-* directly on the theme element with (0, 1, 0) specificity.
+// Emit Flux UI's --ag-* bindings directly on those selectors with (0, 2, 0)
+// ancestor/host specificity so they override AG Grid's built-in defaults
+// regardless of stylesheet import order (without matching .ag-theme-params-*).
+// Intentionally scoped to Alpine and Material only — Flux UI does not require
+// other AG Grid CSS themes (e.g., Quartz, Balham, or *-auto-dark variants);
+// theme switching is driven explicitly by `[data-theme]` (add more selectors
+// here later only if an application adopts them).
+:root .ag-theme-alpine,
+:root .ag-theme-material,
+[data-theme='light'] .ag-theme-alpine,
+[data-theme='light'].ag-theme-alpine,
+[data-theme='light'] .ag-theme-material,
+[data-theme='light'].ag-theme-material {
+  @include theme.vi-ag-grid-theme('light');
+}
+
+[data-theme='dark'] .ag-theme-alpine,
+[data-theme='dark'].ag-theme-alpine,
+[data-theme='dark'] .ag-theme-material,
+[data-theme='dark'].ag-theme-material {
+  @include theme.vi-ag-grid-theme('dark');
+}
+
+:root .ag-theme-alpine-dark,
+:root .ag-theme-material-dark {
+  @include theme.vi-theme(
+    theme.$vi-theme--dark,
+    $emit-custom-properties: true,
+    $emit-difference: true,
+    $browser-color-scheme: dark
+  );
 }
 
 /**
