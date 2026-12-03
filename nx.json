@@ -164,6 +164,7 @@
       "specifierSource": "conventional-commits",
       "currentVersionResolver": "git-tag",
       "fallbackCurrentVersionResolver": "disk",
+      "updateDependents": "never",
       "git": {
         "commit": false,
         "tag": true

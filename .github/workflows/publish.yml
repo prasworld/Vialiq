@@ -72,12 +72,30 @@ jobs:
       - name: Prune orphan local tags
         run: git fetch origin --prune '+refs/tags/*:refs/tags/*'
 
+      # Determine which projects actually have direct bumping commits touching
+      # their library directory since their last release tag.
+      # Passing -p to nx release version (alongside updateDependents: "never"
+      # in nx.json) prevents dependency-only commits from triggering patch bumps
+      # in downstream libraries like web-components.
+      - name: Find directly releasable projects
+        id: releasable
+        run: |
+          PROJECTS=$(node tools/scripts/get-releasable-projects.mjs)
+          echo "Directly releasable projects: ${PROJECTS:-(none)}"
+          echo "projects=${PROJECTS}" >> "$GITHUB_OUTPUT"
+          if [ -n "$PROJECTS" ]; then
+            echo "has_releasable=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_releasable=false" >> "$GITHUB_OUTPUT"
+          fi
+
       # Parse conventional commits since each project's last git tag and bump
       # package.json + create a local annotated git tag for each changed project.
       # Commit types: feat -> minor, fix/refactor/perf -> patch, chore/docs -> no-op.
       # Projects with no new bumping commits are skipped automatically.
       - name: Version packages
-        run: npx nx release version
+        if: steps.releasable.outputs.has_releasable == 'true'
+        run: npx nx release version -p ${{ steps.releasable.outputs.projects }}
 
       # Compare on-disk versions to determine which projects were bumped.
       # Only those projects need to be built and published.
