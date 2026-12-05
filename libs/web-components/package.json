@@ -404,6 +404,22 @@
       "types": "./divider/vi-divider.d.ts",
       "default": "./divider/vi-divider.js"
     },
+    "./data-grid": {
+      "types": "./data-grid/index.d.ts",
+      "default": "./data-grid/index.js"
+    },
+    "./data-grid/vi-data-grid": {
+      "types": "./data-grid/vi-data-grid.d.ts",
+      "default": "./data-grid/vi-data-grid.js"
+    },
+    "./data-grid/angular": {
+      "types": "./data-grid/adapters/angular.d.ts",
+      "default": "./data-grid/adapters/angular.js"
+    },
+    "./data-grid/react": {
+      "types": "./data-grid/adapters/react.d.ts",
+      "default": "./data-grid/adapters/react.js"
+    },
     "./*": {
       "types": "./*.d.ts",
       "default": "./*.js"
@@ -411,8 +427,9 @@
   },
   "peerDependencies": {
     "@floating-ui/dom": ">=1.0.0",
-    "@vialiq/flux-ui": ">=0.26.0",
-    "@vialiq/icons": ">=0.12.0",
+    "@vialiq/flux-ui": ">=0.29.0",
+    "@vialiq/icons": ">=0.12.2",
+    "ag-grid-community": ">=36.0.0",
     "flatpickr": ">=4.6.0",
     "imask": ">=7.6.0",
     "lit": "^3.0.0",
@@ -471,7 +488,8 @@
     "masked-input/",
     "time-picker/",
     "float-button/",
-    "divider/"
+    "divider/",
+    "data-grid/"
   ],
   "peerDependenciesMeta": {
     "flatpickr": {

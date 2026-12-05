@@ -340,6 +340,22 @@ export default defineConfig({
           __dirname,
           'src/divider/index.ts',
         ),
+        'data-grid/vi-data-grid': path.resolve(
+          __dirname,
+          'src/data-grid/vi-data-grid.ts',
+        ),
+        'data-grid/index': path.resolve(
+          __dirname,
+          'src/data-grid/index.ts',
+        ),
+        'data-grid/adapters/angular': path.resolve(
+          __dirname,
+          'src/data-grid/adapters/angular.ts',
+        ),
+        'data-grid/adapters/react': path.resolve(
+          __dirname,
+          'src/data-grid/adapters/react.ts',
+        ),
       },
       formats: ['es'],
     },
@@ -352,6 +368,8 @@ export default defineConfig({
         /^@floating-ui\//,
         'flatpickr',
         /^flatpickr\//,
+        'ag-grid-community',
+        /^ag-grid-community\//,
         /^@vialiq\//, // Ensures other workspace libraries are treated as external dependencies
       ],
       output: {

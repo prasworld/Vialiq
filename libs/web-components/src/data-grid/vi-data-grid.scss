@@ -1,0 +1,169 @@
+/**
+ * vi-data-grid host and shadow styles.
+ *
+ * Outer chrome (card surface, toolbar, column chooser, loading overlay) lives
+ * in Shadow DOM using @vialiq/flux-ui design tokens while AG Grid renders into
+ * a slotted Light DOM viewport container so React Portals & Angular styles work cleanly.
+ */
+
+@use '@vialiq/flux-ui/styles/variables' as tokens;
+@use '@vialiq/flux-ui/styles/functions' as func;
+@use '@vialiq/flux-ui/styles/theme' as fluxTheme;
+
+:host {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+:host([hidden]) {
+  display: none !important;
+}
+
+:host(:not([auto-height])) {
+  height: var(--vi-data-grid-height, 480px);
+}
+
+:host([auto-height]) .vi-data-grid {
+  height: auto;
+}
+
+::slotted([slot='grid']) {
+  display: block;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+:host(:not([auto-height])) ::slotted([slot='grid']) {
+  height: 100%;
+}
+
+.vi-data-grid {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+  background-color: var(--vi-data-grid-bg, #{tokens.$layer-01});
+  border: #{tokens.$border-width-thin} solid
+    var(--vi-data-grid-border-color, #{tokens.$border-02});
+  border-radius: var(
+    --vi-data-grid-border-radius,
+    #{tokens.$border-radius-lg}
+  );
+  color: var(--vi-data-grid-color, #{tokens.$text-primary});
+  font-family: var(--vi-data-grid-font-family, #{tokens.$font-family-base});
+  overflow: visible;
+}
+
+.vi-data-grid__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: #{tokens.$spacing-sm};
+  padding: #{tokens.$spacing-xs} #{tokens.$spacing-md};
+  background-color: var(--vi-data-grid-toolbar-bg, #{tokens.$layer-02});
+  border-bottom: #{tokens.$border-width-thin} solid
+    var(--vi-data-grid-border-color, #{tokens.$border-02});
+  border-top-left-radius: var(
+    --vi-data-grid-border-radius,
+    #{tokens.$border-radius-lg}
+  );
+  border-top-right-radius: var(
+    --vi-data-grid-border-radius,
+    #{tokens.$border-radius-lg}
+  );
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.vi-data-grid__toolbar-start,
+.vi-data-grid__toolbar-end {
+  display: flex;
+  align-items: center;
+  gap: #{tokens.$spacing-xs};
+  flex-wrap: wrap;
+}
+
+.vi-data-grid__toolbar-label {
+  font-size: #{tokens.$font-size-xs};
+  font-weight: #{tokens.$font-weight-medium};
+  color: #{tokens.$text-secondary};
+}
+
+.vi-data-grid__column-chooser-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: #{tokens.$spacing-xs};
+  margin-bottom: #{tokens.$spacing-xs};
+  border-bottom: #{tokens.$border-width-thin} solid #{tokens.$border-02};
+  font-size: #{tokens.$font-size-xs};
+  font-weight: #{tokens.$font-weight-semibold};
+  color: #{tokens.$text-secondary};
+}
+
+.vi-data-grid__column-list {
+  display: flex;
+  flex-direction: column;
+  gap: #{tokens.$spacing-xs};
+  min-width: #{func.to-rem(210px)};
+  max-height: #{func.to-rem(280px)};
+  overflow-y: auto;
+  padding: #{tokens.$spacing-xs} 0;
+}
+
+.vi-data-grid__column-item {
+  display: flex;
+  align-items: center;
+  padding: #{func.to-rem(2px)} #{tokens.$spacing-xs};
+  border-radius: #{tokens.$border-radius-sm};
+
+  &:hover {
+    background-color: #{tokens.$layer-hover-01};
+  }
+}
+
+.vi-data-grid__viewport-wrapper {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.vi-data-grid__loading-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(
+    --vi-data-grid-loading-overlay-bg,
+    color-mix(in srgb, #{tokens.$layer-01} 65%, transparent)
+  );
+  backdrop-filter: blur(1px);
+  z-index: 5;
+}
+
+:host([color-scheme='dark']) {
+  color-scheme: dark;
+  @include fluxTheme.vi-theme(
+    fluxTheme.$vi-theme--dark,
+    $emit-custom-properties: true,
+    $emit-difference: true
+  );
+  --ag-browser-color-scheme: dark;
+}
+
+:host([color-scheme='light']) {
+  color-scheme: light;
+  @include fluxTheme.vi-theme(
+    fluxTheme.$vi-theme--light,
+    $emit-custom-properties: true
+  );
+  --ag-browser-color-scheme: light;
+}
