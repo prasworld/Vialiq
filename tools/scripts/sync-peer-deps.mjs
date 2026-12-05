@@ -32,7 +32,7 @@ const defaultWorkspaceRoot = resolve(dirname(fileURLToPath(import.meta.url)), '.
 
 /**
  * Find the highest valid SemVer version among `<libName>@*` git tags.
- * Returns null when no matching tags exist or git metadata is unavailable.
+ * Returns null when no matching tags exist; throws if git tag lookup fails.
  */
 export function getLatestTagVersion(libName, rootDir = defaultWorkspaceRoot, { mergedRef } = {}) {
   const prefix = `${libName}@`;
@@ -49,8 +49,7 @@ export function getLatestTagVersion(libName, rootDir = defaultWorkspaceRoot, { m
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    console.warn(`  Warning: Could not read git tags for ${libName} (${message}); falling back to local manifest version.`);
-    return null;
+    throw new Error(`Failed to list git tags for ${libName}: ${message}`);
   }
 
   let best = null;

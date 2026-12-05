@@ -35,7 +35,7 @@
       "inputs": ["default", "^production"]
     },
     "postbuild-publish": {
-      "cache": true,
+      "cache": false,
       "dependsOn": ["build"]
     },
     "@angular-devkit/build-angular:browser": {

@@ -14,6 +14,11 @@ on:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    # Serialize publish runs so overlapping pushes/dispatches never compute
+    # competing version baselines before the earlier run pushes its tags.
+    concurrency:
+      group: publish-packages
+      cancel-in-progress: false
     permissions:
       contents: write   # push annotated git tags
       id-token: write   # npm Trusted Publishing (OIDC provenance)

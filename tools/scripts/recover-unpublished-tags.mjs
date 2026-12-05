@@ -63,9 +63,25 @@ export function isNpmVersionPublished(pkgName, version, { exec = execFileSync } 
 }
 
 /**
+ * Return changed file paths under `libs/<lib>` between `tag` and `headRef`.
+ */
+export function getPackageChangesSinceTag(lib, tag, headRef = 'HEAD', rootDir = defaultWorkspaceRoot) {
+  const stdout = execFileSync(
+    'git',
+    ['diff', '--name-only', `${tag}..${headRef}`, '--', join('libs', lib)],
+    { cwd: rootDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+  );
+  return stdout
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+/**
  * Check release projects not bumped in this run; if their latest git tag on
- * `headRef` is not yet published on npm, write the tagged version into their
- * working-tree `package.json` and return their project names.
+ * `headRef` is not yet published on npm, verify the library has not changed
+ * since the tag, write the tagged version into its working-tree `package.json`,
+ * and return its project name.
  */
 export function recoverUnpublishedTags({
   preVersionsPath = '/tmp/pre-versions.json',
@@ -103,7 +119,15 @@ export function recoverUnpublishedTags({
       continue;
     }
 
-    console.error(`Recovering ${lib}@${tagVersion} (${pkg.name}@${tagVersion} is tagged in git but not published on npm)`);
+    const tag = `${lib}@${tagVersion}`;
+    const changedFiles = getPackageChangesSinceTag(lib, tag, headRef, rootDir);
+    if (changedFiles.length > 0) {
+      throw new Error(
+        `Cannot recover ${tag}: ${join('libs', lib)} has post-tag changes (${changedFiles.join(', ')}). Check out ${tag} directly to publish it, or release a new version.`,
+      );
+    }
+
+    console.error(`Recovering ${tag} (${pkg.name}@${tagVersion} is tagged in git but not published on npm)`);
     if (!dryRun && pkg.version !== tagVersion) {
       pkg.version = tagVersion;
       writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n');
