@@ -191,6 +191,7 @@ export class ViDataGrid<TData = any> extends ViElement {
   private _hasExplicitRowData = false;
   private _previousGridOptions: Record<string, unknown> = {};
   private _skipNextDensityThemeSync = false;
+  private _activeRowModelType: RowModelType = 'clientSide';
 
   private readonly _frameworkOverrides = new VialiqFrameworkOverrides(
     () => this.adapters,
@@ -248,10 +249,7 @@ export class ViDataGrid<TData = any> extends ViElement {
     this._isDestroyed = true;
     this._themeObserver?.disconnect();
     this._themeObserver = undefined;
-    if (this.gridApi) {
-      this.gridApi.destroy();
-      this.gridApi = undefined;
-    }
+    this._destroyGrid();
     super.disconnectedCallback();
   }
 
@@ -259,6 +257,12 @@ export class ViDataGrid<TData = any> extends ViElement {
     super.updated(changedProperties);
     this._syncExplicitDataFlags(changedProperties);
     if (!this.gridApi) return;
+
+    // rowModelType is immutable in AG Grid; recreate the grid when it changes.
+    if (this._getEffectiveRowModelType() !== this._activeRowModelType) {
+      this._recreateGrid();
+      return;
+    }
 
     if (changedProperties.has('columnDefs')) {
       this.gridApi.setGridOption(
@@ -544,6 +548,20 @@ export class ViDataGrid<TData = any> extends ViElement {
     return merged;
   }
 
+  private _destroyGrid(): void {
+    if (this.gridApi) {
+      this.gridApi.destroy();
+      this.gridApi = undefined;
+    }
+  }
+
+  private _recreateGrid(): void {
+    this._destroyGrid();
+    this._ensureLightDomViewport();
+    this._syncViewportThemeMode();
+    this._initGrid();
+  }
+
   private _initGrid(): void {
     if (!this._viewportEl || this.gridApi) return;
 
@@ -563,6 +581,7 @@ export class ViDataGrid<TData = any> extends ViElement {
       ...((this.gridOptions ?? {}) as Record<string, unknown>),
     };
     const options = this._buildMergedGridOptions();
+    this._activeRowModelType = options.rowModelType ?? 'clientSide';
     this.gridApi = createGrid(
       this._viewportEl,
       options,

@@ -1089,4 +1089,33 @@ describe('vi-data-grid', () => {
     ]);
     zonelessHandle.destroy();
   });
+
+  it('recreates the grid when rowModelType changes after initialization', async () => {
+    const el = document.createElement('vi-data-grid') as ViDataGrid;
+    el.columnDefs = [{ field: 'id' }];
+    el.rowData = [{ id: 1 }];
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    expect(el.gridApi?.getGridOption('rowModelType')).toBe('clientSide');
+    const initialApi = el.gridApi;
+
+    let getRowsCalled = false;
+    el.rowModelType = 'infinite';
+    el.datasource = {
+      getRows: (params) => {
+        getRowsCalled = true;
+        params.successCallback([{ id: 99 }], 1);
+      },
+    };
+    await el.updateComplete;
+    await new Promise((r) => setTimeout(r, 80));
+
+    expect(el.gridApi).toBeTruthy();
+    expect(el.gridApi).not.toBe(initialApi);
+    expect(el.gridApi?.getGridOption('rowModelType')).toBe('infinite');
+    expect(getRowsCalled).toBe(true);
+
+    el.remove();
+  });
 });

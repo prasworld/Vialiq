@@ -427,8 +427,8 @@
   },
   "peerDependencies": {
     "@floating-ui/dom": ">=1.0.0",
-    "@vialiq/flux-ui": ">=0.29.0",
-    "@vialiq/icons": ">=0.12.2",
+    "@vialiq/flux-ui": ">=0.26.0",
+    "@vialiq/icons": ">=0.12.0",
     "ag-grid-community": ">=36.0.0",
     "flatpickr": ">=4.6.0",
     "imask": ">=7.6.0",

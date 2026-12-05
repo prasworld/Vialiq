@@ -2872,20 +2872,16 @@ const columnDefs: ViColDef[] = [
 ];
 ```
 
-##### 4. Angular MFE: Native Angular Components with DI, Signals & `NgZone`
 ##### 4. Angular MFE: Zoneless Native Angular Components with DI & Signals (Angular 22+ Default)
 
-Register the Angular adapter once (e.g. in `provideAppInitializer`) so Angular standalone components work directly in `columnDefs` (`cellRenderer`, `cellEditor`, `filter`, `headerComponent`, `tooltipComponent`) with full DI (`EnvironmentInjector`, optional `elementInjector`) and Signal `input()` synchronization on refresh.
 Register the Angular adapter once (e.g. in `provideAppInitializer`) so Angular standalone components work directly in `columnDefs` (`cellRenderer`, `cellEditor`, `filter`, `headerComponent`, `tooltipComponent`) with full DI (`EnvironmentInjector`, optional `elementInjector`) and Signal `input()` synchronization on refresh — with **no `NgZone` or `zone.js` dependency required** (matching Angular 22+ zoneless defaults):
 
 ```ts
-// app.config.ts
 // app.config.ts (Zoneless — Angular 22+ default)
 import {
   ApplicationRef,
   EnvironmentInjector,
   Injector,
-  NgZone,
   createComponent,
   inject,
   provideAppInitializer,
@@ -2894,21 +2890,18 @@ import { registerViGridAdapter } from '@vialiq/web-components/data-grid';
 import { createAngularGridAdapter } from '@vialiq/web-components/data-grid/angular';
 
 provideAppInitializer(() => {
-  const zone = inject(NgZone);
   registerViGridAdapter(
     createAngularGridAdapter({
       createComponent,
       appRef: inject(ApplicationRef),
       envInjector: inject(EnvironmentInjector),
       elementInjector: inject(Injector), // optional route/component DI scope
-      runOutsideZone: (fn) => zone.runOutsideAngular(fn), // keep grid scroll/draw off zone
-      runInZone: (fn) => zone.run(fn),
     }),
   );
 });
 ```
 
-> **Legacy `zone.js` apps:** If your app still uses `provideZoneChangeDetection()` / `zone.js`, inject `NgZone` and pass `runOutsideZone: (fn) => zone.runOutsideAngular(fn)` and `runInZone: (fn) => zone.run(fn)` so AG Grid internal scroll/timer loops stay outside the zone while user event handlers stay inside.
+> **Legacy `zone.js` apps only:** If your app still uses `provideZoneChangeDetection()` / `zone.js`, inject `NgZone` and pass `runOutsideZone: (fn) => zone.runOutsideAngular(fn)` and `runInZone: (fn) => zone.run(fn)` into `createAngularGridAdapter(...)` so AG Grid internal scroll/timer loops stay outside the zone while user event handlers stay inside.
 
 Pass the component class directly inside `columnDefs`:
 
