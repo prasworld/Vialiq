@@ -14,6 +14,11 @@ on:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    # Serialize publish runs so overlapping pushes/dispatches never compute
+    # competing version baselines before the earlier run pushes its tags.
+    concurrency:
+      group: publish-packages
+      cancel-in-progress: false
     permissions:
       contents: write   # push annotated git tags
       id-token: write   # npm Trusted Publishing (OIDC provenance)
@@ -72,27 +77,60 @@ jobs:
       - name: Prune orphan local tags
         run: git fetch origin --prune '+refs/tags/*:refs/tags/*'
 
+      # Determine which projects actually have direct bumping commits touching
+      # their library directory since their last release tag.
+      # Passing -p to nx release version (alongside updateDependents: "never"
+      # in nx.json) prevents dependency-only commits from triggering patch bumps
+      # in downstream libraries like web-components.
+      - name: Find directly releasable projects
+        id: releasable
+        run: |
+          PROJECTS=$(node tools/scripts/get-releasable-projects.mjs)
+          echo "Directly releasable projects: ${PROJECTS:-(none)}"
+          echo "projects=${PROJECTS}" >> "$GITHUB_OUTPUT"
+          if [ -n "$PROJECTS" ]; then
+            echo "has_releasable=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_releasable=false" >> "$GITHUB_OUTPUT"
+          fi
+
       # Parse conventional commits since each project's last git tag and bump
       # package.json + create a local annotated git tag for each changed project.
       # Commit types: feat -> minor, fix/refactor/perf -> patch, chore/docs -> no-op.
       # Projects with no new bumping commits are skipped automatically.
       - name: Version packages
-        run: npx nx release version
+        if: steps.releasable.outputs.has_releasable == 'true'
+        run: npx nx release version -p ${{ steps.releasable.outputs.projects }}
 
-      # Compare on-disk versions to determine which projects were bumped.
-      # Only those projects need to be built and published.
+      # On manual workflow_dispatch retries, detect any project whose latest
+      # release tag already exists in git history but is not yet live on npm
+      # (e.g. a prior run pushed tags before npm publish succeeded), and sync
+      # its on-disk package.json version so build/publish can recover it.
+      - name: Recover tagged but unpublished packages
+        id: recover
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          RECOVERED=$(node tools/scripts/recover-unpublished-tags.mjs /tmp/pre-versions.json)
+          echo "Recovered projects: ${RECOVERED:-(none)}"
+          echo "projects=${RECOVERED}" >> "$GITHUB_OUTPUT"
+
+      # Compare on-disk versions (plus any recovered tagged-but-unpublished
+      # projects) to determine which packages need to be built and published.
       - name: Find bumped projects
         id: bumped
+        env:
+          RECOVERED_PROJECTS: ${{ steps.recover.outputs.projects }}
         run: |
           node -e "
             const fs = require('fs');
             const pre = JSON.parse(fs.readFileSync('/tmp/pre-versions.json', 'utf8'));
+            const recovered = new Set((process.env.RECOVERED_PROJECTS || '').split(',').filter(Boolean));
             const nx = JSON.parse(fs.readFileSync('nx.json', 'utf8'));
             const libs = nx.release.projects;
             const bumped = [];
             for (const l of libs) {
               const cur = JSON.parse(fs.readFileSync('libs/' + l + '/package.json', 'utf8')).version;
-              if (cur !== pre[l]) bumped.push(l);
+              if (cur !== pre[l] || recovered.has(l)) bumped.push(l);
             }
             const out = bumped.join(',');
             console.log('Bumped projects: ' + (out || '(none)'));
@@ -114,7 +152,8 @@ jobs:
         env:
           NPM_CONFIG_PROVENANCE: true
 
-      # Push ONLY the annotated tags created in this run (one per bumped project).
+      # Push ONLY the annotated tags created in this run (one per bumped project),
+      # skipping tags already present on origin (e.g. during recovery retries).
       # Pushing 'git push origin --tags' would push every local tag, which could
       # include orphan tags left by an earlier run on a reused runner.
       # Tags follow the nx release pattern: <projectName>@<version>
@@ -127,12 +166,17 @@ jobs:
         if: steps.bumped.outputs.has_bumps == 'true'
         run: |
           node -e "
-            const { execSync } = require('child_process');
+            const { execFileSync, execSync } = require('child_process');
             const fs = require('fs');
             const bumped = process.env.BUMPED_LIBS.split(',').filter(Boolean);
             for (const lib of bumped) {
               const pkg = JSON.parse(fs.readFileSync('libs/' + lib + '/package.json', 'utf8'));
               const tag = lib + '@' + pkg.version;
+              const existing = execFileSync('git', ['ls-remote', '--tags', 'origin', 'refs/tags/' + tag], { encoding: 'utf8' }).trim();
+              if (existing) {
+                console.log('Tag already exists on origin, skipping push: ' + tag);
+                continue;
+              }
               console.log('Pushing tag: ' + tag);
               execSync('git push origin refs/tags/' + tag, { stdio: 'inherit' });
             }

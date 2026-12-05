@@ -35,7 +35,7 @@
       "inputs": ["default", "^production"]
     },
     "postbuild-publish": {
-      "cache": true,
+      "cache": false,
       "dependsOn": ["build"]
     },
     "@angular-devkit/build-angular:browser": {
@@ -164,6 +164,7 @@
       "specifierSource": "conventional-commits",
       "currentVersionResolver": "git-tag",
       "fallbackCurrentVersionResolver": "disk",
+      "updateDependents": "never",
       "git": {
         "commit": false,
         "tag": true
