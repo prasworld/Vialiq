@@ -16,6 +16,9 @@ npm install @vialiq/web-components lit
 
 # If you plan to use programmatic services (like Toast or Message):
 npm install tsyringe reflect-metadata
+
+# If you plan to use Data Grid (vi-data-grid):
+npm install ag-grid-community @vialiq/flux-ui
 ```
 
 ## Integration Guide
@@ -32,6 +35,11 @@ import '@vialiq/web-components/button';
 
 // Good: Imports only the input component
 import '@vialiq/web-components/input';
+
+// Good: Imports only the AG Grid-powered data grid (and optional framework adapters)
+import '@vialiq/web-components/data-grid';
+import { createAngularGridAdapter } from '@vialiq/web-components/data-grid/angular';
+import { createReactGridAdapter } from '@vialiq/web-components/data-grid/react';
 ```
 
 If you prefer to import all components, or if you need helper classes and TypeScript types, you can import from the main package entrypoint:
@@ -2433,6 +2441,608 @@ The [ViFloatButton](./src/float-button/vi-float-button.ts) component provides a 
     <vi-icon slot="icon" name="printer"></vi-icon>
   </vi-float-button>
 </vi-float-button-group>
+```
+
+---
+
+### Data Grid ([vi-data-grid](./src/data-grid/vi-data-grid.ts))
+
+The [ViDataGrid](./src/data-grid/vi-data-grid.ts) component (`<vi-data-grid>`) wraps **AG Grid Community** with `@vialiq/flux-ui` design token theming (`alpine` default preset + `material` option, plus Light/Dark CSS variable mapping), an optional toolbar (density switcher, column visibility chooser, layout reset), and **zero-dependency adapter subpaths** for Angular, React, Lit, and vanilla JS custom cell renderers/editors/filters/headers.
+
+> **Important Usage & Theming Constraints:**
+> - **Do not nest `<vi-data-grid>` inside another component's `ShadowRoot`:** Always render `<vi-data-grid>` in Light DOM (if used inside a custom web-component shell, project it from Light DOM via `<slot>` rather than placing `<vi-data-grid>` directly inside that host's shadow template). AG Grid relies on document-level injected styles, Light DOM `[slot="grid"]` rendering for React Portals/Angular global styles, `document.body` popup mounting, and Light DOM `[data-theme]` ancestor resolution.
+> - **Single active document theme:** Load `@vialiq/flux-ui/flux-ui.css` once in your app shell and set `[data-theme="light"]` or `[data-theme="dark"]` on `<html>` / `<body>` (default `grid-theme="alpine"`, `color-scheme="auto"`). Applications should maintain one active color mode at a time rather than mixing light and dark grids simultaneously on the same page.
+> - **App-owned persistence:** Layout and filter persistence is intentionally left to host applications (no automatic `localStorage` writes).
+
+#### Package Subpaths
+
+| Subpath | Exports | Purpose |
+| :--- | :--- | :--- |
+| `@vialiq/web-components/data-grid` | `ViDataGrid`, `litCell`, `vanillaCell`, `litGridAdapter`, `registerViGridAdapter`, `unregisterViGridAdapter`, `getRegisteredViGridAdapters`, `clearViGridAdapters`, `createVialiqGridTheme`, AG Grid types | Registers `<vi-data-grid>` and provides core helpers & TypeScript types |
+| `@vialiq/web-components/data-grid/angular` | `createAngularGridAdapter` | Mounts standalone/NgModule Angular components inside grid cells, editors, filters, and headers with DI, Signals & `NgZone` support |
+| `@vialiq/web-components/data-grid/react` | `createReactGridAdapter` | Mounts React components via `ReactDOM.createPortal` inside `<PortalHost />`, preserving full React Context |
+
+#### Properties & Attributes
+
+| Attribute | Property | Type | Default | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `—` | `columnDefs` | `Array<ViColDef<TData> \| ViColGroupDef<TData>>` | `[]` | Column definitions (`defaultColDef` defaults to `sortable: true`, `resizable: true`, `filter: true`). |
+| `—` | `rowData` | `TData[]` | `[]` | Client-side row dataset (`row-model-type="clientSide"`). |
+| `row-model-type` | `rowModelType` | `'clientSide' \| 'infinite'` | `'clientSide'` | AG Grid row model (`'infinite'` streams blocks via `datasource`). |
+| `—` | `datasource` | `IDatasource` | `undefined` | Block datasource used when `row-model-type="infinite"`. |
+| `—` | `defaultColDef` | `ViColDef<TData>` | `{}` | Column defaults merged over `{ sortable: true, resizable: true, filter: true }`. |
+| `—` | `gridOptions` | `ViGridOptions<TData>` | `{}` | Native AG Grid options (selection, quick filter, cache tuning, callbacks, etc.). |
+| `—` | `modules` | `Module[]` | `[AllCommunityModule]` | Optional AG Grid modules array override. |
+| `—` | `adapters` | `ViGridFrameworkAdapter[]` | `[]` | Per-instance framework adapters (supplements globally registered adapters). |
+| `density` | `density` | `'compact' \| 'default' \| 'comfortable'` | `'default'` | Controls row height (`34`/`44`/`56`), header height (`34`/`40`/`46`), and horizontal cell padding. |
+| `grid-theme` | `gridTheme` | `'alpine' \| 'material'` | `'alpine'` | AG Grid theme preset (`themeAlpine` or `themeMaterial`). |
+| `color-scheme` | `colorScheme` | `'auto' \| 'light' \| 'dark'` | `'auto'` | Surface color scheme (`'auto'` follows the nearest `[data-theme]` ancestor or `:root`). |
+| `auto-height` | `autoHeight` | `boolean` | `false` | Expands height vertically to fit all rows (`domLayout: 'autoHeight'`). |
+| `loading` | `loading` | `boolean` | `false` | Displays a centered `<vi-spin>` loading overlay over the grid viewport. |
+| `pagination` | `pagination` | `boolean` | `false` | Enables client-side pagination controls. |
+| `pagination-page-size` | `paginationPageSize` | `number` | `20` | Number of rows per page when `pagination` is enabled. |
+| `show-toolbar` | `showToolbar` | `boolean` | `false` | Renders the top toolbar (custom slots, density switcher, column chooser, reset). |
+| `show-column-chooser` | `showColumnChooser` | `boolean` | `true` | Shows the Columns visibility popover in the toolbar. |
+| `show-density-selector` | `showDensitySelector` | `boolean` | `true` | Shows the Compact / Default / Comfortable density selector in the toolbar. |
+| `show-reset` | `showReset` | `boolean` | `true` | Shows the Reset button in the toolbar (calls `resetLayout()`). |
+
+#### Public Properties & Methods
+
+- `gridApi?: GridApi<TData>` — Underlying AG Grid `GridApi` instance once initialized.
+- `resetLayout(): void` — Resets column state (`resetColumnState()`), clears active filters if present, restores `density` to `'default'`, and emits `vi-grid-reset`.
+
+#### Slots
+
+- `toolbar-start`: Custom controls (e.g., search inputs, bulk action buttons) placed on the left side of the toolbar.
+- `toolbar-end`: Custom controls placed on the right side of the toolbar before the built-in controls.
+- `grid`: Internal Light DOM viewport container managed automatically by `<vi-data-grid>`.
+
+#### Custom Events
+
+All `<vi-data-grid>` custom events dispatch with `{ bubbles: true, composed: true }` so listeners attached cleanly outside Shadow DOM (or on parent containers) receive them. Exported detail interfaces are available from `@vialiq/web-components/data-grid`.
+
+| Event | Detail Type | Payload (`event.detail`) | When Fired |
+| :--- | :--- | :--- | :--- |
+| `vi-grid-ready` | `ViGridReadyDetail<TData>` | `{ api: GridApi<TData> }` | Fired on mount when AG Grid initializes (`grid.gridApi` is already set before dispatch). |
+| `vi-grid-selection-change` | `ViGridSelectionChangeDetail<TData>` | `{ selectedRows: TData[] }` | Fired whenever row selection changes (`event.api.getSelectedRows()`). |
+| `vi-grid-cell-value-changed` | `ViGridCellValueChangedDetail<TData>` | `{ field?: string; oldValue: unknown; newValue: unknown; data: TData }` | Fired when an edited cell commits a changed value. |
+| `vi-grid-density-change` | `ViGridDensityChangeDetail` | `{ density: ViDataGridDensity; previousDensity: ViDataGridDensity }` | Fired when row density changes via toolbar switcher or `resetLayout()`. |
+| `vi-grid-reset` | `ViGridResetDetail<TData>` | `{ api?: GridApi<TData> }` | Fired when `resetLayout()` or the toolbar Reset button runs. |
+
+> For additional AG Grid lifecycle or interaction callbacks (`onSortChanged`, `onFilterChanged`, `onRowClicked`, `onPaginationChanged`, `onColumnResized`, etc.), pass them on `gridOptions`. Both custom events and `gridOptions.on*` handlers automatically run inside AG Grid's `wrapOutgoing` hook (preserving Angular `NgZone` detection when configured).
+> For additional AG Grid lifecycle or interaction callbacks (`onSortChanged`, `onFilterChanged`, `onRowClicked`, `onPaginationChanged`, `onColumnResized`, etc.), pass them on `gridOptions`. In zoneless Angular (Angular 22+ default), Signals and Angular template event bindings handle change detection natively; legacy Zone.js apps can optionally pass `runInZone` so callbacks and events run inside `NgZone`.
+
+##### Handling Custom Events & Accessing `gridApi`
+
+**Vanilla DOM / TypeScript:**
+
+```ts
+import '@vialiq/web-components/data-grid';
+import type {
+  ViDataGrid,
+  ViGridCellValueChangedDetail,
+  ViGridDensityChangeDetail,
+  ViGridReadyDetail,
+  ViGridResetDetail,
+  ViGridSelectionChangeDetail,
+} from '@vialiq/web-components/data-grid';
+
+const grid = document.querySelector<ViDataGrid<StudyRow>>('#studies-grid')!;
+
+function setupWithApi(api: NonNullable<ViDataGrid<StudyRow>['gridApi']>) {
+  api.sizeColumnsToFit();
+}
+
+// `vi-grid-ready` fires synchronously during initial mount; guard if attaching imperatively after upgrade:
+if (grid.gridApi) {
+  setupWithApi(grid.gridApi);
+} else {
+  grid.addEventListener('vi-grid-ready', (e) => {
+    const { api } = (e as CustomEvent<ViGridReadyDetail<StudyRow>>).detail;
+    setupWithApi(api);
+  });
+}
+
+grid.addEventListener('vi-grid-selection-change', (e) => {
+  const { selectedRows } = (e as CustomEvent<ViGridSelectionChangeDetail<StudyRow>>).detail;
+  console.log('Selected:', selectedRows);
+});
+
+grid.addEventListener('vi-grid-cell-value-changed', (e) => {
+  const { field, oldValue, newValue, data } =
+    (e as CustomEvent<ViGridCellValueChangedDetail<StudyRow>>).detail;
+  console.log(`Updated ${field}: ${oldValue} -> ${newValue}`, data);
+});
+
+grid.addEventListener('vi-grid-density-change', (e) => {
+  const { density, previousDensity } = (e as CustomEvent<ViGridDensityChangeDetail>).detail;
+  console.log(`Density: ${previousDensity} -> ${density}`);
+});
+
+grid.addEventListener('vi-grid-reset', (e) => {
+  const { api } = (e as CustomEvent<ViGridResetDetail<StudyRow>>).detail;
+  api?.deselectAll();
+});
+```
+
+**Lit Template:**
+
+```ts
+html`
+  <vi-data-grid
+    show-toolbar
+    .columnDefs=${columns}
+    .rowData=${rows}
+    @vi-grid-ready=${(e: CustomEvent<ViGridReadyDetail<StudyRow>>) => {
+      e.detail.api.autoSizeAllColumns();
+    }}
+    @vi-grid-selection-change=${(e: CustomEvent<ViGridSelectionChangeDetail<StudyRow>>) => {
+      selected = e.detail.selectedRows;
+    }}
+    @vi-grid-cell-value-changed=${(e: CustomEvent<ViGridCellValueChangedDetail<StudyRow>>) => {
+      saveCellEdit(e.detail.data, e.detail.field, e.detail.newValue);
+    }}
+    @vi-grid-density-change=${(e: CustomEvent<ViGridDensityChangeDetail>) => {
+      saveDensityPreference(e.detail.density);
+    }}
+    @vi-grid-reset=${() => {
+      clearSavedGridState();
+    }}
+  ></vi-data-grid>
+`;
+```
+
+**Angular Template (`CUSTOM_ELEMENTS_SCHEMA`):**
+
+```html
+<vi-data-grid
+  show-toolbar
+  [columnDefs]="columns"
+  [rowData]="rows"
+  (vi-grid-ready)="onGridReady($event)"
+  (vi-grid-selection-change)="onSelectionChange($event)"
+  (vi-grid-cell-value-changed)="onCellValueChanged($event)"
+  (vi-grid-density-change)="onDensityChange($event)"
+  (vi-grid-reset)="onGridReset($event)"
+></vi-data-grid>
+```
+
+```ts
+onGridReady(event: Event) {
+  const { api } = (event as CustomEvent<ViGridReadyDetail<StudyRow>>).detail;
+  this.gridApi = api;
+}
+
+onCellValueChanged(event: Event) {
+  const { field, oldValue, newValue, data } =
+    (event as CustomEvent<ViGridCellValueChangedDetail<StudyRow>>).detail;
+  this.studyService.patchRow(data, { [field!]: newValue, previous: oldValue });
+}
+```
+
+**React 19+ (and React &lt;19):**
+
+```tsx
+// React 19 supports Custom Element events directly via `on<event-name>` props:
+<vi-data-grid
+  show-toolbar
+  columnDefs={columns}
+  rowData={rows}
+  onvi-grid-ready={(e: CustomEvent<ViGridReadyDetail<StudyRow>>) => {
+    gridApiRef.current = e.detail.api;
+  }}
+  onvi-grid-cell-value-changed={(e: CustomEvent<ViGridCellValueChangedDetail<StudyRow>>) => {
+    persistEdit(e.detail);
+  }}
+  onvi-grid-reset={() => clearSavedState()}
+/>
+```
+
+> In **React &lt;19**, bind custom events via `useEffect` + `ref.current?.addEventListener('vi-grid-ready', ...)` instead of JSX props.
+
+#### CSS Parts & Custom Properties
+
+- **CSS Parts:** `container`, `toolbar`, `viewport`
+- **Structural CSS Variables:** `--vi-data-grid-height` (default `480px` when `auto-height` is off), `--vi-data-grid-bg`, `--vi-data-grid-border-color`, `--vi-data-grid-border-radius`, `--vi-data-grid-color`, `--vi-data-grid-font-family`, `--vi-data-grid-toolbar-bg`, `--vi-data-grid-loading-overlay-bg`
+
+##### Overriding CSS & Theme Tokens from Your Application (No `@vialiq/flux-ui` Rebuild Required)
+
+Because `@vialiq/flux-ui` binds AG Grid's `--ag-*` tokens to dynamic `--vi-*` variables and AG Grid v36 reads theme parameters via zero-specificity `:where(.ag-theme-inherit-*)` inheritance inside `<div slot="grid">`, applications can customize colors, typography, row/header sizing, and Shadow DOM chrome at runtime without rebuilding `@vialiq/flux-ui`:
+
+1. **Per-Grid or Scoped Selector Overrides (Recommended — beats `[data-theme]` and `color-scheme="..."`):**
+
+   Target `<vi-data-grid>` directly (or a class on it). Host-targeted CSS in your app wins over both `:root`/`[data-theme]` defaults and internal `:host([color-scheme='...'])` styles:
+
+   ```css
+   vi-data-grid.studies-grid {
+     /* Outer Shadow DOM card & toolbar chrome */
+     --vi-data-grid-height: 560px;
+     --vi-data-grid-border-color: #cbd5e1;
+     --vi-data-grid-border-radius: 10px;
+     --vi-data-grid-toolbar-bg: #f8fafc;
+
+     /* Light DOM AG Grid surface & colors */
+     --ag-accent-color: #0ea5e9;
+     --ag-header-background-color: #f8fafc;
+     --ag-row-hover-color: rgba(14, 165, 233, 0.08);
+     --ag-selected-row-background-color: rgba(14, 165, 233, 0.14);
+
+     /* Geometry overrides (AG Grid re-measures these in CSS automatically) */
+     --ag-row-height: 40px;
+     --ag-header-height: 38px;
+     --ag-cell-horizontal-padding: 12px;
+   }
+
+   /* Keep custom dark tokens distinct when dark mode is active */
+   [data-theme='dark'] vi-data-grid.studies-grid,
+   vi-data-grid.studies-grid[color-scheme='dark'] {
+     --vi-data-grid-toolbar-bg: #0f172a;
+     --ag-background-color: #111827;
+     --ag-header-background-color: #0f172a;
+     --ag-row-hover-color: rgba(56, 189, 248, 0.12);
+   }
+   ```
+
+2. **App-Wide Token Overrides Loaded After `@vialiq/flux-ui/flux-ui.css`:**
+
+   `@vialiq/flux-ui/flux-ui.css` re-declares `--vi-*` and `--ag-*` on `[data-theme="light"]` and `[data-theme="dark"]`, so global overrides must include those attribute selectors (not `:root` alone) to take effect when `data-theme` is set:
+
+   ```css
+   /* Shift both Flux UI toolbar chrome and AG Grid tokens together */
+   :root,
+   [data-theme='light'] {
+     --vi-color-primary: #2563eb;
+     --ag-selected-row-background-color: #eff6ff;
+   }
+
+   [data-theme='dark'] {
+     --vi-layer-01: #18181b;
+     --ag-chrome-background-color: #27272a;
+     --ag-header-background-color: #27272a;
+   }
+   ```
+
+3. **Shadow Parts & Direct Light DOM Grid Selectors:**
+
+   - Style `<vi-data-grid>` chrome containers inside Shadow DOM with `::part(...)`.
+   - Style AG Grid cells, headers, and rows directly with normal CSS selectors (the AG Grid viewport lives in Light DOM `<div slot="grid">`, no `::part` needed):
+
+   ```css
+   vi-data-grid::part(container) {
+     box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+   }
+
+   vi-data-grid::part(toolbar) {
+     padding: 8px 16px;
+   }
+
+   vi-data-grid .ag-header-cell-label {
+     letter-spacing: 0.02em;
+     text-transform: uppercase;
+   }
+   ```
+
+4. **Runtime Theme Composition via `gridOptions.theme` (For Structural Borders / Parts):**
+
+   For AG Grid Theme API objects not exposed as simple CSS colors (such as `columnBorder` or `rowBorder`), compose `createVialiqGridTheme()` in application TypeScript:
+
+   ```ts
+   import { createVialiqGridTheme } from '@vialiq/web-components/data-grid';
+
+   grid.gridOptions = {
+     theme: createVialiqGridTheme({ preset: 'material', density: 'compact' }).withParams({
+       columnBorder: { style: 'solid', width: 1, color: 'var(--vi-border-02)' },
+     }),
+   };
+   ```
+
+   > When `gridOptions.theme` is supplied, the app owns the AG Grid `Theme` object and `<vi-data-grid>` preserves it across `.density` / `.gridTheme` changes.
+
+---
+
+#### Common Use Cases
+
+##### 1. Client-Side Table with Toolbar, Quick Filter, Multi-Row Selection & Pagination
+
+Use for in-memory datasets where users filter, sort, search across columns, toggle column visibility, select multiple rows, or paginate.
+
+```html
+<vi-data-grid
+  id="studies-grid"
+  show-toolbar
+  pagination
+  pagination-page-size="25"
+  density="default"
+>
+  <vi-input
+    id="grid-search"
+    slot="toolbar-start"
+    size="sm"
+    placeholder="Search studies..."
+  ></vi-input>
+</vi-data-grid>
+
+<script type="module">
+  import '@vialiq/web-components/data-grid';
+  import '@vialiq/web-components/input';
+
+  const grid = document.getElementById('studies-grid');
+  grid.columnDefs = [
+    { field: 'code', headerName: 'Study Code', width: 140, lockVisible: true },
+    { field: 'title', headerName: 'Protocol Title', flex: 1, minWidth: 220 },
+    { field: 'sponsor', headerName: 'Sponsor', hide: true },
+    { field: 'subjects', headerName: 'Enrolled', type: 'numericColumn', editable: true },
+  ];
+  grid.gridOptions = {
+    rowSelection: { mode: 'multiRow' },
+  };
+  grid.rowData = [
+    { code: 'ONCO-301', title: 'Adaptive Oncology Basket', sponsor: 'Acme Pharma', subjects: 1240 },
+    { code: 'CARD-204', title: 'Cardiovascular Outcomes', sponsor: 'NovaBio', subjects: 480 },
+  ];
+
+  document.getElementById('grid-search').addEventListener('vialiq-input', (e) => {
+    grid.gridApi?.setGridOption('quickFilterText', e.detail.value);
+  });
+
+  grid.addEventListener('vi-grid-selection-change', (e) => {
+    console.log('Selected rows:', e.detail.selectedRows);
+  });
+</script>
+```
+
+##### 2. Virtualized Server-Side Infinite Scrolling (`row-model-type="infinite"`)
+
+Use for large remote datasets paginated by scroll position, with server-side sorting/filtering and explicit cache refresh/purge controls. Always assign a bounded height (rather than `auto-height`) so AG Grid's virtual viewport streams blocks on demand.
+
+```ts
+import '@vialiq/web-components/data-grid';
+import type { IDatasource, IGetRowsParams, ViDataGrid, ViGridOptions } from '@vialiq/web-components/data-grid';
+
+const datasource: IDatasource = {
+  getRows: async ({ startRow, endRow, sortModel, filterModel, successCallback, failCallback }: IGetRowsParams) => {
+    try {
+      const response = await fetch('/api/subjects/query', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ startRow, endRow, sortModel, filterModel }),
+      });
+      const { rows, totalCount } = await response.json();
+      successCallback(rows, totalCount);
+    } catch {
+      failCallback();
+    }
+  },
+};
+
+const grid = document.querySelector<ViDataGrid>('#infinite-grid')!;
+grid.style.setProperty('--vi-data-grid-height', '460px');
+grid.rowModelType = 'infinite';
+grid.datasource = datasource;
+grid.gridOptions = {
+  cacheBlockSize: 50,
+  maxBlocksInCache: 10,
+  maxConcurrentDatasourceRequests: 2,
+  infiniteInitialRowCount: 50,
+} satisfies ViGridOptions;
+
+// Re-fetch visible blocks after an external mutation:
+grid.gridApi?.refreshInfiniteCache();
+// Or drop all cached blocks and reload from scratch:
+grid.gridApi?.purgeInfiniteCache();
+```
+
+##### 3. Custom Cells with `litCell`, Custom Elements & `vanillaCell`
+
+Use when rendering status badges, tags, icons, or plain HTML/DOM inside cells without React or Angular overhead.
+
+```ts
+import { html } from 'lit';
+import '@vialiq/web-components/badge';
+import '@vialiq/web-components/tag';
+import { litCell, vanillaCell, type ViColDef } from '@vialiq/web-components/data-grid';
+
+// Custom Element renderer (also works without litCell)
+class PhaseChipCell extends HTMLElement {
+  set params(value: { value?: string }) {
+    this.textContent = value?.value ?? '';
+  }
+}
+if (!customElements.get('phase-chip-cell')) {
+  customElements.define('phase-chip-cell', PhaseChipCell);
+}
+
+const columnDefs: ViColDef[] = [
+  {
+    field: 'status',
+    cellRenderer: litCell((p) => {
+      const variant = p.value === 'Active' ? 'success' : 'warning';
+      return html`<vi-badge variant=${variant} dot>${p.value}</vi-badge>`;
+    }),
+  },
+  {
+    field: 'phase',
+    cellRenderer: PhaseChipCell,
+  },
+  {
+    field: 'code',
+    // Opt out of React adapter interception when a plain JS callback is desired alongside React:
+    cellRenderer: vanillaCell((p) => `<strong>${p.value}</strong>`),
+  },
+];
+```
+
+##### 4. Angular MFE: Zoneless Native Angular Components with DI & Signals (Angular 22+ Default)
+
+Register the Angular adapter once (e.g. in `provideAppInitializer`) so Angular standalone components work directly in `columnDefs` (`cellRenderer`, `cellEditor`, `filter`, `headerComponent`, `tooltipComponent`) with full DI (`EnvironmentInjector`, optional `elementInjector`) and Signal `input()` synchronization on refresh — with **no `NgZone` or `zone.js` dependency required** (matching Angular 22+ zoneless defaults):
+
+```ts
+// app.config.ts (Zoneless — Angular 22+ default)
+import {
+  ApplicationRef,
+  EnvironmentInjector,
+  Injector,
+  createComponent,
+  inject,
+  provideAppInitializer,
+} from '@angular/core';
+import { registerViGridAdapter } from '@vialiq/web-components/data-grid';
+import { createAngularGridAdapter } from '@vialiq/web-components/data-grid/angular';
+
+provideAppInitializer(() => {
+  registerViGridAdapter(
+    createAngularGridAdapter({
+      createComponent,
+      appRef: inject(ApplicationRef),
+      envInjector: inject(EnvironmentInjector),
+      elementInjector: inject(Injector), // optional route/component DI scope
+    }),
+  );
+});
+```
+
+> **Legacy `zone.js` apps only:** If your app still uses `provideZoneChangeDetection()` / `zone.js`, inject `NgZone` and pass `runOutsideZone: (fn) => zone.runOutsideAngular(fn)` and `runInZone: (fn) => zone.run(fn)` into `createAngularGridAdapter(...)` so AG Grid internal scroll/timer loops stay outside the zone while user event handlers stay inside.
+
+Pass the component class directly inside `columnDefs`:
+
+```ts
+// Feature component template: <vi-data-grid [columnDefs]="columns" [rowData]="rows"></vi-data-grid>
+columns = [
+  { field: 'status', cellRenderer: StatusCellComponent },
+  { field: 'notes', editable: true, cellEditor: NotesEditorComponent },
+];
+```
+
+##### 5. React MFE: Portal Adapter, React Context & Cell Editors
+
+Create the portal adapter once, register it globally (or per instance via `.adapters`), and render `<PortalHost />` once inside your React providers so every cell renderer and editor retains access to Theme, Redux, Router, and i18n Contexts.
+
+```tsx
+// App.tsx
+import {
+  createElement,
+  Fragment,
+  forwardRef,
+  useImperativeHandle,
+  useLayoutEffect,
+  useState,
+  useSyncExternalStore,
+} from 'react';
+import { createPortal } from 'react-dom';
+import '@vialiq/web-components/data-grid';
+import { registerViGridAdapter, type ViColDef } from '@vialiq/web-components/data-grid';
+import { createReactGridAdapter } from '@vialiq/web-components/data-grid/react';
+
+const { adapter, PortalHost } = createReactGridAdapter({
+  createElement,
+  Fragment,
+  useLayoutEffect,
+  useSyncExternalStore,
+  createPortal,
+});
+registerViGridAdapter(adapter);
+
+// Functional cellEditor: receives injected `initialValue` and `onValueChange`
+function QuickStatusEditor(props: { initialValue?: string; onValueChange?: (v: string) => void }) {
+  const [val, setVal] = useState(props.initialValue ?? '');
+  return (
+    <select
+      value={val}
+      onChange={(e) => {
+        setVal(e.target.value);
+        props.onValueChange?.(e.target.value);
+      }}
+    >
+      <option value="Active">Active</option>
+      <option value="Paused">Paused</option>
+    </select>
+  );
+}
+
+// Imperative forwardRef popup editor: supports AG Grid `isPopup`, `getValue`, `focusIn`, etc.
+const PopupNotesEditor = forwardRef<{ getValue: () => string; isPopup: () => boolean }, { value?: string }>(
+  (props, ref) => {
+    const [text, setText] = useState(props.value ?? '');
+    useImperativeHandle(ref, () => ({
+      getValue: () => text,
+      isPopup: () => true,
+    }));
+    return <textarea value={text} onChange={(e) => setText(e.target.value)} />;
+  },
+);
+
+export function App() {
+  const columns: ViColDef[] = [
+    { field: 'status', editable: true, cellEditor: QuickStatusEditor },
+    { field: 'notes', editable: true, cellEditor: PopupNotesEditor },
+  ];
+
+  return (
+    <AppProviders>
+      <PortalHost />
+      <vi-data-grid
+        auto-height
+        ref={(el: any) => {
+          if (el) {
+            el.columnDefs = columns;
+            el.rowData = [{ status: 'Active', notes: 'Initial cohort' }];
+          }
+        }}
+      />
+    </AppProviders>
+  );
+}
+```
+
+##### 6. Application-Controlled Layout & Filter Persistence
+
+Because storage policies vary across host applications (user preferences API, IndexedDB, or `localStorage`), `<vi-data-grid>` **never persists column state or filter models automatically**. Persist and restore them from your app using `gridApi`:
+
+```ts
+const STORAGE_KEY = 'studies-grid-state';
+
+grid.addEventListener('vi-grid-ready', () => {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (!saved || !grid.gridApi) return;
+  const { columnState, filterModel } = JSON.parse(saved);
+  if (columnState) grid.gridApi.applyColumnState({ state: columnState, applyOrder: true });
+  if (filterModel) grid.gridApi.setFilterModel(filterModel);
+});
+
+const saveState = () => {
+  if (!grid.gridApi) return;
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify({
+      columnState: grid.gridApi.getColumnState(),
+      filterModel: grid.gridApi.getFilterModel(),
+    }),
+  );
+};
+
+grid.gridOptions = {
+  onColumnMoved: saveState,
+  onColumnResized: (e) => e.finished && saveState(),
+  onColumnVisible: saveState,
+  onSortChanged: saveState,
+  onFilterChanged: saveState,
+};
+
+grid.addEventListener('vi-grid-reset', () => {
+  localStorage.removeItem(STORAGE_KEY);
+});
+```
+
+##### 7. Theme Presets (`alpine` / `material`), Light/Dark Switching, Embedded `auto-height` & Async `loading`
+
+Use `grid-theme` to choose between `alpine` (default) and `material`. Keep `color-scheme="auto"` (default) so every grid—including AG Grid body-mounted menus/popups—follows your application's active `[data-theme="light"]` / `[data-theme="dark"]` setting uniformly (avoid mixing light and dark grids simultaneously in the same document; `color-scheme="dark"` / `color-scheme="light"` is intended primarily for standalone previews or Storybook):
+
+```html
+<!-- Recommended: follows <html data-theme="light" | "dark"> automatically on login & toggle -->
+<vi-data-grid grid-theme="alpine" color-scheme="auto" auto-height></vi-data-grid>
+
+<!-- Standalone Material preview with compact rows and loading overlay active -->
+<vi-data-grid grid-theme="material" density="compact" loading></vi-data-grid>
 ```
 
 ---
