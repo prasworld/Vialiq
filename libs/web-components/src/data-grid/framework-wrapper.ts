@@ -168,7 +168,7 @@ export const litGridAdapter: ViGridFrameworkAdapter = {
       }
       const elAny = el as unknown as Record<string, unknown>;
       if (typeof elAny['agInit'] === 'function') {
-        (elAny['agInit'] as (p: unknown) => void)(params);
+        (elAny['agInit'] as (p: unknown) => void).call(el, params);
       } else {
         elAny['params'] = params;
       }
@@ -179,8 +179,9 @@ export const litGridAdapter: ViGridFrameworkAdapter = {
           name === 'refresh' || typeof elAny[name] === 'function',
         callMethod(name, args) {
           if (typeof elAny[name] === 'function') {
-            return (elAny[name] as (...a: unknown[]) => unknown)(
-              ...Array.from(args),
+            return (elAny[name] as (...a: unknown[]) => unknown).apply(
+              el,
+              Array.from(args),
             );
           }
           if (name === 'refresh') {

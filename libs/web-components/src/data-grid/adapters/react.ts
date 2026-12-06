@@ -110,7 +110,12 @@ function supportsRefAttachment(component: unknown): boolean {
   }
   if (component && typeof component === 'object') {
     const obj = component as { $$typeof?: symbol; type?: unknown };
-    if (obj.$$typeof === REACT_FORWARD_REF_TYPE) return true;
+    if (
+      obj.$$typeof === REACT_FORWARD_REF_TYPE ||
+      obj.$$typeof === REACT_LAZY_TYPE
+    ) {
+      return true;
+    }
     if (obj.$$typeof === REACT_MEMO_TYPE && obj.type) {
       return supportsRefAttachment(obj.type);
     }

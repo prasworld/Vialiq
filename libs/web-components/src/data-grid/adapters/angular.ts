@@ -199,11 +199,11 @@ export function createAngularGridAdapter<
             ref.setInput('params', params);
           }
           if (typeof instance['agInit'] === 'function') {
-            (instance['agInit'] as (p: unknown) => void)(params);
+            (instance['agInit'] as (p: unknown) => void).call(instance, params);
           }
           apis.appRef.attachView(ref.hostView);
           attached = true;
-          ref.changeDetectorRef.markForCheck();
+          // Flush initial template synchronously so AG Grid's getGui() reads populated DOM.
           ref.changeDetectorRef.detectChanges();
         });
       } catch (err) {
@@ -239,9 +239,9 @@ export function createAngularGridAdapter<
 
           return run(() => {
             if (typeof instance[name] === 'function') {
-              const result = (instance[name] as (...a: unknown[]) => unknown)(
-                ...argList,
-              );
+              const result = (
+                instance[name] as (...a: unknown[]) => unknown
+              ).apply(instance, argList);
               if (
                 name === 'refresh' &&
                 result !== false &&
@@ -250,8 +250,6 @@ export function createAngularGridAdapter<
               ) {
                 ref.setInput('params', argList[0]);
               }
-              ref.changeDetectorRef.markForCheck();
-              ref.changeDetectorRef.detectChanges();
               return result;
             }
 
@@ -261,8 +259,6 @@ export function createAngularGridAdapter<
               typeof ref.setInput === 'function'
             ) {
               ref.setInput('params', argList[0]);
-              ref.changeDetectorRef.markForCheck();
-              ref.changeDetectorRef.detectChanges();
               return true;
             }
 

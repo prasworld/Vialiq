@@ -841,12 +841,12 @@ describe('vi-data-grid', () => {
               detectChanges: () => {
                 el.textContent = `SIG:${inst.params?.value ?? ''}`;
               },
-              markForCheck: () => {
-                signalUpdates += 1;
-              },
+              markForCheck: () => undefined,
             },
             setInput: (name, value) => {
               inst[name] = value;
+              signalUpdates += 1;
+              el.textContent = `SIG:${inst.params?.value ?? ''}`;
             },
             destroy: () => el.remove(),
           };
@@ -1117,5 +1117,147 @@ describe('vi-data-grid', () => {
     expect(getRowsCalled).toBe(true);
 
     el.remove();
+  });
+
+  it('attaches ref to React.lazy and memo(React.lazy) cell editors so getValue() returns edited value', async () => {
+    const { createReactGridAdapter } = await import('./adapters/react.js');
+
+    let capturedProps: Record<string, unknown> | undefined;
+    const { adapter, PortalHost } = createReactGridAdapter({
+      Fragment: Symbol.for('react.fragment'),
+      createElement: (
+        type: unknown,
+        props?: Record<string, unknown> | null,
+        ...children: unknown[]
+      ) => ({
+        type,
+        props: props ?? {},
+        children,
+      }),
+      createPortal: (children: unknown) => children,
+      useSyncExternalStore: (
+        subscribe: (cb: () => void) => () => void,
+        getSnapshot: () => readonly unknown[],
+      ) => {
+        const unsub = subscribe(() => undefined);
+        const snap = getSnapshot();
+        unsub();
+        return snap;
+      },
+      useLayoutEffect: () => undefined,
+    });
+
+    const LazyEditor = {
+      $$typeof: Symbol.for('react.lazy'),
+      _payload: { _status: -1 },
+      _init: () => null,
+    };
+    const MemoLazyEditor = {
+      $$typeof: Symbol.for('react.memo'),
+      type: LazyEditor,
+    };
+
+    for (const Component of [LazyEditor, MemoLazyEditor]) {
+      capturedProps = undefined;
+      const handle = adapter.mount(
+        Component,
+        { value: 'initial' },
+        { name: 'cellEditor', requiresBlockWrapper: false } as any,
+      );
+
+      // Flush scheduleNotify() microtask so snapshot contains the mounted portal entry
+      await Promise.resolve();
+
+      // Simulate PortalHost rendering PortalEntryRenderer -> inner React.lazy element
+      const hostTree = PortalHost() as {
+        children: Array<{
+          type: (p: { entry: unknown }) => { props: Record<string, unknown> };
+          props: { entry: unknown };
+        }>;
+      };
+      const rendered = hostTree.children[0].type(hostTree.children[0].props);
+      capturedProps = rendered.props;
+
+      expect(capturedProps['ref']).toBeDefined();
+      expect(handle.hasMethod('afterGuiAttached')).toBe(true);
+
+      // Simulate React committing imperative ref after lazy chunk resolves
+      (capturedProps['ref'] as { current: unknown }).current = {
+        getValue: () => 'edited-by-lazy-editor',
+      };
+      expect(handle.callMethod('getValue', [])).toBe('edited-by-lazy-editor');
+
+      handle.destroy();
+    }
+  });
+
+  it('preserves this-binding and avoids ChangeDetectorRef during Angular callMethod updates', async () => {
+    const { createAngularGridAdapter } = await import('./adapters/angular.js');
+
+    class SignalEditorCell {
+      static ɵcmp = { inputs: { params: 'params' } };
+      private currentVal = 'none';
+
+      agInit(p: { value?: string }) {
+        this.currentVal = `init:${p?.value ?? ''}`;
+      }
+
+      refresh(p: { value?: string }) {
+        this.currentVal = `refresh:${p?.value ?? ''}`;
+        return true;
+      }
+
+      getValue() {
+        return this.currentVal;
+      }
+    }
+
+    let detectCount = 0;
+    let markCount = 0;
+    const setInputs: Array<[string, unknown]> = [];
+    const el = document.createElement('div');
+
+    const adapter = createAngularGridAdapter({
+      createComponent: () => ({
+        instance: new SignalEditorCell(),
+        hostView: {},
+        location: { nativeElement: el },
+        changeDetectorRef: {
+          detectChanges: () => {
+            detectCount += 1;
+          },
+          markForCheck: () => {
+            markCount += 1;
+          },
+        },
+        setInput: (name, value) => setInputs.push([name, value]),
+        destroy: () => el.remove(),
+      }),
+      appRef: {
+        attachView: () => undefined,
+        detachView: () => undefined,
+      },
+      envInjector: {},
+    });
+
+    const handle = adapter.mount(
+      SignalEditorCell,
+      { value: 'A' },
+      { name: 'cellEditor', requiresBlockWrapper: false } as any,
+    );
+
+    expect(detectCount).toBe(1);
+    expect(markCount).toBe(0);
+    expect(handle.callMethod('getValue', [])).toBe('init:A');
+    expect(handle.callMethod('refresh', [{ value: 'B' }])).toBe(true);
+    expect(handle.callMethod('getValue', [])).toBe('refresh:B');
+    expect(detectCount).toBe(1);
+    expect(markCount).toBe(0);
+    expect(setInputs).toEqual([
+      ['params', { value: 'A' }],
+      ['params', { value: 'B' }],
+    ]);
+
+    handle.destroy();
   });
 });
