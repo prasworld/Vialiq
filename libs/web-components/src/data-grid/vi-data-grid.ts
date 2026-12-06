@@ -5,7 +5,6 @@ import {
   type CellValueChangedEvent,
   type GridApi,
   type GridOptions,
-  type GridParams,
   type GridReadyEvent,
   type IDatasource,
   type ManagedGridOptionKey,
@@ -569,7 +568,12 @@ export class ViDataGrid<TData = any> extends ViElement {
       ensureDefaultModulesRegistered();
     }
 
-    const gridParams: GridParams = {
+    const gridParams: NonNullable<Parameters<typeof createGrid>[2]> & {
+      frameworkOverrides: VialiqFrameworkOverrides;
+      providedBeanInstances: {
+        frameworkCompWrapper: CompositeFrameworkComponentWrapper;
+      };
+    } = {
       frameworkOverrides: this._frameworkOverrides,
       providedBeanInstances: {
         frameworkCompWrapper: this._componentWrapper,
@@ -582,11 +586,7 @@ export class ViDataGrid<TData = any> extends ViElement {
     };
     const options = this._buildMergedGridOptions();
     this._activeRowModelType = options.rowModelType ?? 'clientSide';
-    this.gridApi = createGrid(
-      this._viewportEl,
-      options,
-      gridParams as unknown as Parameters<typeof createGrid>[2],
-    );
+    this.gridApi = createGrid(this._viewportEl, options, gridParams);
   }
 
   private _applyUpdatedGridOptions(): void {
