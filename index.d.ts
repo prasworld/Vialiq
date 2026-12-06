@@ -74,4 +74,5 @@ export type { ContentSwitcherSize } from './content-switcher/vi-content-switcher
 export * from './masked-input/index.js';
 export * from './float-button/index.js';
 export * from './divider/index.js';
+export * from './data-grid/index.js';
 //# sourceMappingURL=index.d.ts.map
