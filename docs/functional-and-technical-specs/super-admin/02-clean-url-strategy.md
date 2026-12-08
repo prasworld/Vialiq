@@ -182,11 +182,11 @@ The `tenantBySlugResolver` resolves the human-readable slug to a full `TenantPro
 ```typescript
 // apps/platform/super-admin/src/app/tenants/resolvers/tenant-by-slug.resolver.ts
 import { inject } from '@angular/core';
-import { ResolveFn, ActivatedRouteSnapshot, Router } from '@angular/router';
+import { ResolveFn, ActivatedRouteSnapshot, RedirectCommand, Router } from '@angular/router';
 import { TenantProfileService } from '../services/tenant-profile.service';
 import { TenantProfile } from '../models/tenant-profile.model';
 
-export const tenantBySlugResolver: ResolveFn<TenantProfile> = async (
+export const tenantBySlugResolver: ResolveFn<TenantProfile | RedirectCommand> = async (
   route: ActivatedRouteSnapshot
 ) => {
   const router = inject(Router);
@@ -196,8 +196,8 @@ export const tenantBySlugResolver: ResolveFn<TenantProfile> = async (
   const result = await tenantService.getBySlug(slug);
 
   if (result.isFailure) {
-    router.navigate(['/tenants']);   // redirect on 404 — never expose the missing ID
-    return null!;
+    // Cancel activation and redirect cleanly — never return null! or expose missing IDs.
+    return new RedirectCommand(router.createUrlTree(['/tenants']));
   }
 
   return result.value;

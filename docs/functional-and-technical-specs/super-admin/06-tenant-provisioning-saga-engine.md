@@ -22,35 +22,34 @@ Tenant creation is a **critical, multi-step infrastructure transaction** that se
 
 We adopt **Option B: Asynchronous State-Machine Saga with Persistent Job Ledger**:
 1. **Immediate Non-Blocking API:** `POST /api/v1/super-admin/tenants` returns `202 Accepted` in **< 50ms** with a `jobId`.
-2. **Persistent State Machine (`admin_db.tenant_provisioning_jobs`):** Every step's status (`Pending`, `InProgress`, `Succeeded`, `Failed`), execution duration, and error diagnostics are persisted to Cluster 0.
-3. **In-Process .NET 9 Channel Queue (Zero Extra Infra for Dev):** Uses `System.Threading.Channels.Channel<ProvisioningJobTask>` processed by a built-in `BackgroundService`. Requires zero external brokers (RabbitMQ/Kafka) for local development or initial production.
+2. **Persistent State Machine (`vialiq_control_plane.tenant_provisioning_jobs`):** Every step's status (`Pending`, `InProgress`, `Succeeded`, `Failed`), lease owner, execution duration, and error diagnostics are persisted to Cluster 0.
+3. **Durable Dispatch & Recovery:** Local development can fast-path via an in-process `System.Threading.Channels.Channel<ProvisioningJobTask>`, while multi-replica Staging/Production deployments back `tenant_provisioning_jobs` with a transactional outbox / lease-recovery poller (or durable queue) so pod restarts never leave `Queued` jobs orphaned.
 4. **Resilient Stepper UI:** The Super Admin UI renders a live step-by-step progress checklist with live badges, retry buttons, and automatic navigation upon completion.
 5. **Fault-Tolerant & Idempotent:** Steps can be retried individually without tearing down previously completed resources.
 
 ---
 
-## 2. The 6-Step Provisioning Saga Pipeline
+## 2. The Control Plane Provisioning Saga Pipeline
 
 ```mermaid
 flowchart TD
     API["POST /api/v1/super-admin/tenants"] -->|50ms| RESP["HTTP 202 Accepted<br/>{ jobId: 'job_01JCC...', status: 'Queued' }"]
-    API -->|Write Initial Job| JOB_DB[("admin_db.tenant_provisioning_jobs")]
+    API -->|Write Initial Job| JOB_DB[("vialiq_control_plane.tenant_provisioning_jobs")]
 
-    subgraph ORCHESTRATOR["Saga Orchestrator (In-Process Channel Worker)"]
+    subgraph ORCHESTRATOR["Saga Orchestrator (Outbox / Durable Recovery Worker)"]
         S1["Step 1: Reserve Tenant & Security Profile<br/>(Cluster 0: tenants record created in 'Provisioning' state)"]
         S2["Step 2: Provision Keycloak Realm & Clients<br/>(Create realm_{tenantSlug}, brute-force rules, OIDC clients)"]
-        S3["Step 3: Seed Global Standards Library<br/>(Clone standard CRFs: Demography, AE, Vital Signs per FTS-001)"]
-        S4["Step 4: Seed CDISC Controlled Terminology<br/>(Initialize enterprise dictionaries & codelists)"]
-        S5["Step 5: Provision Tenant Administrator<br/>(Create admin account in Keycloak + generate 48h activation token)"]
-        S6["Step 6: Activate Tenant & Commit Audit<br/>(Mark tenant 'Active', commit SHA-256 hash-chained audit record)"]
+        S3["Step 3: Provision Tenant Administrator<br/>(Create admin account + generate 48h activation token)"]
+        S4["Step 4: Emit Product-Plane Initialization Event<br/>(Trigger EDC/clinical study provisioning & Tier 2 CRF/codelist seeds out-of-plane)"]
+        S5["Step 5: Activate Tenant & Commit Audit<br/>(Mark tenant 'Active', commit SHA-256 hash-chained audit record)"]
         
-        S1 --> S2 --> S3 --> S4 --> S5 --> S6
+        S1 --> S2 --> S3 --> S4 --> S5
     end
 
     JOB_DB --> ORCHESTRATOR
     ORCHESTRATOR -.->|Updates progress per step| JOB_DB
 
-    UI["Super Admin UI Stepper"] -->|Polls GET /jobs/{jobId} every 1s| JOB_DB
+    UI["Super Admin UI Stepper"] -->|Serialized poll GET /jobs/{jobId}| JOB_DB
 ```
 
 ---
@@ -306,22 +305,40 @@ export class ProvisionStepperComponent {
   });
 
   constructor() {
-    // Reactive polling effect: polls every 1000ms until Succeeded or Failed
+    // Serialized polling effect: waits for each request to settle before scheduling the next tick.
     effect((onCleanup) => {
       const id = this.jobId();
       if (!id) return;
 
-      const interval = setInterval(async () => {
-        const result = await this.jobService.getJobById(id);
-        if (result.isSuccess) {
-          this.job.set(result.value);
-          if (result.value.status === 'Succeeded' || result.value.status === 'Failed') {
-            clearInterval(interval);
-          }
-        }
-      }, 1000);
+      let cancelled = false;
+      let timer: ReturnType<typeof setTimeout> | undefined;
 
-      onCleanup(() => clearInterval(interval));
+      const pollOnce = async (): Promise<void> => {
+        try {
+          const result = await this.jobService.getJobById(id);
+          if (cancelled) return;
+
+          if (result.isSuccess) {
+            this.job.set(result.value);
+            if (result.value.status === 'Succeeded' || result.value.status === 'Failed') {
+              return;
+            }
+          }
+        } catch {
+          // Surface transient polling errors via jobService or retry on next tick.
+        }
+
+        if (!cancelled) {
+          timer = setTimeout(() => { void pollOnce(); }, 1000);
+        }
+      };
+
+      void pollOnce();
+
+      onCleanup(() => {
+        cancelled = true;
+        if (timer) clearTimeout(timer);
+      });
     });
   }
 
@@ -394,8 +411,8 @@ Integration tests execute the full end-to-end saga against the running Docker La
 [Test]
 public async Task ProvisionTenant_Should_Return_202_And_Complete_All_Steps_To_Succeeded()
 {
-    // 1. Submit Provisioning Request
-    var client = _factory.CreateClient();
+    // 1. Submit Provisioning Request using an authenticated platform-alpha-admin test client
+    var client = _factory.CreateAuthenticatedClient(role: "platform-alpha-admin");
     var response = await client.PostAsJsonAsync("/api/v1/super-admin/tenants", new CreateTenantRequest
     {
         Slug = "integration-test-pharma",

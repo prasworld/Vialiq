@@ -162,7 +162,7 @@ Requested Locale (e.g. "ja-JP")
 Because codelists are read on nearly every form render and validation check:
 - **Cache Key Pattern:** `codelist:{scope}:{studyIdOrGlobal}:{codelistCode}:{version}:{locale}`
 - **Read Path:** Check Redis / `HybridCache` via `IScopedCacheService`; on miss, load from MongoDB, resolve labels for `locale`, and cache with sliding/absolute TTL.
-- **Invalidation:** Whenever `SuperAdmin.Api` or `TenantAdmin.Api` updates a codelist (adding translations, toggling `isActive`, or publishing a new version), publish a Redis invalidation/eviction for that `codelistCode` so all API pods serve fresh translations immediately.
+- **Invalidation:** Whenever `Vialiq.TenantAdmin.Api` or `Vialiq.Edc.Api` updates a codelist (adding translations, toggling `isActive`, or publishing a new version), publish a Redis invalidation/eviction for that `codelistCode` so all clinical-plane API pods serve fresh translations immediately (`Vialiq.SuperAdmin.Api` never mutates or reads clinical codelists).
 
 ---
 

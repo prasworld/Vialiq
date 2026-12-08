@@ -224,16 +224,16 @@ All endpoints require:
 | `POST /api/v1/super-admin/products` | Register/update a product descriptor (Alpha only) | Yes |
 | `POST /api/v1/super-admin/tenants/query` *(HTTP QUERY)* | Search/filter tenants (`slug`, `status`, `zone`, `productKey`) | No |
 | `POST /api/v1/super-admin/tenants` | Provision new tenant (idempotent Saga: Cluster 0 + Keycloak Realm) | No |
-| `GET /api/v1/super-admin/tenants/{tenantId}` | Fetch full tenant profile, config, and provisioning status | No |
-| `PATCH /api/v1/super-admin/tenants/{tenantId}/config` | Update identity, security guardrails, residency, or custom domain | Yes (for Auth/Security) |
-| `PUT /api/v1/super-admin/tenants/{tenantId}/entitlements/{productKey}` | Enable/update product entitlement, tier, and quotas for a tenant | Yes (on disable) |
-| `POST /api/v1/super-admin/tenants/{tenantId}/actions/suspend` | Suspend tenant access & revoke active sessions | Yes |
-| `POST /api/v1/super-admin/tenants/{tenantId}/actions/reactivate` | Reactivate suspended tenant | Yes |
-| `GET /api/v1/super-admin/tenants/{tenantId}/admins` | List all Tenant Admins for a tenant | No |
-| `POST /api/v1/super-admin/tenants/{tenantId}/admins` | Create/invite Tenant Admin (Native invite or SSO pre-provision) | No |
-| `POST /api/v1/super-admin/tenants/{tenantId}/admins/{userId}/actions/resend-invite` | Re-issue 24h activation token | No |
-| `POST /api/v1/super-admin/tenants/{tenantId}/admins/{userId}/actions/reset-mfa` | Force MFA re-enrollment & revoke sessions | Yes |
-| `POST /api/v1/super-admin/tenants/{tenantId}/admins/{userId}/actions/suspend` | Suspend a Tenant Admin account | Yes |
+| `GET /api/v1/super-admin/tenants/{tenantSlug}` | Fetch full tenant profile, config, and provisioning status (internal ID resolved server-side per SAS-URL-001) | No |
+| `PATCH /api/v1/super-admin/tenants/{tenantSlug}/config` | Update identity, security guardrails, residency, or custom domain | Yes (for Auth/Security) |
+| `PUT /api/v1/super-admin/tenants/{tenantSlug}/entitlements/{productKey}` | Enable/update product entitlement, tier, and quotas for a tenant | Yes (on disable) |
+| `POST /api/v1/super-admin/tenants/{tenantSlug}/actions/suspend` | Suspend tenant access & revoke active sessions | Yes |
+| `POST /api/v1/super-admin/tenants/{tenantSlug}/actions/reactivate` | Reactivate suspended tenant | Yes |
+| `GET /api/v1/super-admin/tenants/{tenantSlug}/admins` | List all Tenant Admins for a tenant | No |
+| `POST /api/v1/super-admin/tenants/{tenantSlug}/admins` | Create/invite Tenant Admin (Native invite or SSO pre-provision) | No |
+| `POST /api/v1/super-admin/tenants/{tenantSlug}/admins/{operatorSlug}/actions/resend-invite` | Re-issue 24h activation token | No |
+| `POST /api/v1/super-admin/tenants/{tenantSlug}/admins/{operatorSlug}/actions/reset-mfa` | Force MFA re-enrollment & revoke sessions | Yes |
+| `POST /api/v1/super-admin/tenants/{tenantSlug}/admins/{operatorSlug}/actions/suspend` | Suspend a Tenant Admin account | Yes |
 | `POST /api/v1/super-admin/audit/query` *(HTTP QUERY)* | Query immutable control-plane audit ledger | No |
 
 ---

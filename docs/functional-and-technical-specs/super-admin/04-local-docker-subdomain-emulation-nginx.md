@@ -415,14 +415,14 @@ public class TenantContextResolutionMiddleware
             return;
         }
 
-        // 4. Validate caller's JWT matches the resolved tenant (Defense-in-Depth against header spoofing)
+        // 4. Validate caller's JWT matches the resolved tenant (Defense-in-Depth: fail closed if claim missing or mismatched)
         if (context.User.Identity?.IsAuthenticated == true)
         {
             var jwtTenantId = context.User.FindFirst("tenant_id")?.Value;
-            if (!string.IsNullOrEmpty(jwtTenantId) && jwtTenantId != tenant.Id)
+            if (string.IsNullOrWhiteSpace(jwtTenantId) || !string.Equals(jwtTenantId, tenant.Id, StringComparison.Ordinal))
             {
-                _logger.LogWarning("Security Violation: JWT tenant_id '{JwtTenant}' does not match requested tenant '{ReqTenant}'", 
-                    jwtTenantId, tenant.Id);
+                _logger.LogWarning("Security Violation: JWT tenant_id '{JwtTenant}' is missing or does not match requested tenant '{ReqTenant}'", 
+                    jwtTenantId ?? "<missing>", tenant.Id);
 
                 context.Response.StatusCode = StatusCodes.Status403Forbidden;
                 return;
@@ -501,7 +501,7 @@ As decided, the platform adopts **Pattern 1: Tenant Subdomain + Product Path** (
 ### 8.1 Why Pattern 1 is the Chosen Architecture
 1. **Single Origin, Zero SSO Friction:** All products (`edc`, `ctms`, `rtsm`) share the exact same browser origin (`http://novartis.vialiq.localhost`). Keycloak session cookies are first-party. Switching between products in different tabs or via the top navbar requires **zero re-login** and **zero cross-domain handshakes**.
 2. **Seamless "Waffle" App Switcher:** The top navigation header includes a 9-dot grid icon (like Google Workspace / Office 365) that queries the tenant's entitlements and allows instant navigation between `/edc/` $\leftrightarrow$ `/ctms/` $\leftrightarrow$ `/rtsm/`.
-3. **100% Wildcard SSL Parity:** Standard production wildcard certificates (`*.vialiq.com`) cleanly cover all clients without multi-dot SSL limitations.
+3. **SSL Certificate Coverage:** A single wildcard certificate (`*.vialiq.com`) covers single-label product origins (`{tenant}.vialiq.com`, `admin.vialiq.com`). Because `manage.{tenant}.vialiq.com` is a two-label subdomain not covered by `*.vialiq.com`, production deployments either issue per-tenant SAN certificates via cert-manager / ACME DNS-01 or route Tenant Admin through a single-label hostname (`{tenant}-admin.vialiq.com`).
 
 ### 8.2 Development Port & Base Href Mapping
 

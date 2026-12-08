@@ -138,7 +138,7 @@ All tasks must strictly adhere to:
 ## 🚀 Infrastructure, Docker & Deployment (Moved to Dedicated Backlog)
 > [!NOTE]
 > All Docker compose orchestrators, Redis Sentinel clusters, 3-layer MongoDB replica sets, Nginx developer gateway, Chiseled container packaging, and deployment pipelines have been moved to:
-> **[`docs/dev/to-do/infrastructure-and-deployment-task-list.md`](file:///Users/prashantgupta/code/nx/docs/dev/to-do/infrastructure-and-deployment-task-list.md)**.
+> **[`docs/dev/to-do/infrastructure-and-deployment-task-list.md`](./infrastructure-and-deployment-task-list.md)**.
 
 ---
 
@@ -150,4 +150,4 @@ All tasks must strictly adhere to:
 | **2** | Context Resolution & Security | 🟡 In Progress | `TenantStudyContext` (✅), `TenantContextResolutionMiddleware` (Pending) |
 | **3** | GxP Override Engine & Conventions | ⚪ Pending | `IOverrideChallengeService`, `[OverrideRequirement]`, `[HttpQuery]`, `ApiResponse<T>` |
 | **4** | Real-Time SignalR Hubs | ⚪ Pending | `EdcCollaborationHub`, `PlatformNotificationHub`, Redis Sentinel Backplane |
-| **Infra** | Docker, Redis HA & Deployment | 🟡 In Progress | Tracked in [Infrastructure Task List](file:///Users/prashantgupta/code/nx/docs/dev/to-do/infrastructure-and-deployment-task-list.md) |
+| **Infra** | Docker, Redis HA & Deployment | 🟡 In Progress | Tracked in [Infrastructure Task List](./infrastructure-and-deployment-task-list.md) |

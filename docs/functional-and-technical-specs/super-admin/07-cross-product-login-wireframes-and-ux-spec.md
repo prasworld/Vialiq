@@ -63,7 +63,7 @@ Following architectural decision, the platform standardizes on a **Unified GitHu
 │                            ┌─────────────────────────────────────────┐                                 │
 │                            │                                         │                                 │
 │                            │  Username, corporate email, or tenant   │                                 │
-│                            │  [ admin@vialiq.local                 ] │                                 │
+│                            │  [ alpha-admin@vialiq.local           ] │                                 │
 │                            │                                         │                                 │
 │                            │  [ Continue                           ] │                                 │
 │                            │                                         │                                 │
@@ -110,21 +110,26 @@ The policy detection engine is strictly authoritative on the backend (`POST /api
 
 ### 3.3 Backend Discovery Probe Contract (`POST /api/v1/auth/discovery`)
 
+To prevent unauthenticated tenant/user enumeration (blur-triggered oracle attacks):
+1. **Indistinguishable Fallback:** Unrecognized or non-SSO identifiers return an indistinguishable `DirectPassword` response without leaking whether an account exists, and without exposing tenant display names, IdP names, or redirect URLs to anonymous probes.
+2. **Rate Limiting & Abuse Protection:** `POST /api/v1/auth/discovery` is strictly IP- and identifier-rate-limited at the gateway/API layer.
+3. **Scoped Enterprise SSO Resolution:** Enterprise SSO redirects are resolved from the pre-identified subdomain origin (`{tenantSlug}.vialiq.localhost` / `manage.{tenantSlug}.vialiq.localhost`) or verified corporate email domain routing rather than arbitrary unauthenticated lookup.
+
 ```json
 // Request
 {
-  "identifier": "doctor@novartis.com"
+  "identifier": "alpha-admin@vialiq.local"
 }
 
-// Response (200 OK)
+// Response (200 OK — indistinguishable DirectPassword baseline for non-SSO / unknown identifiers)
 {
-  "authMode": "FederatedSso",
-  "tenantSlug": "novartis",
-  "tenantDisplayName": "Novartis Pharmaceuticals",
-  "idpName": "Novartis Corporate Okta",
-  "ssoRedirectUrl": "https://auth.vialiq.localhost/realms/realm_novartis/protocol/openid-connect/auth?...",
+  "authMode": "DirectPassword",
+  "tenantSlug": null,
+  "tenantDisplayName": null,
+  "idpName": null,
+  "ssoRedirectUrl": null,
   "requiresMfa": false,
-  "normalizedIdentifier": "doctor@novartis.com"
+  "normalizedIdentifier": "alpha-admin@vialiq.local"
 }
 ```
 
@@ -140,7 +145,7 @@ The policy detection engine is strictly authoritative on the backend (`POST /api
 - On Enter or clicking **Continue**, triggers the Adaptive Detection Engine.
 
 #### State 2A: Direct Password Challenge
-- Displays an identity pill at top: `[ ● admin@vialiq.local | Change ]`. Clicking **Change** returns seamlessly to State 1 without reloading.
+- Displays an identity pill at top: `[ ● alpha-admin@vialiq.local | Change ]`. Clicking **Change** returns seamlessly to State 1 without reloading.
 - Renders password field and "Forgot password?" recovery link.
 - Action button: `<vi-button variant="primary">Sign in</vi-button>`.
 

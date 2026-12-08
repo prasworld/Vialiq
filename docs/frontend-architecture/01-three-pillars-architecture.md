@@ -104,7 +104,7 @@ The login component and underlying authentication workflow adhere strictly to th
 Built upon the two-phase **Identifier-First Discovery** pattern (`IDENTIFIER` → `DISCOVERY` → `CHALLENGE`):
 1. **Direct DB Password:** Dev bootstrap, offline/emergency platform admin login.
 2. **Enterprise SAML 2.0 / OIDC:** Seamless redirection to Okta, Azure AD, PingFederate, or Keycloak.
-3. **Multi-Factor Authentication (MFA):** Pluggable TOTP (Google Authenticator), SMS, or email OTP challenge steps.
+3. **Multi-Factor Authentication (MFA):** Pluggable TOTP (authenticator app) challenge steps. *(SMS, voice, and email OTP are explicitly prohibited by platform security policy.)*
 4. **FIDO2 / WebAuthn:** Passkeys and hardware biometric authentication required for 21 CFR §11.200 electronic signature validation.
 
 #### B. Dynamic Tenant & Product Theming
@@ -184,6 +184,6 @@ Every agent and engineer contributing to the Vialiq codebase must adhere to the 
 ## 6. Status & Adoption
 
 * **Document Status:** Accepted Baseline
-* **Super-Admin Shell Implementation:** Completed (`apps/platform/super-admin/src/app/layout/admin-shell.component.*`)
-* **Shared Auth Engine Implementation:** Completed (`libs/platform-auth/src/*`)
-* **Contextual Panel Service:** Completed (`apps/platform/super-admin/src/app/services/contextual-panel.service.ts`)
+* **Super-Admin Shell Implementation:** Planned / Pending Follow-up PR (`apps/platform/super-admin/src/app/layout/admin-shell.component.*`)
+* **Shared Auth Engine Implementation:** Planned / Pending Follow-up PR (`libs/platform-auth/src/*`)
+* **Contextual Panel Service:** Planned / Pending Follow-up PR (`apps/platform/super-admin/src/app/services/contextual-panel.service.ts`)

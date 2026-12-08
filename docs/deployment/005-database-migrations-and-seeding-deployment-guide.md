@@ -39,7 +39,7 @@ In Vialiq's 3-layer multi-cluster MongoDB topology, database evolution is decoup
 | **Checksum Verification** | Enforced (fails on mismatch) | Enforced (fails on mismatch) | Enforced (fails on mismatch) |
 | **Tier 1 (`SystemBootstrap`)** | Executed | Executed | Executed |
 | **Tier 3 (`DevelopmentFixture`)** | Executed | **Blocked & Logged** | **Blocked & Logged** |
-| **Alpha Email Fallback** | Defaults to `alpha-admin@vialiq.local` if unset | **No fallback** (requires `BOOTSTRAP_ALPHA_EMAIL` or skips safely) | **No fallback** (requires `BOOTSTRAP_ALPHA_EMAIL` or skips safely) |
+| **Alpha Email Source** | Configured via `appsettings.Development.json` (`alpha-admin@vialiq.local`) | **No fallback** (requires `BOOTSTRAP_ALPHA_EMAIL` or skips safely) | **No fallback** (requires `BOOTSTRAP_ALPHA_EMAIL` or skips safely) |
 | **Activation Token Logging** | Logged for local developer convenience | **Never logged** | **Never logged** |
 
 ---
@@ -73,7 +73,7 @@ Ensure the Layer 1 Admin MongoDB container (`rs-admin` on `localhost:27017`) is 
 dotnet run --project backend/apps/platform/Vialiq.Migrator
 ```
 
-This applies `0001_ControlPlaneOperatorsAndAuditIndexes`, bootstraps `alpha-admin@vialiq.local` in `PENDING_ACTIVATION` state (if not already present), and logs the one-time development activation token to stdout.
+This applies `0001_ControlPlaneOperatorsAndAuditIndexes` (plus `0002` and `0003`), reads `Bootstrap:AlphaEmail` (`alpha-admin@vialiq.local`) and `Bootstrap:AlphaPassword` from `appsettings.Development.json`, and seeds the local Alpha Super-Admin in `ACTIVE` state for immediate local sign-in (or in `PENDING_ACTIVATION` state with the one-time dev activation token logged if `AlphaPassword` is omitted).
 
 ### 4.2 Kubernetes / Helm (Staging & Production)
 Run `Vialiq.Migrator` as a **Helm `pre-install,pre-upgrade` Hook Job** (or ArgoCD `PreSync` Hook) so database state is verified before `Vialiq.SuperAdmin.Api` Deployment pods roll out:
