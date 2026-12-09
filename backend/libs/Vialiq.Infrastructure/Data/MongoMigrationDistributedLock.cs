@@ -4,6 +4,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
+using MongoDB.Bson;
 using MongoDB.Driver;
 using Vialiq.Core.Common;
 using Vialiq.Core.Constants;
@@ -18,6 +19,8 @@ using Vialiq.Core.Models.Database;
 public sealed class MongoMigrationDistributedLock : IMigrationDistributedLock
 {
     private const double MinRenewalIntervalMs = 50;
+    private const double MinLeaseDurationMs = 150;
+    private static readonly BsonDocument HelloCommand = new("hello", 1);
 
     private readonly ILogger<MongoMigrationDistributedLock> _logger;
 
@@ -36,26 +39,27 @@ public sealed class MongoMigrationDistributedLock : IMigrationDistributedLock
         ArgumentNullException.ThrowIfNull(controlPlaneDatabase);
         ArgumentException.ThrowIfNullOrWhiteSpace(lockId);
         ArgumentException.ThrowIfNullOrWhiteSpace(ownerId);
-        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(leaseDuration, TimeSpan.Zero);
-
-        var now = DateTime.UtcNow;
-        var expiresAt = now.Add(leaseDuration);
-        var locks = controlPlaneDatabase.GetCollection<MigrationLockRecord>(MongoSystemCollections.MigrationLocks);
-
-        var filter = Builders<MigrationLockRecord>.Filter.And(
-            Builders<MigrationLockRecord>.Filter.Eq(l => l.LockId, lockId),
-            Builders<MigrationLockRecord>.Filter.Or(
-                Builders<MigrationLockRecord>.Filter.Lte(l => l.ExpiresAtUtc, now),
-                Builders<MigrationLockRecord>.Filter.Eq(l => l.OwnerId, ownerId)));
-
-        var update = Builders<MigrationLockRecord>.Update
-            .Set(l => l.OwnerId, ownerId)
-            .Set(l => l.AcquiredAtUtc, now)
-            .Set(l => l.ExpiresAtUtc, expiresAt)
-            .SetOnInsert(l => l.LockId, lockId);
+        ArgumentOutOfRangeException.ThrowIfLessThan(leaseDuration, TimeSpan.FromMilliseconds(MinLeaseDurationMs));
 
         try
         {
+            var serverNow = await GetServerUtcNowAsync(controlPlaneDatabase, cancellationToken).ConfigureAwait(false);
+            var serverClockOffset = serverNow - DateTime.UtcNow;
+            var expiresAt = serverNow.Add(leaseDuration);
+            var leaseToken = Guid.NewGuid().ToString("N");
+            var locks = controlPlaneDatabase.GetCollection<MigrationLockRecord>(MongoSystemCollections.MigrationLocks);
+
+            var filter = Builders<MigrationLockRecord>.Filter.And(
+                Builders<MigrationLockRecord>.Filter.Eq(l => l.LockId, lockId),
+                Builders<MigrationLockRecord>.Filter.Lte(l => l.ExpiresAtUtc, serverNow));
+
+            var update = Builders<MigrationLockRecord>.Update
+                .Set(l => l.OwnerId, ownerId)
+                .Set(l => l.LeaseToken, leaseToken)
+                .Set(l => l.AcquiredAtUtc, serverNow)
+                .Set(l => l.ExpiresAtUtc, expiresAt)
+                .SetOnInsert(l => l.LockId, lockId);
+
             var acquired = await locks.FindOneAndUpdateAsync(
                 filter,
                 update,
@@ -66,7 +70,9 @@ public sealed class MongoMigrationDistributedLock : IMigrationDistributedLock
                 },
                 cancellationToken).ConfigureAwait(false);
 
-            if (acquired is null || !string.Equals(acquired.OwnerId, ownerId, StringComparison.Ordinal))
+            if (acquired is null ||
+                !string.Equals(acquired.OwnerId, ownerId, StringComparison.Ordinal) ||
+                !string.Equals(acquired.LeaseToken, leaseToken, StringComparison.Ordinal))
             {
                 return new MigrationError(
                     MigrationConstants.ErrorCodes.LockHeld,
@@ -80,11 +86,14 @@ public sealed class MongoMigrationDistributedLock : IMigrationDistributedLock
                 expiresAt);
 
             IMigrationDistributedLockLease lease = new LockLeaseHandle(
+                controlPlaneDatabase,
                 locks,
                 lockId,
                 ownerId,
+                leaseToken,
                 leaseDuration,
                 expiresAt,
+                serverClockOffset,
                 _logger);
 
             return Result<IMigrationDistributedLockLease, MigrationError>.Success(lease);
@@ -101,32 +110,83 @@ public sealed class MongoMigrationDistributedLock : IMigrationDistributedLock
                 MigrationConstants.ErrorCodes.LockHeld,
                 $"Migration lock '{lockId}' is currently held by another active migrator.");
         }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return new MigrationError(
+                MigrationConstants.ErrorCodes.ExecutionFailed,
+                $"Failed to acquire migration lock '{lockId}': {ex.Message}");
+        }
+    }
+
+    private static async Task<DateTime> GetServerUtcNowAsync(
+        IMongoDatabase database,
+        CancellationToken cancellationToken)
+    {
+        var hello = await database
+            .RunCommandAsync<BsonDocument>(HelloCommand, cancellationToken: cancellationToken)
+            .ConfigureAwait(false);
+
+        if (hello is not null &&
+            hello.TryGetValue("localTime", out var localTime) &&
+            localTime.IsValidDateTime)
+        {
+            return localTime.ToUniversalTime();
+        }
+
+        return DateTime.UtcNow;
     }
 
     private sealed class LockLeaseHandle : IMigrationDistributedLockLease
     {
+        private readonly IMongoDatabase _database;
         private readonly IMongoCollection<MigrationLockRecord> _locks;
+        private readonly string _leaseToken;
         private readonly TimeSpan _leaseDuration;
         private readonly ILogger<MongoMigrationDistributedLock> _logger;
         private readonly CancellationTokenSource _disposeCts = new();
         private readonly CancellationTokenSource _leaseLostCts = new();
+        private readonly Timer _deadlineTimer;
         private readonly Task _renewalTask;
         private DateTime _knownExpiresAtUtc;
+        private TimeSpan _serverClockOffset;
+        private int _disposed;
 
         public LockLeaseHandle(
+            IMongoDatabase database,
             IMongoCollection<MigrationLockRecord> locks,
             string lockId,
             string ownerId,
+            string leaseToken,
             TimeSpan leaseDuration,
             DateTime initialExpiresAtUtc,
+            TimeSpan serverClockOffset,
             ILogger<MongoMigrationDistributedLock> logger)
         {
+            _database = database;
             _locks = locks;
             LockId = lockId;
             OwnerId = ownerId;
+            _leaseToken = leaseToken;
             _leaseDuration = leaseDuration;
             _knownExpiresAtUtc = initialExpiresAtUtc;
+            _serverClockOffset = serverClockOffset;
             _logger = logger;
+
+            _deadlineTimer = new Timer(
+                static state =>
+                {
+                    var handle = (LockLeaseHandle)state!;
+                    if (Volatile.Read(ref handle._disposed) == 1)
+                    {
+                        return;
+                    }
+
+                    handle._logger.LogWarning(MigrationConstants.LogTemplates.LockLeaseLost, handle.LockId, handle.OwnerId);
+                    handle._leaseLostCts.Cancel();
+                },
+                this,
+                leaseDuration,
+                Timeout.InfiniteTimeSpan);
 
             var intervalMs = Math.Max(MinRenewalIntervalMs, leaseDuration.TotalMilliseconds / 3.0);
             _renewalTask = RunRenewalLoopAsync(TimeSpan.FromMilliseconds(intervalMs));
@@ -162,19 +222,21 @@ public sealed class MongoMigrationDistributedLock : IMigrationDistributedLock
 
         private async Task<bool> TryRenewOnceAsync()
         {
-            var now = DateTime.UtcNow;
-            var nextExpiresAt = now.Add(_leaseDuration);
-
-            var ownershipFilter = Builders<MigrationLockRecord>.Filter.And(
-                Builders<MigrationLockRecord>.Filter.Eq(l => l.LockId, LockId),
-                Builders<MigrationLockRecord>.Filter.Eq(l => l.OwnerId, OwnerId),
-                Builders<MigrationLockRecord>.Filter.Gt(l => l.ExpiresAtUtc, now));
-
-            var update = Builders<MigrationLockRecord>.Update
-                .Set(l => l.ExpiresAtUtc, nextExpiresAt);
-
             try
             {
+                var serverNow = await GetServerUtcNowAsync(_database, _disposeCts.Token).ConfigureAwait(false);
+                _serverClockOffset = serverNow - DateTime.UtcNow;
+                var nextExpiresAt = serverNow.Add(_leaseDuration);
+
+                var ownershipFilter = Builders<MigrationLockRecord>.Filter.And(
+                    Builders<MigrationLockRecord>.Filter.Eq(l => l.LockId, LockId),
+                    Builders<MigrationLockRecord>.Filter.Eq(l => l.OwnerId, OwnerId),
+                    Builders<MigrationLockRecord>.Filter.Eq(l => l.LeaseToken, _leaseToken),
+                    Builders<MigrationLockRecord>.Filter.Gt(l => l.ExpiresAtUtc, serverNow));
+
+                var update = Builders<MigrationLockRecord>.Update
+                    .Set(l => l.ExpiresAtUtc, nextExpiresAt);
+
                 var updated = await _locks.FindOneAndUpdateAsync(
                     ownershipFilter,
                     update,
@@ -185,25 +247,33 @@ public sealed class MongoMigrationDistributedLock : IMigrationDistributedLock
                     },
                     _disposeCts.Token).ConfigureAwait(false);
 
-                if (updated is null || !string.Equals(updated.OwnerId, OwnerId, StringComparison.Ordinal))
+                if (updated is null ||
+                    !string.Equals(updated.OwnerId, OwnerId, StringComparison.Ordinal) ||
+                    !string.Equals(updated.LeaseToken, _leaseToken, StringComparison.Ordinal))
                 {
                     return false;
                 }
 
                 _knownExpiresAtUtc = updated.ExpiresAtUtc;
+                var remaining = _knownExpiresAtUtc - (DateTime.UtcNow + _serverClockOffset);
+                _deadlineTimer.Change(
+                    remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero,
+                    Timeout.InfiniteTimeSpan);
                 _logger.LogDebug(MigrationConstants.LogTemplates.LockRenewed, LockId, OwnerId, _knownExpiresAtUtc);
                 return true;
             }
             catch (MongoException ex)
             {
                 _logger.LogWarning(ex, MigrationConstants.LogTemplates.LockRenewalTransientFailure, LockId, OwnerId, ex.Message);
-                // Keep lease alive only while known expiration hasn't elapsed; fence immediately once expired.
-                return DateTime.UtcNow < _knownExpiresAtUtc;
+                // Keep lease alive only while estimated server time hasn't passed known expiration.
+                return (DateTime.UtcNow + _serverClockOffset) < _knownExpiresAtUtc;
             }
         }
 
         public async ValueTask DisposeAsync()
         {
+            Interlocked.Exchange(ref _disposed, 1);
+            await _deadlineTimer.DisposeAsync().ConfigureAwait(false);
             await _disposeCts.CancelAsync().ConfigureAwait(false);
             await _renewalTask.ConfigureAwait(false);
 
@@ -211,7 +281,8 @@ public sealed class MongoMigrationDistributedLock : IMigrationDistributedLock
             {
                 var filter = Builders<MigrationLockRecord>.Filter.And(
                     Builders<MigrationLockRecord>.Filter.Eq(l => l.LockId, LockId),
-                    Builders<MigrationLockRecord>.Filter.Eq(l => l.OwnerId, OwnerId));
+                    Builders<MigrationLockRecord>.Filter.Eq(l => l.OwnerId, OwnerId),
+                    Builders<MigrationLockRecord>.Filter.Eq(l => l.LeaseToken, _leaseToken));
 
                 await _locks.DeleteOneAsync(filter, CancellationToken.None).ConfigureAwait(false);
                 _logger.LogInformation(MigrationConstants.LogTemplates.LockReleased, LockId, OwnerId);

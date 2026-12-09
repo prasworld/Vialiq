@@ -45,6 +45,19 @@ public sealed class MongoDataSeedRunner : IDataSeedRunner
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(database);
+        ArgumentException.ThrowIfNullOrWhiteSpace(environmentName);
+
+        var isEnvironmentDevelopment = string.Equals(
+            environmentName.Trim(),
+            MigrationConstants.Environments.Development,
+            StringComparison.OrdinalIgnoreCase);
+
+        if (isDevelopment && !isEnvironmentDevelopment)
+        {
+            return new SeedError(
+                MigrationConstants.ErrorCodes.SeedExecutionFailed,
+                $"Refusing to enable DevelopmentFixture seeders when environmentName is '{environmentName}'.");
+        }
 
         var seedLedger = database.GetCollection<SystemSeedRecord>(
             MongoSystemCollections.SystemSeeds);
@@ -56,10 +69,12 @@ public sealed class MongoDataSeedRunner : IDataSeedRunner
 
         foreach (var seeder in _seeders)
         {
-            if (maxTier.HasValue && seeder.Tier > maxTier.Value)
+            if (!Enum.IsDefined(seeder.Tier))
             {
-                skippedCount++;
-                continue;
+                return new SeedError(
+                    MigrationConstants.ErrorCodes.SeedExecutionFailed,
+                    $"Seeder '{seeder.SeederId}' has an undefined SeedTier '{seeder.Tier}'.",
+                    seeder.SeederId);
             }
 
             if (seeder.Tier == SeedTier.DevelopmentFixture && !isDevelopment)
@@ -69,6 +84,20 @@ public sealed class MongoDataSeedRunner : IDataSeedRunner
                     seeder.SeederId,
                     environmentName);
                 blockedDevSeeders.Add(seeder.SeederId);
+                skippedCount++;
+                continue;
+            }
+
+            if (maxTier.HasValue)
+            {
+                if (seeder.Tier > maxTier.Value)
+                {
+                    skippedCount++;
+                    continue;
+                }
+            }
+            else if (seeder.Tier == SeedTier.TenantProvisioning)
+            {
                 skippedCount++;
                 continue;
             }

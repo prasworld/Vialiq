@@ -51,10 +51,14 @@ public interface IDatabaseMigrationStep
 
     /// <summary>
     /// Executes migration work participating in an explicit <see cref="IClientSessionHandle"/> transaction when <see cref="RequiresTransaction"/> is true.
+    /// Steps with <see cref="RequiresTransaction"/> = true MUST override this overload.
     /// </summary>
     Task ExecuteAsync(
         IMongoDatabase database,
         IClientSessionHandle session,
         CancellationToken cancellationToken = default) =>
-        ExecuteAsync(database, cancellationToken);
+        RequiresTransaction
+            ? throw new NotSupportedException(
+                $"Migration '{MigrationId}' specifies RequiresTransaction = true and must override ExecuteAsync(IMongoDatabase, IClientSessionHandle, CancellationToken).")
+            : ExecuteAsync(database, cancellationToken);
 }

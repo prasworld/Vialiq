@@ -257,6 +257,69 @@ public class MongoMigrationAndSeedingTests
         Assert.Contains("crf_entries", db.CreatedCollections);
         Assert.Contains("subject_visits", db.CreatedCollections);
         Assert.Equal(1, db.CommitCount);
+
+        var startTxIdx = db.OperationLog.IndexOf("StartTransaction");
+        Assert.True(startTxIdx > 0);
+        Assert.True(db.OperationLog.IndexOf($"CreateCollection:{MongoSystemCollections.SystemMigrations}") < startTxIdx);
+        Assert.True(db.OperationLog.IndexOf("CreateCollection:crf_entries") < startTxIdx);
+        Assert.True(db.OperationLog.IndexOf("CreateCollection:subject_visits") < startTxIdx);
+    }
+
+    [Fact]
+    public async Task MigrationRunner_FailsFast_WhenTransactionalStepOmitsSessionOverload()
+    {
+        var db = InMemoryMongoFactory.CreateDatabase();
+        var nonSessionStep = new MissingSessionOverrideStep("0005_MissingSession", MigrationScope.StudyDatabase);
+
+        var runner = new MongoDatabaseMigrationRunner(
+            new[] { nonSessionStep },
+            NullLogger<MongoDatabaseMigrationRunner>.Instance);
+
+        var outcome = await runner.RunAsync(db.Database, MigrationScope.StudyDatabase);
+
+        Assert.True(outcome.IsFailure);
+        Assert.Equal(MigrationConstants.ErrorCodes.TransactionAborted, outcome.Error.Code);
+        Assert.Equal(1, db.AbortCount);
+        Assert.Equal(0, db.CommitCount);
+        Assert.False(nonSessionStep.NonSessionExecuted);
+    }
+
+    [Fact]
+    public async Task SeedRunner_RejectsContradictoryIsDevelopmentFlagInProduction()
+    {
+        var db = InMemoryMongoFactory.CreateDatabase();
+        var devExecuted = false;
+        var devSeeder = new DelegateSeeder("dev-sneaky", SeedTier.DevelopmentFixture, 1, true, _ =>
+        {
+            devExecuted = true;
+            return new SeedStepResult("dev-sneaky", SeedTier.DevelopmentFixture, true, "Should never run");
+        });
+
+        var runner = new MongoDataSeedRunner(
+            new[] { devSeeder },
+            NullLogger<MongoDataSeedRunner>.Instance);
+
+        var outcome = await runner.RunAsync(db.Database, isDevelopment: true, environmentName: "Production");
+
+        Assert.True(outcome.IsFailure);
+        Assert.Equal(MigrationConstants.ErrorCodes.SeedExecutionFailed, outcome.Error.Code);
+        Assert.False(devExecuted);
+    }
+
+    private sealed class MissingSessionOverrideStep(string id, MigrationScope scope) : IDatabaseMigrationStep
+    {
+        public string MigrationId => id;
+        public string Description => id;
+        public string Checksum => id;
+        public MigrationScope Scope => scope;
+        public bool RequiresTransaction => true;
+        public bool NonSessionExecuted { get; private set; }
+
+        public Task ExecuteAsync(IMongoDatabase database, CancellationToken cancellationToken = default)
+        {
+            NonSessionExecuted = true;
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class TargetCollectionsTransactionalStep(
@@ -347,6 +410,7 @@ public class MongoMigrationAndSeedingTests
             public int AbortCount { get; set; }
             public bool ThrowOnAbort { get; set; }
             public List<string> CreatedCollections { get; } = new();
+            public List<string> OperationLog { get; } = new();
             internal void SetDatabase(IMongoDatabase db) => Database = db;
 
             public List<T> GetStore<T>(string collectionName) =>
@@ -398,6 +462,7 @@ public class MongoMigrationAndSeedingTests
                     var name = (string)args![0]!;
                     Stores.TryAdd(name, new List<SystemMigrationRecord>());
                     Handle.CreatedCollections.Add(name);
+                    Handle.OperationLog.Add($"CreateCollection:{name}");
                     return Task.CompletedTask;
                 }
 
@@ -455,15 +520,22 @@ public class MongoMigrationAndSeedingTests
             protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) =>
                 targetMethod?.Name switch
                 {
-                    nameof(IClientSessionHandle.StartTransaction) => null,
+                    nameof(IClientSessionHandle.StartTransaction) => RecordStart(),
                     nameof(IClientSessionHandle.CommitTransactionAsync) => RecordCommit(),
                     nameof(IClientSessionHandle.AbortTransactionAsync) => RecordAbort(),
                     nameof(IDisposable.Dispose) => null,
                     _ => throw new NotSupportedException($"IClientSessionHandle.{targetMethod?.Name} is not stubbed.")
                 };
 
+            private object? RecordStart()
+            {
+                Handle.OperationLog.Add("StartTransaction");
+                return null;
+            }
+
             private Task RecordCommit()
             {
+                Handle.OperationLog.Add("CommitTransaction");
                 Handle.CommitCount++;
                 return Task.CompletedTask;
             }

@@ -14,6 +14,8 @@ public sealed record MigrationLockRecord
 
     public string OwnerId { get; init; } = string.Empty;
 
+    public string LeaseToken { get; init; } = string.Empty;
+
     public DateTime AcquiredAtUtc { get; init; }
 
     public DateTime ExpiresAtUtc { get; init; }

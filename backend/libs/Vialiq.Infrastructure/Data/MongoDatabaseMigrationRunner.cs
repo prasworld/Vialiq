@@ -34,6 +34,15 @@ public sealed class MongoDatabaseMigrationRunner : IDatabaseMigrationRunner
         _steps = steps
             .OrderBy(s => s.MigrationId, StringComparer.Ordinal)
             .ToArray();
+
+        var duplicateId = _steps
+            .GroupBy(s => s.MigrationId, StringComparer.Ordinal)
+            .FirstOrDefault(g => g.Count() > 1)?.Key;
+        if (duplicateId is not null)
+        {
+            throw new ArgumentException($"Duplicate migration step ID detected: '{duplicateId}'.", nameof(steps));
+        }
+
         _logger = logger;
     }
 

@@ -30,6 +30,7 @@ public sealed class JsonCollectionSeeder : IDataSeeder
     };
 
     private readonly JsonSeedManifest _manifest;
+    private readonly string _matchField;
     private readonly IReadOnlyList<BsonDocument> _documents;
 
     public JsonCollectionSeeder(string filePath)
@@ -45,9 +46,34 @@ public sealed class JsonCollectionSeeder : IDataSeeder
             throw new InvalidOperationException($"Seed file '{filePath}' must specify 'seederId' and 'collection'.");
         }
 
+        if (!Enum.IsDefined(_manifest.Tier))
+        {
+            throw new InvalidOperationException($"Seed file '{filePath}' specifies an invalid SeedTier '{_manifest.Tier}'.");
+        }
+
+        _matchField = string.IsNullOrWhiteSpace(_manifest.MatchField)
+            ? DefaultMatchField
+            : _manifest.MatchField;
+
         _documents = _manifest.Documents
             .Select(el => BsonDocument.Parse(el.GetRawText()))
             .ToArray();
+
+        var seenKeys = new HashSet<BsonValue>();
+        for (var i = 0; i < _documents.Count; i++)
+        {
+            if (!_documents[i].Contains(_matchField) || _documents[i][_matchField].IsBsonNull)
+            {
+                throw new InvalidOperationException(
+                    $"Seed file '{filePath}' document at index {i} is missing required matchField '{_matchField}'.");
+            }
+
+            if (!seenKeys.Add(_documents[i][_matchField]))
+            {
+                throw new InvalidOperationException(
+                    $"Seed file '{filePath}' contains duplicate matchField '{_matchField}' value '{_documents[i][_matchField]}'.");
+            }
+        }
     }
 
     public string SeederId => _manifest.SeederId;
@@ -74,47 +100,52 @@ public sealed class JsonCollectionSeeder : IDataSeeder
     {
         ArgumentNullException.ThrowIfNull(database);
 
-        var missing = await FindMissingDocumentsAsync(database, cancellationToken).ConfigureAwait(false);
-        if (missing.Count == 0)
+        if (_documents.Count == 0)
         {
             return new SeedStepResult(
                 SeederId,
                 Tier,
                 Changed: false,
-                $"All {_documents.Count} document(s) already present in '{_manifest.Collection}'.");
+                Summary: $"Manifest '{SeederId}' contains no documents for '{_manifest.Collection}'.");
         }
 
         var collection = database.GetCollection<BsonDocument>(_manifest.Collection);
-        await collection.InsertManyAsync(missing, cancellationToken: cancellationToken).ConfigureAwait(false);
+        var writes = _documents
+            .Select(doc => new UpdateOneModel<BsonDocument>(
+                Builders<BsonDocument>.Filter.Eq(_matchField, doc[_matchField]),
+                new BsonDocumentUpdateDefinition<BsonDocument>(new BsonDocument("$setOnInsert", doc)))
+            {
+                IsUpsert = true
+            })
+            .ToArray();
+
+        var bulkResult = await collection
+            .BulkWriteAsync(writes, new BulkWriteOptions { IsOrdered = false }, cancellationToken)
+            .ConfigureAwait(false);
+
+        var insertedCount = bulkResult.Upserts.Count;
+        var summary = insertedCount > 0
+            ? $"Inserted {insertedCount} missing document(s) into '{_manifest.Collection}'."
+            : $"All {_documents.Count} document(s) already present in '{_manifest.Collection}'.";
 
         return new SeedStepResult(
             SeederId,
             Tier,
-            Changed: true,
-            $"Inserted {missing.Count} missing document(s) into '{_manifest.Collection}'.");
+            Changed: insertedCount > 0,
+            Summary: summary);
     }
 
     private async Task<IReadOnlyList<BsonDocument>> FindMissingDocumentsAsync(
         IMongoDatabase database,
         CancellationToken cancellationToken)
     {
-        var matchField = string.IsNullOrWhiteSpace(_manifest.MatchField)
-            ? DefaultMatchField
-            : _manifest.MatchField;
-
         var keys = _documents
-            .Where(d => d.Contains(matchField))
-            .Select(d => d[matchField])
+            .Select(d => d[_matchField])
             .ToArray();
 
-        if (keys.Length == 0)
-        {
-            return _documents;
-        }
-
         var collection = database.GetCollection<BsonDocument>(_manifest.Collection);
-        var filter = Builders<BsonDocument>.Filter.In(matchField, keys);
-        var projection = Builders<BsonDocument>.Projection.Include(matchField);
+        var filter = Builders<BsonDocument>.Filter.In(_matchField, keys);
+        var projection = Builders<BsonDocument>.Projection.Include(_matchField);
 
         var existingDocs = await collection
             .Find(filter)
@@ -123,12 +154,12 @@ public sealed class JsonCollectionSeeder : IDataSeeder
             .ConfigureAwait(false);
 
         var existingKeys = existingDocs
-            .Where(d => d.Contains(matchField))
-            .Select(d => d[matchField])
+            .Where(d => d.Contains(_matchField))
+            .Select(d => d[_matchField])
             .ToHashSet();
 
         return _documents
-            .Where(d => !d.Contains(matchField) || !existingKeys.Contains(d[matchField]))
+            .Where(d => !existingKeys.Contains(d[_matchField]))
             .ToArray();
     }
 

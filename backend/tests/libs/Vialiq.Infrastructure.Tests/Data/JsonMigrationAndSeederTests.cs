@@ -8,6 +8,7 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using MongoDB.Bson;
+using MongoDB.Bson.Serialization;
 using MongoDB.Driver;
 using Vialiq.Core.Models.Database;
 using Vialiq.Infrastructure.Data;
@@ -98,6 +99,33 @@ public class JsonMigrationAndSeederTests
         }
     }
 
+    [Fact]
+    public void JsonCollectionSeeder_ThrowsInvalidOperationException_WhenDocumentMissingMatchField()
+    {
+        var tempFile = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(tempFile, """
+            {
+              "seederId": "tier1-missing-key",
+              "tier": 1,
+              "order": 1,
+              "collection": "standard_codelists",
+              "documents": [
+                { "codelistCode": "NO_ID_OR_MATCH" }
+              ]
+            }
+            """);
+
+            var ex = Assert.Throws<InvalidOperationException>(() => new JsonCollectionSeeder(tempFile));
+            Assert.Contains("missing required matchField '_id'", ex.Message, StringComparison.Ordinal);
+        }
+        finally
+        {
+            File.Delete(tempFile);
+        }
+    }
+
     private static class InMemoryBsonDatabase
     {
         public static IMongoDatabase Create(List<BsonDocument> store)
@@ -140,8 +168,50 @@ public class JsonMigrationAndSeederTests
                         Store.AddRange((IEnumerable<BsonDocument>)args![0]!);
                         return Task.CompletedTask;
 
+                    case nameof(IMongoCollection<BsonDocument>.BulkWriteAsync):
+                        var requests = ((IEnumerable<WriteModel<BsonDocument>>)args![0]!).ToList();
+                        var upserts = new List<BulkWriteUpsert>();
+                        var serializer = BsonSerializer.SerializerRegistry.GetSerializer<BsonDocument>();
+                        var renderArgs = new RenderArgs<BsonDocument>(serializer, BsonSerializer.SerializerRegistry);
+
+                        for (var i = 0; i < requests.Count; i++)
+                        {
+                            if (requests[i] is UpdateOneModel<BsonDocument> updateOne)
+                            {
+                                var filterDoc = updateOne.Filter.Render(renderArgs);
+                                var matched = Store.Any(existing =>
+                                    filterDoc.Elements.All(e => existing.TryGetValue(e.Name, out var val) && Equals(val, e.Value)));
+
+                                if (!matched && updateOne.IsUpsert)
+                                {
+                                    var renderedUpdate = updateOne.Update.Render(renderArgs).AsBsonDocument;
+                                    var toInsert = renderedUpdate.TryGetValue("$setOnInsert", out var setOnInsert)
+                                        ? setOnInsert.AsBsonDocument.DeepClone().AsBsonDocument
+                                        : new BsonDocument();
+                                    Store.Add(toInsert);
+                                    upserts.Add((BulkWriteUpsert)Activator.CreateInstance(
+                                        typeof(BulkWriteUpsert),
+                                        BindingFlags.Instance | BindingFlags.NonPublic,
+                                        null,
+                                        new object[] { i, toInsert.GetValue("_id", BsonNull.Value) },
+                                        null)!);
+                                }
+                            }
+                        }
+
+                        BulkWriteResult<BsonDocument> bulkResult = new StubBulkWriteResult(upserts);
+                        return Task.FromResult(bulkResult);
+
                     case nameof(IMongoCollection<BsonDocument>.FindAsync):
-                        IAsyncCursor<BsonDocument> cursor = new Cursor(Store.ToList());
+                        IEnumerable<BsonDocument> matchedDocs = Store;
+                        if (args?[0] is FilterDefinition<BsonDocument> filterDef)
+                        {
+                            var findSerializer = BsonSerializer.SerializerRegistry.GetSerializer<BsonDocument>();
+                            var filterDoc = filterDef.Render(new RenderArgs<BsonDocument>(findSerializer, BsonSerializer.SerializerRegistry));
+                            matchedDocs = Store.Where(doc => MatchesFilter(doc, filterDoc));
+                        }
+
+                        IAsyncCursor<BsonDocument> cursor = new Cursor(matchedDocs.ToList());
                         return Task.FromResult(cursor);
 
                     default:
@@ -163,6 +233,50 @@ public class JsonMigrationAndSeederTests
             public Task<bool> MoveNextAsync(CancellationToken cancellationToken = default) =>
                 Task.FromResult(MoveNext(cancellationToken));
             public void Dispose() { }
+        }
+
+        private static bool MatchesFilter(BsonDocument doc, BsonDocument filterDoc)
+        {
+            foreach (var elem in filterDoc.Elements)
+            {
+                if (!doc.TryGetValue(elem.Name, out var docVal))
+                {
+                    return false;
+                }
+
+                if (elem.Value is BsonDocument opDoc && opDoc.TryGetValue("$in", out var inArray) && inArray is BsonArray arr)
+                {
+                    if (!arr.Contains(docVal))
+                    {
+                        return false;
+                    }
+                }
+                else if (!Equals(docVal, elem.Value))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private sealed class StubBulkWriteResult : BulkWriteResult<BsonDocument>
+        {
+            private readonly IReadOnlyList<BulkWriteUpsert> _upserts;
+
+            public StubBulkWriteResult(IReadOnlyList<BulkWriteUpsert> upserts)
+                : base(0, Array.Empty<WriteModel<BsonDocument>>())
+            {
+                _upserts = upserts;
+            }
+
+            public override long DeletedCount => 0;
+            public override long InsertedCount => 0;
+            public override bool IsAcknowledged => true;
+            public override bool IsModifiedCountAvailable => true;
+            public override long MatchedCount => 0;
+            public override long ModifiedCount => 0;
+            public override IReadOnlyList<BulkWriteUpsert> Upserts => _upserts;
         }
     }
 }

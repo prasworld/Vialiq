@@ -18,6 +18,13 @@ public static class MigrationConstants
         public const string SeedExecutionFailed = "SEED_EXECUTION_FAILED";
     }
 
+    public static class Environments
+    {
+        public const string Development = "Development";
+        public const string Staging = "Staging";
+        public const string Production = "Production";
+    }
+
     public static class LockDefaults
     {
         public const string ControlPlaneLockId = "vialiq-control-plane-migrator";
