@@ -12,7 +12,9 @@ docs/deployment/
 ├── 001-web-and-api-enterprise-deployment-framework.md           # VIALIQ-DEPLOY-001: Web & API Enterprise Deployment Framework
 ├── 002-load-balancer-ingress-and-traffic-routing-guide.md      # VIALIQ-DEPLOY-002: Load Balancer, Ingress & Traffic Routing
 ├── 003-vialiq-to-xencet-rebrand-and-package-publishing-guide.md  # XC-DEP-003: Rebrand, NPM Publishing & Infrastructure Transition
-└── 004-database-security-and-cicd-configuration-guide.md       # VIALIQ-DEPLOY-004: Database Secrets, Security & CI/CD Config
+├── 004-database-security-and-cicd-configuration-guide.md       # VIALIQ-DEPLOY-004: Database Secrets, Security & CI/CD Config
+├── 005-database-migrations-and-seeding-deployment-guide.md     # VIALIQ-DEPLOY-005: Database Migrations, Seeding & Environment Deployment
+└── 006-codelist-architecture-multilingual-and-seeding-guide.md # VIALIQ-DEPLOY-006: Codelist Architecture, Multilingual & Seeding Guide
 ```
 
 ---
@@ -71,6 +73,28 @@ docs/deployment/
   * **MongoDB GxP Isolation & Production RBAC:** Managed cloud cluster architecture (Atlas/DocumentDB) with TLS 1.3 and least-privilege database user scoping.
   * **ASP.NET Core 9 Configuration Mapping:** Standard `ConnectionStrings__*` environment variable overrides for zero-code promotion from local laptops to production.
   * **Turnkey CI/CD Workflow:** Reference GitHub Actions / GitLab CI pipeline with ephemeral test infrastructure and secrets injection.
+
+---
+
+### 📄 [005: Database Migrations, Stratified Seeding & Environment Deployment Guide](./005-database-migrations-and-seeding-deployment-guide.md)
+* **Document ID:** `VIALIQ-DEPLOY-005`
+* **Status:** Active Architecture Standard
+* **Key Scope:**
+  * **Dedicated `Vialiq.Migrator` Host:** Separates deploy-time DDL/seeding from multi-replica API startup to prevent race conditions and enforce least-privilege database credentials.
+  * **Environment Execution Matrix:** Strict `DOTNET_ENVIRONMENT` isolation blocking `DevelopmentFixture` seeders and dev email fallbacks in Staging/Production.
+  * **Kubernetes / CI/CD / Windows Server Rollout:** Helm `pre-install,pre-upgrade` Job manifest, CI/CD release gate sequence, and on-premise Windows Server execution.
+  * **GxP Integrity Controls:** Immutable SHA-256 migration checksums (`__system_migrations`), idempotent seed ledger (`__system_seeds`), and hash-chained `control_plane_audit` bootstrapping.
+
+---
+
+### 📄 [006: Codelist Architecture, Multilingual Terminology & Seeding Guide](./006-codelist-architecture-multilingual-and-seeding-guide.md)
+* **Document ID:** `VIALIQ-DEPLOY-006`
+* **Status:** Active Architecture Standard
+* **Key Scope:**
+  * **Canonical Code vs. Localized Label Separation:** Language-independent `key`/`value` (`EDF -> FORMOID`) with BCP-47 `labels` and `descriptions` dictionaries.
+  * **Multi-Layer Placement & Override Resolution:** Global `standard_codelists` in `vialiq_control_plane` (Tier 1) vs. study-specific `study_codelists` in `study_{id}_{env}` (Tier 2).
+  * **GxP Versioning & Immutability:** Immutable published codelist versions, functional `sealed record` domain models, and hash-chained audit logging on edits.
+  * **Migration vs. Seeding & Caching:** Unique index migrations (`__system_migrations`), non-destructive idempotent seeding (`__system_seeds`), deterministic locale fallback, and Redis invalidation.
 
 ---
 

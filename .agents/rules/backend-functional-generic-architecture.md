@@ -96,3 +96,18 @@ public interface IConnectionPoolManager
 ## 3. Regulatory Alignment (FDA 21 CFR Part 11 & GAMP 5)
 - Functional immutability eliminates race conditions, cache contamination, and accidental mutation of audit trail records.
 - Deterministic, generic data pipelines guarantee bit-for-bit repeatability across validation environments (GAMP 5 Category 4/5 qualification).
+
+---
+
+## 4. API, Configuration & Migration Conventions (Control Plane & Services)
+
+1. **Convention-over-Configuration Routing (`VIALIQ-ARCH-API-006`)**:
+   - Controllers MUST use ASP.NET Core token routing (`[Route("api/v1/[controller]")]`, `[HttpPost("[action]")]`, `[HttpGet("[action]")]`, `[HttpPatch("{id}")]`) with `RouteOptions.LowercaseUrls = true`.
+   - Do **not** create `Routes` constant classes or duplicate controller/action names as explicit route strings.
+2. **No Hardcoded Operational or User-Facing Defaults in C#**:
+   - Never hardcode initial emails, display names (e.g. `"Platform Alpha Administrator"`), or environment-specific URLs/origins in C# constants or options defaults.
+   - Store them in `appsettings.{Environment}.json`, environment variables, or MongoDB collections (editable via API), and derive safe fallbacks (e.g. from email local-part) when optional.
+3. **Never Swallow Exceptions**:
+   - Do not wrap parsing or validation in `try { ... } catch (...) { return false; }`. Use non-throwing `Try*` APIs (`Convert.TryFromBase64String`, `int.TryParse`) and return explicit `Result<TValue, TError>` failures so malformed/corrupted data is never hidden.
+4. **Dedicated `Vialiq.Migrator` Project (Same `.sln`, Separate Host)**:
+   - Keep deploy-time schema/index migrations and Tier 1 / Tier 3 seeders in `backend/apps/platform/Vialiq.Migrator` inside `Vialiq.Platform.sln` — never inside Web API startup — to prevent multi-replica race conditions and enforce least-privilege database credentials.

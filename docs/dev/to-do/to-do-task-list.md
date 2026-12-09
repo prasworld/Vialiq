@@ -507,6 +507,23 @@ Niche enterprise utilities, interactive guides, and visual accents.
   - *Context:* `docker-compose.3layer.yml` currently runs under default project name `docker` to preserve backward compatibility with existing developer containers.
   - *Enhancement:* Consolidate project names via top-level `name: vialiq-infra` during a coordinated team volume reset.
   - *Why Deferred:* Changing project names without scheduled team coordination causes container/volume duplication.
+- [ ] **Multi-Tab Inactivity Synchronization (BroadcastChannel)**
+  - *Context:* `libs/platform-auth` includes a 15-minute session inactivity timer per FDA 21 CFR Part 11 § 11.10(a).
+  - *Enhancement:* Synchronize user activity timestamps across all open browser tabs for the same origin using a browser `BroadcastChannel('vialiq:session')`, so active work in one product tab (e.g. EDC) resets the idle timer in other open tabs (e.g. CTMS) before locking.
+  - *Why Deferred:* Initial single-tab timer is fully functional and compliant; multi-tab synchronization is an ergonomic enhancement to be added during post-baseline UI polish.
+- [ ] **GxP Reason-for-Change (HTTP 428) Challenge Granularity (Super Admin)**
+  - *Context:* FTS-004 defines HTTP 428 Precondition Required challenges for destructive actions (e.g. suspending a tenant, revoking admins, resetting MFA).
+  - *Enhancement:* Determine exact boundary between actions requiring a mandatory reason justification prompt (min 10 chars) versus non-destructive metadata patches (e.g. editing tenant display name).
+  - *Why Deferred:* Can be fine-tuned during Super Admin UI action polish; base HTTP 428 filter pattern is established.
+- [ ] **Centralized Platform Logging & Observability Architecture (Audit, System, Error, Network)**
+  - *Context:* Enterprise SaaS generates diverse log streams (GxP compliance audit, application events, error telemetry, NGINX/WAF network access logs, distributed tracing).
+  - *Enhancement:* Conduct dedicated platform-wide architecture session covering unified log aggregation (OpenTelemetry, Serilog, Seq/Loki/CloudWatch), SIEM integration, retention policies, and centralized log querying.
+  - *Why Deferred:* Scoped out of Super Admin Phase 1 to prevent scope bloat. For Phase 1, applications write structured JSON to stdout and record GxP compliance events into `control_plane_audit`.
+- [ ] **Session Inactivity Timeout, Access/Refresh Token Rotation & Re-Auth Experience**
+  - *Context:* User session expiration, JWT access token silent renewal, refresh token rotation (RTR), and idle timeout handling per FDA 21 CFR Part 11 § 11.10(a).
+  - *Enhancement:* Architect the exact re-authentication UX: in-place modal unlock overlay (freezing the background and preserving unsaved clinical form state) vs full route redirect to `/login?returnUrl=...`, along with token refresh buffer thresholds.
+  - *Why Deferred:* Deferred per user instruction so initial login wireframes, UI components, and authentication baseline can proceed without blocking on session lifecycle details.
+
 
 
 
