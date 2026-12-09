@@ -43,6 +43,14 @@ public sealed class MongoDatabaseMigrationRunner : IDatabaseMigrationRunner
             throw new ArgumentException($"Duplicate migration step ID detected: '{duplicateId}'.", nameof(steps));
         }
 
+        foreach (var step in _steps)
+        {
+            if (!Enum.IsDefined(step.Scope))
+            {
+                throw new ArgumentOutOfRangeException(nameof(steps), $"Migration '{step.MigrationId}' has invalid scope '{step.Scope}'.");
+            }
+        }
+
         _logger = logger;
     }
 
@@ -57,6 +65,10 @@ public sealed class MongoDatabaseMigrationRunner : IDatabaseMigrationRunner
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(database);
+        if (scope.HasValue && !Enum.IsDefined(scope.Value))
+        {
+            throw new ArgumentOutOfRangeException(nameof(scope), scope, "Invalid MigrationScope.");
+        }
 
         var scopedSteps = scope.HasValue
             ? _steps.Where(s => s.Scope == scope.Value).ToArray()
@@ -113,6 +125,10 @@ public sealed class MongoDatabaseMigrationRunner : IDatabaseMigrationRunner
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(database);
+        if (scope.HasValue && !Enum.IsDefined(scope.Value))
+        {
+            throw new ArgumentOutOfRangeException(nameof(scope), scope, "Invalid MigrationScope.");
+        }
 
         var scopedSteps = scope.HasValue
             ? _steps.Where(s => s.Scope == scope.Value).ToArray()

@@ -41,6 +41,17 @@ public sealed class JsonIndexMigrationStep : IDatabaseMigrationStep
             throw new InvalidOperationException($"Index migration file '{filePath}' is missing 'migrationId'.");
         }
 
+        if (_manifest.Scope.HasValue && !Enum.IsDefined(_manifest.Scope.Value))
+        {
+            throw new InvalidOperationException(
+                $"Index migration file '{filePath}' specifies an invalid MigrationScope '{_manifest.Scope.Value}'.");
+        }
+
+        if (_manifest.Collections is null)
+        {
+            throw new InvalidOperationException($"Index migration file '{filePath}' must define 'collections'.");
+        }
+
         Checksum = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(rawJson))).ToLowerInvariant();
     }
 

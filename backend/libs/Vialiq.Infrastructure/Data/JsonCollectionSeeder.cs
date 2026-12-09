@@ -51,6 +51,11 @@ public sealed class JsonCollectionSeeder : IDataSeeder
             throw new InvalidOperationException($"Seed file '{filePath}' specifies an invalid SeedTier '{_manifest.Tier}'.");
         }
 
+        if (_manifest.Documents is null)
+        {
+            throw new InvalidOperationException($"Seed file '{filePath}' must define 'documents'.");
+        }
+
         _matchField = string.IsNullOrWhiteSpace(_manifest.MatchField)
             ? DefaultMatchField
             : _manifest.MatchField;

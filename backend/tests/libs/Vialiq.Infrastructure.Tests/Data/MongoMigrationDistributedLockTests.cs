@@ -20,18 +20,21 @@ public class MongoMigrationDistributedLockTests
     {
         var serverClock = new DateTime(2030, 1, 1, 12, 0, 0, DateTimeKind.Utc);
         var db = InMemoryLockDatabase.Create(() => serverClock);
+        var renewedTcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        db.OnRenewed = () => renewedTcs.TrySetResult();
+
         var lockService = new MongoMigrationDistributedLock(NullLogger<MongoMigrationDistributedLock>.Instance);
 
         var lease1 = await lockService.AcquireAsync(
             db.Database,
             MigrationConstants.LockDefaults.ControlPlaneLockId,
             "owner-a",
-            TimeSpan.FromMilliseconds(240));
+            TimeSpan.FromMilliseconds(900));
 
         Assert.True(lease1.IsSuccess);
         var initialRecord = Assert.Single(db.Locks);
         Assert.Equal("owner-a", initialRecord.OwnerId);
-        Assert.Equal(serverClock.AddMilliseconds(240), initialRecord.ExpiresAtUtc);
+        Assert.Equal(serverClock.AddMilliseconds(900), initialRecord.ExpiresAtUtc);
 
         // Competing owner must be blocked while server clock is before ExpiresAtUtc.
         var contender = await lockService.AcquireAsync(
@@ -43,9 +46,9 @@ public class MongoMigrationDistributedLockTests
         Assert.True(contender.IsFailure);
         Assert.Equal(MigrationConstants.ErrorCodes.LockHeld, contender.Error.Code);
 
-        // Advance server clock slightly and wait for PeriodicTimer (~80ms) renewal tick.
+        // Advance server clock slightly and deterministically await the background renewal signal.
         serverClock = serverClock.AddMilliseconds(100);
-        await Task.Delay(220);
+        await renewedTcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
         Assert.False(lease1.Value.LeaseLostToken.IsCancellationRequested);
         var renewedRecord = Assert.Single(db.Locks);
@@ -205,6 +208,7 @@ public class MongoMigrationDistributedLockTests
             public IMongoDatabase Database { get; set; } = default!;
             public List<MigrationLockRecord> Locks { get; } = new();
             public int RenewalDelayMs { get; set; }
+            public Action? OnRenewed { get; set; }
             public DateTime GetServerUtcNow() => serverUtcNow();
         }
 
@@ -357,6 +361,7 @@ public class MongoMigrationDistributedLockTests
 
                 var renewed = existing with { ExpiresAtUtc = expiresAt };
                 Handle.Locks[0] = renewed;
+                Handle.OnRenewed?.Invoke();
                 return renewed;
             }
         }

@@ -34,6 +34,15 @@ public sealed class MongoDataSeedRunner : IDataSeedRunner
             .ThenBy(s => s.Order)
             .ThenBy(s => s.SeederId, StringComparer.Ordinal)
             .ToArray();
+
+        var duplicateId = _seeders
+            .GroupBy(s => s.SeederId, StringComparer.Ordinal)
+            .FirstOrDefault(g => g.Count() > 1)?.Key;
+        if (duplicateId is not null)
+        {
+            throw new ArgumentException($"Duplicate seeder ID detected: '{duplicateId}'.", nameof(seeders));
+        }
+
         _logger = logger;
     }
 
@@ -46,6 +55,10 @@ public sealed class MongoDataSeedRunner : IDataSeedRunner
     {
         ArgumentNullException.ThrowIfNull(database);
         ArgumentException.ThrowIfNullOrWhiteSpace(environmentName);
+        if (maxTier.HasValue && !Enum.IsDefined(maxTier.Value))
+        {
+            throw new ArgumentOutOfRangeException(nameof(maxTier), maxTier, "Invalid SeedTier.");
+        }
 
         var isEnvironmentDevelopment = string.Equals(
             environmentName.Trim(),
