@@ -89,8 +89,8 @@ Every provisioning transaction is tracked in MongoDB:
     },
     {
       "stepNumber": 3,
-      "name": "SeedStandardsLibrary",
-      "displayName": "Seed global standards library & forms",
+      "name": "ProvisionTenantAdmin",
+      "displayName": "Create initial tenant administrator (48h token)",
       "status": "InProgress",
       "startedAtUtc": "2026-11-25T10:00:01.455Z",
       "completedAtUtc": null,
@@ -98,8 +98,8 @@ Every provisioning transaction is tracked in MongoDB:
     },
     {
       "stepNumber": 4,
-      "name": "SeedControlledTerminology",
-      "displayName": "Seed CDISC controlled terminology",
+      "name": "EmitProductPlaneInitialization",
+      "displayName": "Emit product-plane initialization event for clinical seeds",
       "status": "Pending",
       "startedAtUtc": null,
       "completedAtUtc": null,
@@ -107,15 +107,6 @@ Every provisioning transaction is tracked in MongoDB:
     },
     {
       "stepNumber": 5,
-      "name": "ProvisionTenantAdmin",
-      "displayName": "Create initial tenant administrator (48h token)",
-      "status": "Pending",
-      "startedAtUtc": null,
-      "completedAtUtc": null,
-      "errorDetails": null
-    },
-    {
-      "stepNumber": 6,
       "name": "ActivateAndCommitAudit",
       "displayName": "Activate tenant & commit tamper-evident audit",
       "status": "Pending",

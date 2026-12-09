@@ -67,9 +67,9 @@ In staging/production environments (`DOTNET_ENVIRONMENT=Staging|Production`):
 1. **Zero Hardcoded Passwords:** Reads `BOOTSTRAP_ALPHA_EMAIL` from Vault / KMS / environment variable; `AlphaPassword` is explicitly ignored outside Development.
 2. **Account Creation in `PENDING_ACTIVATION` State:**
    - Stores only the SHA-256 `ActivationTokenHash` with a 48-hour expiry (`ActivationTokenExpiresAtUtc`).
-3. **Out-of-Band Token Dispatch (Never Stdout):**
-   - Invokes `IActivationTokenDispatcher` inside the MongoDB transaction before commit (rolling back if dispatch fails).
-   - Writes the sealed handoff JSON atomically with POSIX `0600` permissions when `BOOTSTRAP_ACTIVATION_OUTPUT_FILE` is configured (or delegates to Vault/SMTP), **never** printing plaintext activation tokens to container stdout.
+3. **Out-of-Band Token Dispatch & Failure-Window Recovery (Never Stdout):**
+   - For external channels (SMTP/Vault), persist an idempotent outbox/handoff state in MongoDB within the transaction and dispatch post-commit with retries so an external side effect can never succeed for a rolled-back DB record.
+   - For local/file handoff (`BOOTSTRAP_ACTIVATION_OUTPUT_FILE`), `IActivationTokenDispatcher` writes the sealed JSON atomically with POSIX `0600` permissions (never printing plaintext tokens to stdout); if commit fails after file write, `ShouldRunAsync()` remains `true` so the next `Vialiq.Migrator` run generates a fresh token and atomically replaces the file (leaving the uncommitted token unusable since no hash was persisted).
 4. **First-Time Password & MFA Enrollment:**
    - Alpha user activates via `POST /api/v1/auth/activate` with a minimum 12-character password and enrolls MFA.
 
@@ -117,8 +117,9 @@ public sealed class AlphaSuperAdminSeeder : IDataSeeder
         var devPassword = _environment.IsDevelopment() ? ResolveDevAlphaPassword() : null;
         var isDirectActiveDev = !string.IsNullOrWhiteSpace(devPassword);
 
-        // Persist operator + hash-chained audit inside an ACID transaction, invoking
-        // _tokenDispatcher.DispatchAsync(...) before commit so failed handoff rolls back cleanly.
+        // Persist operator + hash-chained audit atomically inside an ACID transaction.
+        // External SMTP/Vault integrations should use a post-commit outbox; atomic 0600 file
+        // handoff is safe to overwrite on retry if commit fails.
         ...
     }
 }
