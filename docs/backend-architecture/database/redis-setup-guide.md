@@ -77,7 +77,8 @@ STRICTLY FORBIDDEN FROM REDIS                                   PERMITTED IN RED
 • Patient clinical data & labs                                  • Form schemas & layout JSON
 • Subject PII / CSFLE identifiers                               • MessagePack validation rule ASTs
 • Double-blind RTSM treatment arms                              • MedDRA & WHODrug dictionaries
-• Non-Prod draft form designs                                   • Protocol visit-form templates
+• Non-Prod draft form designs                                   • Product Global Data (`rs-admin:vialiq_global_data`)
+                                                                • Protocol visit-form templates
                                                                 • Form concurrency lock tokens (15m TTL)
                                                                 • Auth claims & revocation blacklist
 ```
@@ -138,6 +139,17 @@ To ensure continuous 24/7/365 clinical trial operations with zero single points 
 | **Sentinel 1** | `vialiq-sentinel-1` | **`26379`** | `26379` | Quorum monitor 1: Heartbeat detection, failover authorization | 64 MB |
 | **Sentinel 2** | `vialiq-sentinel-2` | **`26380`** | `26380` | Quorum monitor 2: Heartbeat detection, failover authorization | 64 MB |
 | **Sentinel 3** | `vialiq-sentinel-3` | **`26381`** | `26381` | Quorum monitor 3: Heartbeat detection, failover authorization | 64 MB |
+
+---
+
+### 1.5 Control Plane Global Data (`vialiq_global_data`) Caching Strategy
+
+All datasets stored in the Control Plane's `vialiq_global_data` database (`rs-admin`, Cluster 0) are product-level, cross-tenant, and non-PHI — making them **100% cacheable in Redis**:
+
+- **Cache Interface (`Vialiq.Caching`):** Resolved via `IScopedCacheService.GetOrCreateGlobalAsync<T>(dictionary, key, factory, ct)` under global key namespaces (e.g., `vialiq:global:{dataset}:{key}:{locale}`).
+- **Eviction & Lifetime:** Under `maxmemory-policy volatile-lru`, persistent global reference/master entries either omit TTL (replaced deterministically on product update or version bump) or use long TTLs with explicit pub/sub invalidation broadcast from `Vialiq.Migrator` / Super Admin writes.
+- **Zero Study Duplication:** Clinical API pods (`Vialiq.Edc.Api`, `StudyDesigner`) read cached product master data from Redis instead of duplicating static reference data across individual `study_{id}_{env}` databases.
+- **Deferred Scope:** The **Global Library** for reusable Forms, Fields, and CRFs will be designed separately at length later.
 
 ---
 

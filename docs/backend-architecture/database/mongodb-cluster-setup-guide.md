@@ -260,7 +260,7 @@ volumes:
 ### 2.4 Option C: Running the Full 3-Cluster Platform Topology Simultaneously
 
 In production, Vialiq EDC is always structured into **3 physical clusters**:
-1. **Cluster 0: Admin Layer / Control Plane** (`vialiq_control_plane`)
+1. **Cluster 0: Admin Layer / Control Plane** (`vialiq_control_plane`, `vialiq_global_data`)
 2. **Cluster 1: Not-Live Study Cluster** (`study_{id}_dev`, `study_{id}_uat`)
 3. **Cluster 2: Live / PROD Study Cluster** (`study_{id}_prod`)
 

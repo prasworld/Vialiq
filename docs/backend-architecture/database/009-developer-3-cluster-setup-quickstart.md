@@ -16,7 +16,7 @@ Vialiq EDC isolates clinical trials across **3 independent physical MongoDB clus
 
 | Layer | Port | Replica Set | Purpose | Data Contained |
 |---|---|---|---|---|
-| **Layer 1: Admin** | `27017` | `rs-admin` | Control Plane & Auth | Tenants, study routing, platform licenses (ZERO clinical data) |
+| **Layer 1: Admin** | `27017` | `rs-admin` | Control Plane & Global Data | `vialiq_control_plane` (tenants, study routing) + `vialiq_global_data` (Redis-cached product global data; ZERO clinical data) |
 | **Layer 2: Dev/UAT** | `27027` | `rs-dev` | Build & Test Sandbox | Non-live study databases (`study_{id}_dev`, `study_{id}_uat`) |
 | **Layer 3: Prod** | `27037` | `rs-prod` | Live Production Trials | Live patient records & GxP audit logs (`study_{id}_prod`) |
 

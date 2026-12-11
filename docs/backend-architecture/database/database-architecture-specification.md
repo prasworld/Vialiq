@@ -24,15 +24,22 @@ In compliance with **21 CFR Part 11, ICH E6(R3), and GDPR Art. 17**, the Vialiq 
 │                   FOUNDATIONAL 3-CLUSTER PLATFORM TOPOLOGY                      │
 ├──────────────────────────────────────────────────────────────────────────────────┤
 │                                                                                  │
-│  CLUSTER 0: ADMIN LAYER / CONTROL PLANE                                          │
+│  CLUSTER 0: ADMIN LAYER / CONTROL PLANE (rs-admin)                               │
 │  ┌────────────────────────────────────────────────────────────────────────────┐  │
 │  │ MongoDB Atlas M10 (HA 3-Node Replica Set, Multi-Region)                    │  │
+│  │                                                                            │  │
+│  │ Database 1: vialiq_control_plane (Platform & Tenant Metadata)              │  │
 │  │ ├── tenants (organizations, tenant metadata, Keycloak realm mappings)      │  │
 │  │ ├── users (global user identity catalog, credentials managed via Keycloak) │  │
-│  │ ├── study_registry (master catalog + non-secret ZoneProfile/identity/KMS refs)│  │
+│  │ ├── study_registry (master catalog + non-secret ZoneProfile/identity/KMS refs)│
 │  │ ├── user_study_access (user-to-study & site role assignments)              │  │
 │  │ └── control_plane_outbox (targeted multi-region cache/revocation relay)    │  │
-│  │ ⚠️ ZERO patient records | ZERO form builder schemas                       │  │
+│  │                                                                            │  │
+│  │ Database 2: vialiq_global_data (Product-Level Global Data — Redis Cached)  │  │
+│  │ ├── Cross-tenant, cross-study global reference & multilingual master data  │  │
+│  │ ├── 100% cacheable in Redis (read-only at clinical runtime)                │  │
+│  │ └── Note: Global Library (Forms, Fields, CRFs) deferred for later design   │  │
+│  │ ⚠️ ZERO patient records | ZERO study-specific CRF entries                  │  │
 │  └────────────────────────────────────────────────────────────────────────────┘  │
 │                                      │                                           │
 │                 Routes application queries based on 3-Tuple:                     │
@@ -84,12 +91,16 @@ npm run docker:mongo:all
 Collections are cleanly partitioned across the 3 clusters:
 
 ```
-CLUSTER 0: ADMIN LAYER (vialiq_control_plane)
-├── tenants                   # Organization metadata, Keycloak realm mapping, tier
-├── users                     # Global user profiles, system admin credentials
-├── study_registry            # Master catalog, non-secret ZoneProfile/KMS & identityConfig refs
-├── user_study_access         # User-to-study & site-level role bindings (cached in Regional Redis)
-└── control_plane_outbox      # Targeted invalidation relay for MultiRegionGeoPartitioned studies
+CLUSTER 0: ADMIN LAYER / CONTROL PLANE
+├── Database: vialiq_control_plane
+│   ├── tenants                   # Organization metadata, Keycloak realm mapping, tier
+│   ├── users                     # Global user profiles, system admin credentials
+│   ├── study_registry            # Master catalog, non-secret ZoneProfile/KMS & identityConfig refs
+│   ├── user_study_access         # User-to-study & site-level role bindings (cached in Regional Redis)
+│   └── control_plane_outbox      # Targeted invalidation relay for MultiRegionGeoPartitioned studies
+└── Database: vialiq_global_data  # Separate DB for least-privilege read access & full Redis caching
+    ├── global_reference_data     # Product-level cross-sponsor master/reference & multilingual datasets
+    └── (Global Library for reusable Forms, Fields & CRFs deferred for dedicated design later)
 
 CLUSTER 1: NOT-LIVE STUDY CLUSTER (study_{studyId}_dev & study_{studyId}_uat)
 ├── form_definitions          # Draft & WIP CRF schemas (Form Builder designer)
@@ -438,3 +449,25 @@ For biostatisticians and CDISC SDTM exports:
 - A NestJS background projection service listens to MongoDB **Change Streams** on `crf_entries`.
 - Form payloads are unpacked and inserted into a normalized relational schema (PostgreSQL or SQL Server) mapped to CDISC domains (`DM`, `VS`, `AE`, `LB`).
 - This decouples complex statistical analytical queries from the high-throughput operational data entry cluster.
+
+---
+
+## 7. Control Plane Global Data Database (`vialiq_global_data`)
+
+To keep individual study databases (`study_{id}_{env}`) strictly focused on study-specific protocol and clinical data, product-level global reference and master data lives in a **dedicated database (`vialiq_global_data`) on Cluster 0 (`rs-admin` / Control Plane)**.
+
+### 7.1 Design Principles & Database Isolation
+1. **Separate Database from `vialiq_control_plane`**:
+   - Keeping `vialiq_global_data` distinct from `vialiq_control_plane` enforces least-privilege MongoDB RBAC: clinical APIs (`Vialiq.Edc.Api`, `StudyDesigner`) can be granted **read-only** access to `vialiq_global_data` without gaining access to `vialiq_control_plane` collections (`tenants`, `platform_operators`, `study_registry`, or `__keyVault`).
+2. **Product-Level Lifecycle (Immediate Cross-Study Availability)**:
+   - Global data is tied to a **product release** (not study-level protocol versioning), so updates deployed to `vialiq_global_data` via `Vialiq.Migrator` / Super Admin apply consistently across Dev and Prod studies without duplicating static master data into every study database.
+3. **Zero Clinical / Patient Data**:
+   - Strictly restricted to non-PHI, cross-tenant reference and multilingual master datasets. Never stores patient identifiers, CRF entries, or tenant-confidential protocol designs.
+4. **Deferred Scope — Global Library (Forms, Fields, CRFs)**:
+   - The **Global Library** architecture for reusable clinical Forms, Fields, and CRFs (template cloning, versioning, and promotion workflows) will be designed in detail in a separate dedicated discussion and is intentionally excluded from `vialiq_global_data` at this stage.
+
+### 7.2 Full Redis Cacheability (`Vialiq.Caching`)
+Because `vialiq_global_data` is immutable at clinical runtime, non-PHI, and shared across tenants, every dataset in `vialiq_global_data` is **100% cacheable in Redis**:
+- **Service Contract:** Accessed through `IScopedCacheService.GetOrCreateGlobalAsync<T>(dictionary, key, factory, ct)` (see `Vialiq.Caching`), preventing repeated round-trips to Layer 1 (`rs-admin`) from clinical API pods.
+- **Key Partitioning & Eviction Safety:** Keys use the canonical global namespace (`vialiq:global:{dataset}:{key}:{locale}`) and follow the `volatile-lru` contract (no-TTL persistent or version-stamped entries refreshed/evicted deterministically when product global data is updated).
+- **Cache Invalidation:** Product deployments (`Vialiq.Migrator`) or Super Admin global data updates publish a Redis cache invalidation / version bump so all API pods serve updated global data immediately without cluster restarts.

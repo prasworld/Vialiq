@@ -57,17 +57,20 @@ To meet the stringent data integrity, data sovereignty, and audit standards of c
    │    CLUSTER 0: ADMIN     │  │   CLUSTER 1: NOT-LIVE   │  │   CLUSTER 2: LIVE/PROD  │
    │  Central Control Plane  │  │  Design & Staging Plane │  │ Operational Clinical DB │
    ├─────────────────────────┤  ├─────────────────────────┤  ├─────────────────────────┤
-   │ • Clients / Tenants     │  │ Environments:           │  │ Environment:            │
-   │ • Global Users & Auth   │  │ • DEV (Protocol Design) │  │ • PROD (Live Clinical)  │
-   │ • Study Metadata        │  │ • UAT (Sponsor Testing) │  │                         │
-   │ • Roles & Permissions   │  │                         │  │ Data Stored:            │
-   │ • User-Study-Role Map   │  │ Data Stored:            │  │ • Real Patient Records  │
-   │ • DB Routing Registry   │  │ • Draft Form Schemas    │  │ • Real Field Entries    │
-   │                         │  │ • Edit Check Logic      │  │ • 21 CFR Part 11 Audit  │
-   │ ❌ NO Patient Data      │  │ • Test Mock Subjects    │  │ • Real E-Signatures     │
-   │ ❌ NO Form Definitions  │  │ • Dummy Dry-Run Data    │  │ • Clinical Queries      │
-   │ ❌ NO Clinical Audits   │  │                         │  │                         │
-   │                         │  │ ⚠️ No Real Patients     │  │ 🔒 Immutable & Audited  │
+   │ vialiq_control_plane:   │  │ Environments:           │  │ Environment:            │
+   │ • Clients / Tenants     │  │ • DEV (Protocol Design) │  │ • PROD (Live Clinical)  │
+   │ • Global Users & Auth   │  │ • UAT (Sponsor Testing) │  │                         │
+   │ • Study Metadata        │  │                         │  │ Data Stored:            │
+   │ • Roles & Permissions   │  │ Data Stored:            │  │ • Real Patient Records  │
+   │ • User-Study-Role Map   │  │ • Draft Form Schemas    │  │ • Real Field Entries    │
+   │ • DB Routing Registry   │  │ • Edit Check Logic      │  │ • 21 CFR Part 11 Audit  │
+   │                         │  │ • Test Mock Subjects    │  │ • Real E-Signatures     │
+   │ vialiq_global_data:     │  │ • Dummy Dry-Run Data    │  │ • Clinical Queries      │
+   │ • Product Global Data   │  │                         │  │                         │
+   │ • 100% Redis Cacheable  │  │ ⚠️ No Real Patients     │  │ 🔒 Immutable & Audited  │
+   │                         │  │                         │  │                         │
+   │ ❌ NO Patient Data      │  │                         │  │                         │
+   │ ❌ NO Study CRFs        │  │                         │  │                         │
    │ Isolation: Shared Admin │  │ 🛠️ Fast Iteration       │  │ 🚀 Highest SLA & HA     │
    └─────────────────────────┘  └─────────────────────────┘  └─────────────────────────┘
 ```
@@ -81,20 +84,24 @@ To meet the stringent data integrity, data sovereignty, and audit standards of c
 ## 2. The 3-Cluster Topology: Control Plane vs. Build Plane vs. Clinical Plane
 
 ### 2.1 Cluster 0: Admin Layer (Central Control Plane)
-* **Purpose**: Serves as the single source of truth for global authentication, enterprise clients, study registrations, and database routing.
-* **Collections**:
+* **Purpose**: Serves as the single source of truth for global authentication, enterprise clients, study registrations, database routing, and product-level global reference data.
+* **Databases & Collections**:
   ```
-  admin_db
+  vialiq_control_plane
   ├── tenants               # Client/Sponsor accounts, subscription tiers, SLA settings
   ├── users                 # Global user identity profile metadata (credentials strictly in Keycloak OIDC)
   ├── roles_permissions     # Platform-wide role definitions (Super-Admin, Sponsor-Admin, PI, CRC)
   ├── study_registry        # Master catalog + non-secret ZoneProfile/KMS & identityConfig refs
   ├── user_study_access     # User-to-Study-to-Role/Site bindings (cached in Regional Redis)
   └── control_plane_outbox  # Targeted cache/revocation relay for MultiRegionGeoPartitioned studies
+
+  vialiq_global_data (Separate DB for least-privilege read access & full Redis caching)
+  └── global_reference_data # Product-level cross-sponsor master/reference & multilingual datasets (100% cacheable in Redis)
   ```
 * **Strict Boundary Rules**:
   * **ZERO Clinical Data**: Must never store patient records, CRF entries, or clinical queries.
-  * **ZERO Protocol Designs**: Form Builder schemas, components, and skip-logic do not live here.
+  * **Least-Privilege DB Split**: Separating `vialiq_global_data` from `vialiq_control_plane` allows clinical APIs to read global master data (backed by Redis) without any permission to access `vialiq_control_plane` (`tenants`, `users`, `study_registry`, `__keyVault`).
+  * **Deferred Global Library Scope**: The **Global Library** for reusable Forms, Fields, and CRFs will be designed separately at length later and is intentionally excluded from `vialiq_global_data` for now.
   * **Complete Insulation**: A security breach or audit of the Admin layer exposes no Protected Health Information (PHI).
 
 ---
@@ -151,13 +158,16 @@ In clinical trials, data isolation is a strict regulatory and legal imperative g
 The platform operates on a strict **Database-per-Study** model across the 3 physical clusters, with **user management strictly centralized** in Cluster 0:
 
 ```
-CLUSTER 0: CENTRALIZED CONTROL PLANE (vialiq_control_plane)
-  ├── tenants (organizations, sponsors, CRO metadata)
-  ├── users (centralized global user catalog, credentials in Keycloak)
-  ├── study_registry (master catalog + non-secret ZoneProfile/KMS & identityConfig refs)
-  ├── user_study_access (user-to-study & site-level role bindings)
-  └── control_plane_outbox (targeted multi-region invalidation relay)
-  ⚠️ ZERO clinical patient data | ZERO form builder schemas
+CLUSTER 0: CENTRALIZED CONTROL PLANE (rs-admin)
+  Database: vialiq_control_plane
+    ├── tenants (organizations, sponsors, CRO metadata)
+    ├── users (centralized global user catalog, credentials in Keycloak)
+    ├── study_registry (master catalog + non-secret ZoneProfile/KMS & identityConfig refs)
+    ├── user_study_access (user-to-study & site-level role bindings)
+    └── control_plane_outbox (targeted multi-region invalidation relay)
+  Database: vialiq_global_data
+    └── Product-level cross-study global reference & multilingual master data (fully cacheable in Redis; Global Library for Forms/Fields/CRFs deferred for later discussion)
+  ⚠️ ZERO clinical patient data | ZERO study-specific CRF entries
 
 CLUSTER 1: NOT-LIVE STUDY CLUSTER (DEV / UAT)
   ├── study_oncology101_dev (Form Builder drafts, Blockly rules)
@@ -175,9 +185,9 @@ CLUSTER 2: LIVE / PROD STUDY CLUSTER (Production Clinical Plane)
 
 | Dimension | Cluster 0: Control Plane | Cluster 1: Not-Live Cluster | Cluster 2: Live / PROD Cluster |
 |:---|:---|:---|:---|
-| **Primary Role** | Centralized User Management & Auth | Form Builder Drafts & UAT Dry-Runs | Live Operational Clinical Trials |
-| **Data Scope** | Users, Tenants, Studies, Roles | Synthetic test patients, draft schemas | Real patient records, e-signatures, audit trail |
-| **Database Isolation** | `vialiq_control_plane` | Dedicated per study (`study_{id}_dev`, `_uat`) | Dedicated per study (`study_{id}_prod`) |
+| **Primary Role** | Centralized User Management, Routing & Global Data | Form Builder Drafts & UAT Dry-Runs | Live Operational Clinical Trials |
+| **Data Scope** | Users, Tenants, Studies, Roles & Product Global Data (Redis-cached) | Synthetic test patients, draft schemas | Real patient records, e-signatures, audit trail |
+| **Database Isolation** | `vialiq_control_plane`, `vialiq_global_data` | Dedicated per study (`study_{id}_dev`, `_uat`) | Dedicated per study (`study_{id}_prod`) |
 | **Audit Requirement** | Platform administrative logging | Non-audited scratch workspace | Strict 21 CFR Part 11 immutable audit trail |
 | **Contamination Risk**| Zero (no clinical data) | Zero (physically separate cluster) | Zero (database-per-study namespace) |
 

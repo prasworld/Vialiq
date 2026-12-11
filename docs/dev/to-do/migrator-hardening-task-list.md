@@ -73,3 +73,23 @@
     - [✅] Real `MongoMigrationDistributedLock` acquisition, contention (`MIGRATION_LOCK_HELD`), and release.
     - [✅] Real `ControlPlaneBootstrapRunner` two-phase execution and `__migration_runs` inspection.
 - [✅] Updated [005-database-migrations-and-seeding-deployment-guide.md](../../deployment/005-database-migrations-and-seeding-deployment-guide.md) with all CLI flags, distributed lock, heartbeat recovery, out-of-band token dispatcher, and integration test instructions.
+
+---
+
+## PR #102 Review Follow-Ups (Valid & Practical)
+*Area: `backend/libs/Vialiq.Core`, `backend/libs/Vialiq.Infrastructure`, `backend/tests/libs/Vialiq.Infrastructure.Tests`*
+
+- [ ] **Require explicit `MigrationScope` on steps and runner calls** (`4861301221`, `4861301360`):
+  - [ ] Remove silent `ControlPlane` default on `IDatabaseMigrationStep.Scope` / JSON manifest `scope` so unspecified scope fails fast.
+  - [ ] Require explicit `MigrationScope` in `MongoDatabaseMigrationRunner` execution and pending-ID queries instead of allowing a null scope to select all steps.
+- [ ] **Fail fast on missing manifest directories** (`4861301267`):
+  - [ ] Throw/fail registration in `AddJsonMigrationsAndSeeds` when a configured migration or seed directory does not exist.
+- [ ] **Validate all applied checksums before executing pending steps** (`4861301290`):
+  - [ ] Pre-check checksums of all already-applied migrations in `MongoDatabaseMigrationRunner.RunAsync` before executing any pending step.
+- [ ] **Strengthen unit test assertions** (`4861301340`, `4861301349`):
+  - [ ] In `JsonIndexMigrationStep_ComputesDeterministicChecksumFromFile`, modify the manifest between constructions and assert the checksum changes.
+  - [ ] In `MigrationRunner_ReturnsTransactionAborted_EvenWhenAbortThrowsSecondaryException`, assert that `AbortTransactionAsync` was actually invoked.
+- [ ] **Reconcile skipped completed seeds with `__system_seeds` ledger** (`4861301248`):
+  - [ ] When `ShouldRunAsync` returns `false` on retry (e.g., data was applied previously but ledger write failed), ensure `MongoDataSeedRunner` writes the missing `SystemSeedRecord` if not already present.
+- [ ] **Derive development status from one authoritative environment value** (`4861301329`):
+  - [ ] Simplify `MongoDataSeedRunner` so it derives development status from `environmentName` alone instead of accepting both `isDevelopment` and `environmentName`.
