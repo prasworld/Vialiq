@@ -42,3 +42,8 @@ This rule enforces a strict protocol for analyzing side-effects, edge cases, and
   2. **Log it immediately** into `docs/dev/to-do-task-list.md` under Section 13 (*Deferred Review Comments & Non-Blocking Technical Enhancements*).
   3. Include the context, affected files, proposed solution, and reason for deferral.
   4. Continue driving the current task to its planned completion.
+
+## 8. Practicality Filter (Skip Extreme / Theoretical Corner Cases)
+- **Directive**: Keep audits and fixes focused on real-world bugs, security/data-integrity risks, and CI/test reliability.
+- **Action**: Do **not** over-engineer or add defensive boilerplate for extreme, theoretical corner cases that are unlikely to occur in practice (e.g., invalid enum casts by internal callers, sub-second clock drift on multi-minute leases, or hypothetical misuse of internal APIs).
+- **Why**: Preserves code clarity, avoids churn during PR reviews, and keeps engineering effort focused on high-impact correctness.
