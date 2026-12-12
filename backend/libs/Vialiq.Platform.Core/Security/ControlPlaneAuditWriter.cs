@@ -72,6 +72,7 @@ public static class ControlPlaneAuditWriter
                 .FirstOrDefaultAsync(cancellationToken)
                 .ConfigureAwait(false);
 
+            var normalizedTimestamp = ControlPlaneAuditEntry.NormalizeTimestamp(timestampUtc);
             var previousHash = latestEntry?.EntryHash ?? ControlPlaneAuditEntry.GenesisPreviousHash;
             var entryId = Guid.NewGuid().ToString("N");
             var entryHash = ControlPlaneAuditEntry.ComputeEntryHash(
@@ -82,7 +83,7 @@ public static class ControlPlaneAuditWriter
                 reasonForChange,
                 details,
                 previousHash,
-                timestampUtc);
+                normalizedTimestamp);
 
             var entry = new ControlPlaneAuditEntry
             {
@@ -94,7 +95,7 @@ public static class ControlPlaneAuditWriter
                 Details = details,
                 PreviousHash = previousHash,
                 EntryHash = entryHash,
-                TimestampUtc = timestampUtc
+                TimestampUtc = normalizedTimestamp
             };
 
             if (session is null)

@@ -30,6 +30,17 @@ public sealed record ControlPlaneAuditEntry
     public DateTime TimestampUtc { get; init; }
 
     /// <summary>
+    /// Normalizes a UTC timestamp to MongoDB BSON millisecond precision so stored and recomputed hashes match.
+    /// </summary>
+    public static DateTime NormalizeTimestamp(DateTime timestampUtc)
+    {
+        var utc = timestampUtc.Kind == DateTimeKind.Utc
+            ? timestampUtc
+            : timestampUtc.ToUniversalTime();
+        return new DateTime(utc.Ticks - (utc.Ticks % TimeSpan.TicksPerMillisecond), DateTimeKind.Utc);
+    }
+
+    /// <summary>
     /// Pure deterministic SHA-256 chain hash computation for tamper detection.
     /// </summary>
     public static string ComputeEntryHash(
@@ -42,6 +53,7 @@ public sealed record ControlPlaneAuditEntry
         string previousHash,
         DateTime timestampUtc)
     {
+        var normalizedTimestamp = NormalizeTimestamp(timestampUtc);
         var payload = JsonSerializer.SerializeToUtf8Bytes(new
         {
             id,
@@ -51,7 +63,7 @@ public sealed record ControlPlaneAuditEntry
             reasonForChange,
             details,
             previousHash,
-            timestampUtc = timestampUtc.ToString("O")
+            timestampUtc = normalizedTimestamp.ToString("O")
         });
         var bytes = SHA256.HashData(payload);
         return Convert.ToHexString(bytes).ToLowerInvariant();

@@ -89,9 +89,15 @@ public sealed class OperatorsController : ControllerBase
             return NotFound();
         }
 
+        var trimmedDisplayName = request.DisplayName.Trim();
+        if (string.Equals(existing.DisplayName, trimmedDisplayName, StringComparison.Ordinal))
+        {
+            return Ok(ToDto(existing));
+        }
+
         var updated = existing with
         {
-            DisplayName = request.DisplayName.Trim(),
+            DisplayName = trimmedDisplayName,
             UpdatedAtUtc = DateTime.UtcNow
         };
 

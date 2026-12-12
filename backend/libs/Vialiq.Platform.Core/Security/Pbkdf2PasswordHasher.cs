@@ -19,6 +19,8 @@ public interface IPasswordHasher
 public sealed class Pbkdf2PasswordHasher : IPasswordHasher
 {
     private const int Iterations = 600_000;
+    private const int MinSupportedIterations = 100_000;
+    private const int MaxSupportedIterations = 2_000_000;
     private const int SaltSize = 16;
     private const int HashSize = 32;
 
@@ -53,7 +55,8 @@ public sealed class Pbkdf2PasswordHasher : IPasswordHasher
         if (parts.Length != 4 ||
             !string.Equals(parts[0], ControlPlaneConstants.Hashing.Pbkdf2Sha256Prefix, StringComparison.Ordinal) ||
             !int.TryParse(parts[1], out var iterations) ||
-            iterations <= 0)
+            iterations < MinSupportedIterations ||
+            iterations > MaxSupportedIterations)
         {
             return new AuthError(
                 ControlPlaneConstants.AuthErrorCodes.MalformedCredentialHash,

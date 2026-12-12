@@ -100,7 +100,7 @@ public sealed class AuthController : ControllerBase
             .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        var requiresMfa = op?.MfaEnrolled == true;
+        var requiresMfa = op is not null && (op.MfaRequired || op.MfaEnrolled);
         return Ok(new AuthDiscoveryResponse(
             AuthMode: requiresMfa
                 ? ControlPlaneConstants.AuthModes.DirectMfa

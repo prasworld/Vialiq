@@ -22,6 +22,7 @@ public sealed record ControlPlaneAuditDto(
     string TargetEntityId,
     string ReasonForChange,
     string Details,
+    string PreviousHash,
     string EntryHash,
     DateTime TimestampUtc);
 
@@ -74,6 +75,7 @@ public sealed class AuditController : ControllerBase
                 a.TargetEntityId,
                 a.ReasonForChange,
                 a.Details,
+                a.PreviousHash,
                 a.EntryHash,
                 a.TimestampUtc))
             .ToArray();
