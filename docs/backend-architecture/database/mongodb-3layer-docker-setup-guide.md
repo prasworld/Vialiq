@@ -52,8 +52,8 @@ The Vialiq EDC architecture establishes **3 distinct physical database layers**:
                                   
     ┌───────────────────────────────────────────────────────────────────────────┐
     │ LAYER 1: ADMIN & CONTROL PLANE (Port 27017 | Replica Set: rs-admin)       │
-    │ Databases: vialiq_control_plane, keycloak_auth, audit_config              │
-    │ Content:   Tenant registry, study routing, platform licenses, Keycloak DB │
+    │ Databases: vialiq_control_plane, vialiq_global_data, keycloak_auth        │
+    │ Content:   Tenant registry, study routing, product global data (Redis)    │
     │ PHI/PII:   STRICTLY ZERO clinical trial or patient health data            │
     └───────────────────────────────────────────────────────────────────────────┘
                                         │
@@ -87,7 +87,7 @@ The Vialiq EDC architecture establishes **3 distinct physical database layers**:
 | **Docker Volume** | `vialiq_mongo_admin_data` | `vialiq_mongo_dev_data` | `vialiq_mongo_prod_data` |
 | **Compose Profiles** | `admin`, `dev-phase`, `all` | `dev`, `dev-phase`, `all` | `prod`, `all` |
 | **Memory Limit (WT Cache)** | 512 MB (`0.5 GB`) | 512 MB (`0.5 GB`) | 512 MB (`0.5 GB`) |
-| **Databases Housed** | `vialiq_control_plane`<br>`keycloak_auth`<br>`routing_registry` | `study_{uuid}_dev`<br>`study_{uuid}_uat`<br>`synthetic_subjects` | `study_{uuid}_prod`<br>`audit_trail_21cfr11`<br>`signature_manifests` |
+| **Databases Housed** | `vialiq_control_plane`<br>`vialiq_global_data` *(Redis-cached)*<br>`keycloak_auth`<br>`routing_registry` | `study_{uuid}_dev`<br>`study_{uuid}_uat`<br>`synthetic_subjects` | `study_{uuid}_prod`<br>`audit_trail_21cfr11`<br>`signature_manifests` |
 | **ACID Transactions** | Enabled (`rs-admin`) | Enabled (`rs-dev`) | Enabled (`rs-prod`) |
 | **Change Streams** | Enabled (`oplog.rs`) | Enabled (`oplog.rs`) | Enabled (`oplog.rs`) |
 

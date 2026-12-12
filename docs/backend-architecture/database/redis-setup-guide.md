@@ -77,7 +77,8 @@ STRICTLY FORBIDDEN FROM REDIS                                   PERMITTED IN RED
 • Patient clinical data & labs                                  • Form schemas & layout JSON
 • Subject PII / CSFLE identifiers                               • MessagePack validation rule ASTs
 • Double-blind RTSM treatment arms                              • MedDRA & WHODrug dictionaries
-• Non-Prod draft form designs                                   • Protocol visit-form templates
+• Non-Prod draft form designs                                   • Product Global Data (`rs-admin:vialiq_global_data`)
+                                                                • Protocol visit-form templates
                                                                 • Form concurrency lock tokens (15m TTL)
                                                                 • Auth claims & revocation blacklist
 ```
@@ -138,6 +139,18 @@ To ensure continuous 24/7/365 clinical trial operations with zero single points 
 | **Sentinel 1** | `vialiq-sentinel-1` | **`26379`** | `26379` | Quorum monitor 1: Heartbeat detection, failover authorization | 64 MB |
 | **Sentinel 2** | `vialiq-sentinel-2` | **`26380`** | `26380` | Quorum monitor 2: Heartbeat detection, failover authorization | 64 MB |
 | **Sentinel 3** | `vialiq-sentinel-3` | **`26381`** | `26381` | Quorum monitor 3: Heartbeat detection, failover authorization | 64 MB |
+
+---
+
+### 1.5 Control Plane Global Data (`vialiq_global_data`) Caching Strategy
+
+All datasets stored in the Control Plane's `vialiq_global_data` database (`rs-admin`, Cluster 0) are product-level, cross-tenant, and non-PHI — making them **100% cacheable in Production Redis** (per `ADR 007-A`, Dev/UAT environments bypass Redis and read directly from MongoDB):
+
+- **Cache Interface (`Vialiq.Caching`):** Resolved via `IScopedCacheService.GetOrCreateGlobalAsync<T>(dictionary, key, factory, ct)`, which generates `vialiq:global:standards:{dictionary}:{key}`. Callers must include the locale inside `key` (e.g., `"{code}:{locale}"`) for localized entries.
+- **Eviction & Lifetime:** `GetOrCreateGlobalAsync` currently uses a **7-day TTL** (safe under `maxmemory-policy volatile-lru`).
+- **Invalidation (Future Work):** `IScopedCacheService` does not yet expose a global invalidation method; explicit global invalidation / versioned key rotation will be added when `vialiq_global_data` writers are implemented.
+- **Zero Study Duplication:** Clinical API pods (`Vialiq.Edc.Api`, `StudyDesigner`) read cached product master data from Redis instead of duplicating static reference data across individual `study_{id}_{env}` databases.
+- **Deferred Scope:** The **Global Library** for reusable Forms, Fields, and CRFs will be designed separately at length later.
 
 ---
 

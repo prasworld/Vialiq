@@ -73,3 +73,37 @@
     - [✅] Real `MongoMigrationDistributedLock` acquisition, contention (`MIGRATION_LOCK_HELD`), and release.
     - [✅] Real `ControlPlaneBootstrapRunner` two-phase execution and `__migration_runs` inspection.
 - [✅] Updated [005-database-migrations-and-seeding-deployment-guide.md](../../deployment/005-database-migrations-and-seeding-deployment-guide.md) with all CLI flags, distributed lock, heartbeat recovery, out-of-band token dispatcher, and integration test instructions.
+
+---
+
+## PR #102 Review Follow-Ups (Valid & Practical)
+*Area: `backend/libs/Vialiq.Core`, `backend/libs/Vialiq.Infrastructure`, `backend/tests/libs/Vialiq.Infrastructure.Tests`*
+
+- [ ] **Require explicit `MigrationScope` on steps and runner calls** (`4861301221`, `4861301360`):
+  - [ ] Remove silent `ControlPlane` default on `IDatabaseMigrationStep.Scope` / JSON manifest `scope` so unspecified scope fails fast.
+  - [ ] Require explicit `MigrationScope` in `MongoDatabaseMigrationRunner` execution and pending-ID queries instead of allowing a null scope to select all steps.
+- [ ] **Fail fast on missing manifest directories** (`4861301267`):
+  - [ ] Throw/fail registration in `AddJsonMigrationsAndSeeds` when a configured migration or seed directory does not exist.
+- [ ] **Validate all applied checksums before executing pending steps** (`4861301290`):
+  - [ ] Pre-check checksums of all already-applied migrations in `MongoDatabaseMigrationRunner.RunAsync` before executing any pending step.
+- [ ] **Strengthen unit test assertions** (`4861301340`, `4861301349`):
+  - [ ] In `JsonIndexMigrationStep_ComputesDeterministicChecksumFromFile`, modify the manifest between constructions and assert the checksum changes.
+  - [ ] In `MigrationRunner_ReturnsTransactionAborted_EvenWhenAbortThrowsSecondaryException`, assert that `AbortTransactionAsync` was actually invoked.
+- [ ] **Reconcile skipped completed seeds with `__system_seeds` ledger** (`4861301248`):
+  - [ ] When `ShouldRunAsync` returns `false` on retry (e.g., data was applied previously but ledger write failed), ensure `MongoDataSeedRunner` writes the missing `SystemSeedRecord` if not already present.
+- [ ] **Derive development status from one authoritative environment value** (`4861301329`):
+  - [ ] Simplify `MongoDataSeedRunner` so it derives development status from `environmentName` alone instead of accepting both `isDevelopment` and `environmentName`.
+
+---
+
+## PR #103 Follow-Ups (`vialiq_global_data` Implementation)
+*Area: `backend/libs/Vialiq.Core`, `backend/libs/Vialiq.Caching`, `backend/apps/platform/Vialiq.Migrator`, `docs/deployment/`*
+
+- [ ] **Add `MigrationScope.GlobalData` & orchestrate `vialiq_global_data`** (`T7`):
+  - [ ] Add `GlobalData` to `MigrationScope` and wire `Vialiq.Migrator` to migrate/seed `vialiq_global_data` on `rs-admin`.
+- [ ] **Provision least-privilege MongoDB RBAC role for `vialiq_global_data`** (`T13`):
+  - [ ] Grant clinical runtime APIs (`Vialiq.Edc.Api`, `StudyDesigner`) `read` on `vialiq_global_data` without access to `vialiq_control_plane`, and document in `004-database-security-and-cicd-configuration-guide.md`.
+- [ ] **Add global cache invalidation / versioned key rotation in `Vialiq.Caching`** (`T3`, `T14`):
+  - [ ] Expose global invalidation on `IScopedCacheService` and invoke it when `Vialiq.Migrator` or Super Admin updates `vialiq_global_data`.
+- [ ] **Reconcile `006-codelist-architecture-multilingual-and-seeding-guide.md` (`vialiq_edc_library` vs `vialiq_global_data`)** (`T9`):
+  - [ ] Clarify which shared reference datasets live in `vialiq_global_data` vs. `vialiq_edc_library` when implementing `vialiq_global_data`.
