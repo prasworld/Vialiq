@@ -467,7 +467,7 @@ To keep individual study databases (`study_{id}_{env}`) strictly focused on stud
    - The **Global Library** architecture for reusable clinical Forms, Fields, and CRFs (template cloning, versioning, and promotion workflows) will be designed in detail in a separate dedicated discussion and is intentionally excluded from `vialiq_global_data` at this stage.
 
 ### 7.2 Full Redis Cacheability (`Vialiq.Caching`)
-Because `vialiq_global_data` is immutable at clinical runtime, non-PHI, and shared across tenants, every dataset in `vialiq_global_data` is **100% cacheable in Redis**:
-- **Service Contract:** Accessed through `IScopedCacheService.GetOrCreateGlobalAsync<T>(dictionary, key, factory, ct)` (see `Vialiq.Caching`), preventing repeated round-trips to Layer 1 (`rs-admin`) from clinical API pods.
-- **Key Partitioning & Eviction Safety:** Keys use the canonical global namespace (`vialiq:global:{dataset}:{key}:{locale}`) and follow the `volatile-lru` contract (no-TTL persistent or version-stamped entries refreshed/evicted deterministically when product global data is updated).
-- **Cache Invalidation:** Product deployments (`Vialiq.Migrator`) or Super Admin global data updates publish a Redis cache invalidation / version bump so all API pods serve updated global data immediately without cluster restarts.
+Because `vialiq_global_data` is immutable at clinical runtime, non-PHI, and shared across tenants, every dataset in `vialiq_global_data` is **100% cacheable in Production Redis** (per `ADR 007-A`, Dev/UAT bypass cache and read directly from MongoDB):
+- **Service Contract:** Accessed through `IScopedCacheService.GetOrCreateGlobalAsync<T>(dictionary, key, factory, ct)` (see `Vialiq.Caching`), which generates the key `vialiq:global:standards:{dictionary}:{key}`. For localized entries, callers **must** include the locale in `key` (e.g., `"{code}:{locale}"`) so translations do not collide.
+- **Eviction & Lifetime:** `GetOrCreateGlobalAsync` currently uses a **7-day TTL**, which is `volatile-lru` safe and prevents unbounded memory growth.
+- **Cache Invalidation (Future Work):** `IScopedCacheService` does not yet expose a global invalidation method; when `vialiq_global_data` writers are implemented, add explicit global key invalidation / versioned key rotation on product updates.

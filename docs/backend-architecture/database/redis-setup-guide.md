@@ -144,10 +144,11 @@ To ensure continuous 24/7/365 clinical trial operations with zero single points 
 
 ### 1.5 Control Plane Global Data (`vialiq_global_data`) Caching Strategy
 
-All datasets stored in the Control Plane's `vialiq_global_data` database (`rs-admin`, Cluster 0) are product-level, cross-tenant, and non-PHI — making them **100% cacheable in Redis**:
+All datasets stored in the Control Plane's `vialiq_global_data` database (`rs-admin`, Cluster 0) are product-level, cross-tenant, and non-PHI — making them **100% cacheable in Production Redis** (per `ADR 007-A`, Dev/UAT environments bypass Redis and read directly from MongoDB):
 
-- **Cache Interface (`Vialiq.Caching`):** Resolved via `IScopedCacheService.GetOrCreateGlobalAsync<T>(dictionary, key, factory, ct)` under global key namespaces (e.g., `vialiq:global:{dataset}:{key}:{locale}`).
-- **Eviction & Lifetime:** Under `maxmemory-policy volatile-lru`, persistent global reference/master entries either omit TTL (replaced deterministically on product update or version bump) or use long TTLs with explicit pub/sub invalidation broadcast from `Vialiq.Migrator` / Super Admin writes.
+- **Cache Interface (`Vialiq.Caching`):** Resolved via `IScopedCacheService.GetOrCreateGlobalAsync<T>(dictionary, key, factory, ct)`, which generates `vialiq:global:standards:{dictionary}:{key}`. Callers must include the locale inside `key` (e.g., `"{code}:{locale}"`) for localized entries.
+- **Eviction & Lifetime:** `GetOrCreateGlobalAsync` currently uses a **7-day TTL** (safe under `maxmemory-policy volatile-lru`).
+- **Invalidation (Future Work):** `IScopedCacheService` does not yet expose a global invalidation method; explicit global invalidation / versioned key rotation will be added when `vialiq_global_data` writers are implemented.
 - **Zero Study Duplication:** Clinical API pods (`Vialiq.Edc.Api`, `StudyDesigner`) read cached product master data from Redis instead of duplicating static reference data across individual `study_{id}_{env}` databases.
 - **Deferred Scope:** The **Global Library** for reusable Forms, Fields, and CRFs will be designed separately at length later.
 
