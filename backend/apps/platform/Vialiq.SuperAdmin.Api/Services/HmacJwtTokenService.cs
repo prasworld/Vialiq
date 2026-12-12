@@ -111,8 +111,11 @@ public sealed class HmacJwtTokenService : IJwtTokenService
 
         try
         {
-            var headerJson = JsonDocument.Parse(Base64UrlDecode(parts[0])).RootElement;
-            if (!headerJson.TryGetProperty(ControlPlaneConstants.Jwt.ClaimAlg, out var algProp) ||
+            using var headerDoc = JsonDocument.Parse(Base64UrlDecode(parts[0]));
+            var headerJson = headerDoc.RootElement;
+            if (headerJson.ValueKind != JsonValueKind.Object ||
+                !headerJson.TryGetProperty(ControlPlaneConstants.Jwt.ClaimAlg, out var algProp) ||
+                algProp.ValueKind != JsonValueKind.String ||
                 !string.Equals(algProp.GetString(), ControlPlaneConstants.Jwt.AlgorithmHs256, StringComparison.Ordinal))
             {
                 return null;
@@ -128,9 +131,16 @@ public sealed class HmacJwtTokenService : IJwtTokenService
                 return null;
             }
 
-            var payloadJson = JsonDocument.Parse(Base64UrlDecode(parts[1])).RootElement;
+            using var payloadDoc = JsonDocument.Parse(Base64UrlDecode(parts[1]));
+            var payloadJson = payloadDoc.RootElement;
+            if (payloadJson.ValueKind != JsonValueKind.Object)
+            {
+                return null;
+            }
+
             var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             if (!payloadJson.TryGetProperty(ControlPlaneConstants.Jwt.ClaimExp, out var expProp) ||
+                expProp.ValueKind != JsonValueKind.Number ||
                 !expProp.TryGetInt64(out var exp) ||
                 exp <= now)
             {
@@ -138,8 +148,10 @@ public sealed class HmacJwtTokenService : IJwtTokenService
             }
 
             if (!payloadJson.TryGetProperty(ControlPlaneConstants.Jwt.ClaimIss, out var issProp) ||
+                issProp.ValueKind != JsonValueKind.String ||
                 !string.Equals(issProp.GetString(), _issuer, StringComparison.Ordinal) ||
                 !payloadJson.TryGetProperty(ControlPlaneConstants.Jwt.ClaimAud, out var audProp) ||
+                audProp.ValueKind != JsonValueKind.String ||
                 !string.Equals(audProp.GetString(), _audience, StringComparison.Ordinal))
             {
                 return null;
@@ -147,6 +159,7 @@ public sealed class HmacJwtTokenService : IJwtTokenService
 
             var claims = new List<Claim>();
             if (payloadJson.TryGetProperty(ControlPlaneConstants.Jwt.ClaimSub, out var subProp) &&
+                subProp.ValueKind == JsonValueKind.String &&
                 subProp.GetString() is { Length: > 0 } sub)
             {
                 claims.Add(new Claim(ControlPlaneConstants.Jwt.ClaimSub, sub));
@@ -154,12 +167,14 @@ public sealed class HmacJwtTokenService : IJwtTokenService
             }
 
             if (payloadJson.TryGetProperty(ControlPlaneConstants.Jwt.ClaimEmail, out var emailProp) &&
+                emailProp.ValueKind == JsonValueKind.String &&
                 emailProp.GetString() is { Length: > 0 } email)
             {
                 claims.Add(new Claim(ControlPlaneConstants.Jwt.ClaimEmail, email));
             }
 
             if (payloadJson.TryGetProperty(ControlPlaneConstants.Jwt.ClaimName, out var nameProp) &&
+                nameProp.ValueKind == JsonValueKind.String &&
                 nameProp.GetString() is { Length: > 0 } name)
             {
                 claims.Add(new Claim(ClaimTypes.Name, name));
@@ -170,7 +185,8 @@ public sealed class HmacJwtTokenService : IJwtTokenService
             {
                 foreach (var roleEl in rolesProp.EnumerateArray())
                 {
-                    if (roleEl.GetString() is { Length: > 0 } role)
+                    if (roleEl.ValueKind == JsonValueKind.String &&
+                        roleEl.GetString() is { Length: > 0 } role)
                     {
                         claims.Add(new Claim(ClaimTypes.Role, role));
                     }
@@ -179,7 +195,7 @@ public sealed class HmacJwtTokenService : IJwtTokenService
 
             return new ClaimsPrincipal(new ClaimsIdentity(claims, "Bearer"));
         }
-        catch (Exception ex) when (ex is FormatException or JsonException)
+        catch (Exception ex) when (ex is FormatException or JsonException or InvalidOperationException or ArgumentException)
         {
             return null;
         }

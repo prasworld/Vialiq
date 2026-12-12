@@ -88,7 +88,15 @@ public class AuthServiceTests
             [ControlPlaneConstants.Jwt.SigningKeyEnvVar] = "0123456789abcdef0123456789abcdef"
         }).Build();
         var prodService = new HmacJwtTokenService(fallbackProdConfig, new StubHostEnvironment(Environments.Production));
-        Assert.NotNull(prodService.ValidateToken(prodService.IssueToken(op).Token));
+        var prodToken = prodService.IssueToken(op).Token;
+        Assert.NotNull(prodService.ValidateToken(prodToken));
+
+        var otherProdConfig = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            [ControlPlaneConstants.Jwt.SigningKeyConfigPath] = "fedcba9876543210fedcba9876543210"
+        }).Build();
+        var otherProdService = new HmacJwtTokenService(otherProdConfig, new StubHostEnvironment(Environments.Production));
+        Assert.Null(otherProdService.ValidateToken(prodToken));
     }
 
     private sealed class StubHostEnvironment(string environmentName) : IHostEnvironment

@@ -342,9 +342,16 @@ public sealed class AuthController : ControllerBase
                 401);
         }
 
+        var activeLoginFilter = Builders<PlatformOperatorEntity>.Filter.And(
+            Builders<PlatformOperatorEntity>.Filter.Eq(o => o.Id, op.Id),
+            Builders<PlatformOperatorEntity>.Filter.Eq(o => o.Status, PlatformOperatorStatuses.Active),
+            Builders<PlatformOperatorEntity>.Filter.Or(
+                Builders<PlatformOperatorEntity>.Filter.Eq(o => o.LockedUntilUtc, null),
+                Builders<PlatformOperatorEntity>.Filter.Lte(o => o.LockedUntilUtc, now)));
+
         var activeOp = await operators
             .FindOneAndUpdateAsync(
-                Builders<PlatformOperatorEntity>.Filter.Eq(o => o.Id, op.Id),
+                activeLoginFilter,
                 Builders<PlatformOperatorEntity>.Update
                     .Set(o => o.FailedLoginAttempts, 0)
                     .Set(o => o.LockedUntilUtc, null)
@@ -352,7 +359,15 @@ public sealed class AuthController : ControllerBase
                     .Set(o => o.UpdatedAtUtc, now),
                 new FindOneAndUpdateOptions<PlatformOperatorEntity> { ReturnDocument = ReturnDocument.After },
                 cancellationToken)
-            .ConfigureAwait(false) ?? op;
+            .ConfigureAwait(false);
+
+        if (activeOp is null)
+        {
+            return new AuthError(
+                ControlPlaneConstants.AuthErrorCodes.AccountLocked,
+                ControlPlaneConstants.AuthErrorMessages.AccountLocked,
+                423);
+        }
 
         await _auditService.AppendAsync(
             ControlPlaneConstants.AuditEvents.LoginSucceeded,

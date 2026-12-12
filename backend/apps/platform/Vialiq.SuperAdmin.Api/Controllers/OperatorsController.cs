@@ -61,6 +61,7 @@ public sealed class OperatorsController : ControllerBase
         return Ok(entities.Select(ToDto).ToArray());
     }
 
+    [Authorize(Roles = $"{PlatformOperatorRoles.AlphaAdmin},{PlatformOperatorRoles.Operator}")]
     [HttpPatch("{id}")]
     public async Task<ActionResult<PlatformOperatorDto>> UpdateProfile(
         string id,
@@ -95,18 +96,20 @@ public sealed class OperatorsController : ControllerBase
             return Ok(ToDto(existing));
         }
 
-        var updated = existing with
-        {
-            DisplayName = trimmedDisplayName,
-            UpdatedAtUtc = DateTime.UtcNow
-        };
-
-        await collection
-            .ReplaceOneAsync(
+        var updated = await collection
+            .FindOneAndUpdateAsync(
                 Builders<PlatformOperatorEntity>.Filter.Eq(o => o.Id, id),
-                updated,
-                cancellationToken: cancellationToken)
+                Builders<PlatformOperatorEntity>.Update
+                    .Set(o => o.DisplayName, trimmedDisplayName)
+                    .Set(o => o.UpdatedAtUtc, DateTime.UtcNow),
+                new FindOneAndUpdateOptions<PlatformOperatorEntity> { ReturnDocument = ReturnDocument.After },
+                cancellationToken)
             .ConfigureAwait(false);
+
+        if (updated is null)
+        {
+            return NotFound();
+        }
 
         var actorId = User.FindFirst(ControlPlaneConstants.Jwt.ClaimSub)?.Value;
         if (string.IsNullOrWhiteSpace(actorId))
