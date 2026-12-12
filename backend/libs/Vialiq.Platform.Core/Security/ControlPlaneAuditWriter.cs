@@ -14,6 +14,8 @@ using Vialiq.Platform.Core.Entities;
 /// </summary>
 public static class ControlPlaneAuditWriter
 {
+    private static readonly SemaphoreSlim AppendGate = new(1, 1);
+
     public static Task AppendAsync(
         IMongoDatabase controlPlaneDatabase,
         string eventType,
@@ -53,50 +55,67 @@ public static class ControlPlaneAuditWriter
         var audit = controlPlaneDatabase.GetCollection<ControlPlaneAuditEntry>(
             MongoSystemCollections.ControlPlaneAudit);
 
-        var latestEntry = await (session is null
-                ? audit.Find(FilterDefinition<ControlPlaneAuditEntry>.Empty)
-                : audit.Find(session, FilterDefinition<ControlPlaneAuditEntry>.Empty))
-            .SortByDescending(a => a.TimestampUtc)
-            .Limit(1)
-            .FirstOrDefaultAsync(cancellationToken)
-            .ConfigureAwait(false);
-
-        var previousHash = latestEntry?.EntryHash ?? ControlPlaneAuditEntry.GenesisPreviousHash;
-        var entryId = Guid.NewGuid().ToString("N");
-        var entryHash = ControlPlaneAuditEntry.ComputeEntryHash(
-            entryId,
-            eventType,
-            actorId,
-            targetEntityId,
-            reasonForChange,
-            details,
-            previousHash,
-            timestampUtc);
-
-        var entry = new ControlPlaneAuditEntry
-        {
-            Id = entryId,
-            EventType = eventType,
-            ActorId = actorId,
-            TargetEntityId = targetEntityId,
-            ReasonForChange = reasonForChange,
-            Details = details,
-            PreviousHash = previousHash,
-            EntryHash = entryHash,
-            TimestampUtc = timestampUtc
-        };
-
+        var acquired = false;
         if (session is null)
         {
-            await audit
-                .InsertOneAsync(entry, cancellationToken: cancellationToken)
-                .ConfigureAwait(false);
+            await AppendGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            acquired = true;
         }
-        else
+
+        try
         {
-            await audit
-                .InsertOneAsync(session, entry, cancellationToken: cancellationToken)
+            var latestEntry = await (session is null
+                    ? audit.Find(FilterDefinition<ControlPlaneAuditEntry>.Empty)
+                    : audit.Find(session, FilterDefinition<ControlPlaneAuditEntry>.Empty))
+                .SortByDescending(a => a.TimestampUtc)
+                .Limit(1)
+                .FirstOrDefaultAsync(cancellationToken)
                 .ConfigureAwait(false);
+
+            var previousHash = latestEntry?.EntryHash ?? ControlPlaneAuditEntry.GenesisPreviousHash;
+            var entryId = Guid.NewGuid().ToString("N");
+            var entryHash = ControlPlaneAuditEntry.ComputeEntryHash(
+                entryId,
+                eventType,
+                actorId,
+                targetEntityId,
+                reasonForChange,
+                details,
+                previousHash,
+                timestampUtc);
+
+            var entry = new ControlPlaneAuditEntry
+            {
+                Id = entryId,
+                EventType = eventType,
+                ActorId = actorId,
+                TargetEntityId = targetEntityId,
+                ReasonForChange = reasonForChange,
+                Details = details,
+                PreviousHash = previousHash,
+                EntryHash = entryHash,
+                TimestampUtc = timestampUtc
+            };
+
+            if (session is null)
+            {
+                await audit
+                    .InsertOneAsync(entry, cancellationToken: cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            else
+            {
+                await audit
+                    .InsertOneAsync(session, entry, cancellationToken: cancellationToken)
+                    .ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            if (acquired)
+            {
+                AppendGate.Release();
+            }
         }
     }
 }

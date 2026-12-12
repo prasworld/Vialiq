@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MongoDB.Driver;
 using Vialiq.Core.Constants;
@@ -27,6 +28,7 @@ public sealed record PlatformOperatorDto(
 
 public sealed record UpdateOperatorProfileRequest(string DisplayName);
 
+[Authorize]
 [ApiController]
 [Route("api/v1/[controller]")]
 public sealed class OperatorsController : ControllerBase
@@ -100,9 +102,15 @@ public sealed class OperatorsController : ControllerBase
                 cancellationToken: cancellationToken)
             .ConfigureAwait(false);
 
+        var actorId = User.FindFirst(ControlPlaneConstants.Jwt.ClaimSub)?.Value;
+        if (string.IsNullOrWhiteSpace(actorId))
+        {
+            actorId = updated.Id;
+        }
+
         await _auditService.AppendAsync(
             ControlPlaneConstants.AuditEvents.OperatorUpdated,
-            updated.Email,
+            actorId,
             updated.Id,
             ControlPlaneConstants.AuditReasons.OperatorUpdated,
             $"displayName={updated.DisplayName}",

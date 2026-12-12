@@ -2,6 +2,7 @@ namespace Vialiq.SuperAdmin.Api.Controllers;
 
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
@@ -19,6 +20,7 @@ public sealed record ControlPlaneDashboardSummaryDto(
     long AuditEventCount,
     string AlphaStatus);
 
+[Authorize]
 [ApiController]
 [Route("api/v1/[controller]")]
 public sealed class DashboardController : ControllerBase

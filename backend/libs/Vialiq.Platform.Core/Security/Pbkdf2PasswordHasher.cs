@@ -18,7 +18,7 @@ public interface IPasswordHasher
 /// </summary>
 public sealed class Pbkdf2PasswordHasher : IPasswordHasher
 {
-    private const int Iterations = 100_000;
+    private const int Iterations = 600_000;
     private const int SaltSize = 16;
     private const int HashSize = 32;
 
@@ -69,6 +69,14 @@ public sealed class Pbkdf2PasswordHasher : IPasswordHasher
             return new AuthError(
                 ControlPlaneConstants.AuthErrorCodes.MalformedCredentialHash,
                 ControlPlaneConstants.AuthErrorMessages.MalformedCredentialHashBase64,
+                500);
+        }
+
+        if (saltLength < SaltSize || hashLength <= 0)
+        {
+            return new AuthError(
+                ControlPlaneConstants.AuthErrorCodes.MalformedCredentialHash,
+                ControlPlaneConstants.AuthErrorMessages.MalformedCredentialHashLengths,
                 500);
         }
 

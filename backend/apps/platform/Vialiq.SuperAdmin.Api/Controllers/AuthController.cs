@@ -172,37 +172,59 @@ public sealed class AuthController : ControllerBase
         }
 
         var now = DateTime.UtcNow;
+        var providedHash = ComputeSha256Hex(request.ActivationToken.Trim());
         var passwordHash = _passwordHasher.HashPassword(request.Password);
         var displayName = string.IsNullOrWhiteSpace(request.DisplayName)
             ? validation.Value.DisplayName
             : request.DisplayName.Trim();
 
-        var updatedOp = validation.Value with
-        {
-            PasswordHash = passwordHash,
-            DisplayName = displayName,
-            Status = PlatformOperatorStatuses.Active,
-            ActivatedAtUtc = now,
-            UpdatedAtUtc = now,
-            LastLoginAtUtc = now,
-            ActivationTokenHash = null,
-            ActivationTokenExpiresAtUtc = null
-        };
+        var atomicFilter = Builders<PlatformOperatorEntity>.Filter.And(
+            Builders<PlatformOperatorEntity>.Filter.Eq(o => o.Id, validation.Value.Id),
+            Builders<PlatformOperatorEntity>.Filter.Eq(o => o.Status, PlatformOperatorStatuses.PendingActivation),
+            Builders<PlatformOperatorEntity>.Filter.Eq(o => o.ActivationTokenHash, providedHash),
+            Builders<PlatformOperatorEntity>.Filter.Gte(o => o.ActivationTokenExpiresAtUtc, now));
 
-        await operators
-            .ReplaceOneAsync(
-                Builders<PlatformOperatorEntity>.Filter.Eq(o => o.Id, updatedOp.Id),
-                updatedOp,
-                cancellationToken: cancellationToken)
+        var atomicUpdate = Builders<PlatformOperatorEntity>.Update
+            .Set(o => o.PasswordHash, passwordHash)
+            .Set(o => o.DisplayName, displayName)
+            .Set(o => o.Status, PlatformOperatorStatuses.Active)
+            .Set(o => o.ActivatedAtUtc, now)
+            .Set(o => o.UpdatedAtUtc, now)
+            .Set(o => o.LastLoginAtUtc, now)
+            .Set(o => o.ActivationTokenHash, null)
+            .Set(o => o.ActivationTokenExpiresAtUtc, null);
+
+        var updatedOp = await operators
+            .FindOneAndUpdateAsync(
+                atomicFilter,
+                atomicUpdate,
+                new FindOneAndUpdateOptions<PlatformOperatorEntity> { ReturnDocument = ReturnDocument.After },
+                cancellationToken)
             .ConfigureAwait(false);
+
+        if (updatedOp is null)
+        {
+            return new AuthError(
+                ControlPlaneConstants.AuthErrorCodes.InvalidActivationToken,
+                ControlPlaneConstants.AuthErrorMessages.InvalidActivationToken,
+                401);
+        }
 
         await _auditService.AppendAsync(
             ControlPlaneConstants.AuditEvents.OperatorActivated,
-            updatedOp.Email,
+            updatedOp.Id,
             updatedOp.Id,
             ControlPlaneConstants.AuditReasons.OperatorActivated,
             $"email={updatedOp.Email};role={updatedOp.Role}",
             cancellationToken).ConfigureAwait(false);
+
+        if (updatedOp.MfaRequired && !updatedOp.MfaEnrolled)
+        {
+            return new AuthError(
+                ControlPlaneConstants.AuthErrorCodes.MfaEnrollmentRequired,
+                ControlPlaneConstants.AuthErrorMessages.MfaEnrollmentRequired,
+                403);
+        }
 
         return BuildSession(updatedOp);
     }
@@ -253,26 +275,38 @@ public sealed class AuthController : ControllerBase
 
         if (!verifyResult.Value)
         {
-            var nextFailures = op.FailedLoginAttempts + 1;
-            var lockUntil = nextFailures >= MaxFailedAttempts ? now.Add(LockoutDuration) : (DateTime?)null;
-
-            var failedOp = op with
-            {
-                FailedLoginAttempts = nextFailures,
-                LockedUntilUtc = lockUntil,
-                UpdatedAtUtc = now
-            };
-
-            await operators
-                .ReplaceOneAsync(
+            var incrementedOp = await operators
+                .FindOneAndUpdateAsync(
                     Builders<PlatformOperatorEntity>.Filter.Eq(o => o.Id, op.Id),
-                    failedOp,
-                    cancellationToken: cancellationToken)
+                    Builders<PlatformOperatorEntity>.Update
+                        .Inc(o => o.FailedLoginAttempts, 1)
+                        .Set(o => o.UpdatedAtUtc, now),
+                    new FindOneAndUpdateOptions<PlatformOperatorEntity> { ReturnDocument = ReturnDocument.After },
+                    cancellationToken)
                 .ConfigureAwait(false);
+
+            var nextFailures = incrementedOp?.FailedLoginAttempts ?? (op.FailedLoginAttempts + 1);
+            DateTime? lockUntil = null;
+            if (nextFailures >= MaxFailedAttempts)
+            {
+                lockUntil = now.Add(LockoutDuration);
+                var lockFilter = Builders<PlatformOperatorEntity>.Filter.And(
+                    Builders<PlatformOperatorEntity>.Filter.Eq(o => o.Id, op.Id),
+                    Builders<PlatformOperatorEntity>.Filter.Or(
+                        Builders<PlatformOperatorEntity>.Filter.Eq(o => o.LockedUntilUtc, null),
+                        Builders<PlatformOperatorEntity>.Filter.Lte(o => o.LockedUntilUtc, now)));
+
+                await operators
+                    .UpdateOneAsync(
+                        lockFilter,
+                        Builders<PlatformOperatorEntity>.Update.Set(o => o.LockedUntilUtc, lockUntil),
+                        cancellationToken: cancellationToken)
+                    .ConfigureAwait(false);
+            }
 
             await _auditService.AppendAsync(
                 ControlPlaneConstants.AuditEvents.LoginFailed,
-                op.Email,
+                op.Id,
                 op.Id,
                 ControlPlaneConstants.AuditReasons.LoginFailed,
                 $"attempts={nextFailures};locked={lockUntil.HasValue}",
@@ -284,24 +318,45 @@ public sealed class AuthController : ControllerBase
                 401);
         }
 
-        var activeOp = op with
+        if (op.MfaRequired && !op.MfaEnrolled)
         {
-            FailedLoginAttempts = 0,
-            LockedUntilUtc = null,
-            LastLoginAtUtc = now,
-            UpdatedAtUtc = now
-        };
+            return new AuthError(
+                ControlPlaneConstants.AuthErrorCodes.MfaEnrollmentRequired,
+                ControlPlaneConstants.AuthErrorMessages.MfaEnrollmentRequired,
+                403);
+        }
 
-        await operators
-            .ReplaceOneAsync(
-                Builders<PlatformOperatorEntity>.Filter.Eq(o => o.Id, activeOp.Id),
-                activeOp,
-                cancellationToken: cancellationToken)
-            .ConfigureAwait(false);
+        if (op.MfaEnrolled)
+        {
+            if (string.IsNullOrWhiteSpace(request.TotpCode))
+            {
+                return new AuthError(
+                    ControlPlaneConstants.AuthErrorCodes.MfaCodeRequired,
+                    ControlPlaneConstants.AuthErrorMessages.MfaCodeRequired,
+                    401);
+            }
+
+            return new AuthError(
+                ControlPlaneConstants.AuthErrorCodes.InvalidMfaCode,
+                ControlPlaneConstants.AuthErrorMessages.InvalidMfaCode,
+                401);
+        }
+
+        var activeOp = await operators
+            .FindOneAndUpdateAsync(
+                Builders<PlatformOperatorEntity>.Filter.Eq(o => o.Id, op.Id),
+                Builders<PlatformOperatorEntity>.Update
+                    .Set(o => o.FailedLoginAttempts, 0)
+                    .Set(o => o.LockedUntilUtc, null)
+                    .Set(o => o.LastLoginAtUtc, now)
+                    .Set(o => o.UpdatedAtUtc, now),
+                new FindOneAndUpdateOptions<PlatformOperatorEntity> { ReturnDocument = ReturnDocument.After },
+                cancellationToken)
+            .ConfigureAwait(false) ?? op;
 
         await _auditService.AppendAsync(
             ControlPlaneConstants.AuditEvents.LoginSucceeded,
-            activeOp.Email,
+            activeOp.Id,
             activeOp.Id,
             ControlPlaneConstants.AuditReasons.LoginSucceeded,
             $"role={activeOp.Role}",

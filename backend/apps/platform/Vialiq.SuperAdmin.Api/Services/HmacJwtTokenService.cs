@@ -2,6 +2,7 @@ namespace Vialiq.SuperAdmin.Api.Services;
 
 using System;
 using System.Collections.Generic;
+using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -15,6 +16,7 @@ public sealed record IssuedJwt(string Token, long ExpiresAtUnixMs);
 public interface IJwtTokenService
 {
     IssuedJwt IssueToken(PlatformOperatorEntity operatorEntity);
+    ClaimsPrincipal? ValidateToken(string token);
 }
 
 /// <summary>
@@ -32,9 +34,9 @@ public sealed class HmacJwtTokenService : IJwtTokenService
         ArgumentNullException.ThrowIfNull(configuration);
         ArgumentNullException.ThrowIfNull(environment);
 
-        var configuredKey =
-            configuration[ControlPlaneConstants.Jwt.SigningKeyConfigPath] ??
-            configuration[ControlPlaneConstants.Jwt.SigningKeyEnvVar];
+        var fromConfig = configuration[ControlPlaneConstants.Jwt.SigningKeyConfigPath];
+        var fromEnv = configuration[ControlPlaneConstants.Jwt.SigningKeyEnvVar];
+        var configuredKey = !string.IsNullOrWhiteSpace(fromConfig) ? fromConfig : fromEnv;
 
         if (string.IsNullOrWhiteSpace(configuredKey))
         {
@@ -48,6 +50,11 @@ public sealed class HmacJwtTokenService : IJwtTokenService
         }
 
         _signingKey = Encoding.UTF8.GetBytes(configuredKey);
+        if (!environment.IsDevelopment() && _signingKey.Length < 32)
+        {
+            throw new InvalidOperationException(
+                ControlPlaneConstants.AuthErrorMessages.WeakProductionJwtKey);
+        }
         _ttlMinutes = int.TryParse(configuration[ControlPlaneConstants.Jwt.AccessTokenMinutesConfigPath], out var mins) && mins > 0
             ? mins
             : 15;
@@ -89,6 +96,107 @@ public sealed class HmacJwtTokenService : IJwtTokenService
         return new IssuedJwt($"{signingInput}.{signature}", expires.ToUnixTimeMilliseconds());
     }
 
+    public ClaimsPrincipal? ValidateToken(string token)
+    {
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            return null;
+        }
+
+        var parts = token.Split('.');
+        if (parts.Length != 3)
+        {
+            return null;
+        }
+
+        try
+        {
+            var headerJson = JsonDocument.Parse(Base64UrlDecode(parts[0])).RootElement;
+            if (!headerJson.TryGetProperty(ControlPlaneConstants.Jwt.ClaimAlg, out var algProp) ||
+                !string.Equals(algProp.GetString(), ControlPlaneConstants.Jwt.AlgorithmHs256, StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            var signingInput = $"{parts[0]}.{parts[1]}";
+            using var hmac = new HMACSHA256(_signingKey);
+            var expectedSig = hmac.ComputeHash(Encoding.UTF8.GetBytes(signingInput));
+            var providedSig = Base64UrlDecode(parts[2]);
+            if (expectedSig.Length != providedSig.Length ||
+                !CryptographicOperations.FixedTimeEquals(expectedSig, providedSig))
+            {
+                return null;
+            }
+
+            var payloadJson = JsonDocument.Parse(Base64UrlDecode(parts[1])).RootElement;
+            var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            if (!payloadJson.TryGetProperty(ControlPlaneConstants.Jwt.ClaimExp, out var expProp) ||
+                !expProp.TryGetInt64(out var exp) ||
+                exp <= now)
+            {
+                return null;
+            }
+
+            if (!payloadJson.TryGetProperty(ControlPlaneConstants.Jwt.ClaimIss, out var issProp) ||
+                !string.Equals(issProp.GetString(), _issuer, StringComparison.Ordinal) ||
+                !payloadJson.TryGetProperty(ControlPlaneConstants.Jwt.ClaimAud, out var audProp) ||
+                !string.Equals(audProp.GetString(), _audience, StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            var claims = new List<Claim>();
+            if (payloadJson.TryGetProperty(ControlPlaneConstants.Jwt.ClaimSub, out var subProp) &&
+                subProp.GetString() is { Length: > 0 } sub)
+            {
+                claims.Add(new Claim(ControlPlaneConstants.Jwt.ClaimSub, sub));
+                claims.Add(new Claim(ClaimTypes.NameIdentifier, sub));
+            }
+
+            if (payloadJson.TryGetProperty(ControlPlaneConstants.Jwt.ClaimEmail, out var emailProp) &&
+                emailProp.GetString() is { Length: > 0 } email)
+            {
+                claims.Add(new Claim(ControlPlaneConstants.Jwt.ClaimEmail, email));
+            }
+
+            if (payloadJson.TryGetProperty(ControlPlaneConstants.Jwt.ClaimName, out var nameProp) &&
+                nameProp.GetString() is { Length: > 0 } name)
+            {
+                claims.Add(new Claim(ClaimTypes.Name, name));
+            }
+
+            if (payloadJson.TryGetProperty(ControlPlaneConstants.Jwt.ClaimRoles, out var rolesProp) &&
+                rolesProp.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var roleEl in rolesProp.EnumerateArray())
+                {
+                    if (roleEl.GetString() is { Length: > 0 } role)
+                    {
+                        claims.Add(new Claim(ClaimTypes.Role, role));
+                    }
+                }
+            }
+
+            return new ClaimsPrincipal(new ClaimsIdentity(claims, "Bearer"));
+        }
+        catch (Exception ex) when (ex is FormatException or JsonException)
+        {
+            return null;
+        }
+    }
+
     private static string Base64UrlEncode(byte[] bytes) =>
         Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+    private static byte[] Base64UrlDecode(string input)
+    {
+        var padded = input.Replace('-', '+').Replace('_', '/');
+        var mod = padded.Length % 4;
+        if (mod > 0)
+        {
+            padded = padded.PadRight(padded.Length + (4 - mod), '=');
+        }
+
+        return Convert.FromBase64String(padded);
+    }
 }

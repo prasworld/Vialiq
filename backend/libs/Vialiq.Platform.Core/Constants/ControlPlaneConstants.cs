@@ -127,6 +127,9 @@ public static class ControlPlaneConstants
         public const string AccountLocked = "AUTH_ACCOUNT_LOCKED";
         public const string MalformedCredentialHash = "AUTH_MALFORMED_CREDENTIAL_HASH";
         public const string JwtConfigurationMissing = "AUTH_JWT_CONFIGURATION_MISSING";
+        public const string MfaEnrollmentRequired = "AUTH_MFA_ENROLLMENT_REQUIRED";
+        public const string MfaCodeRequired = "AUTH_MFA_CODE_REQUIRED";
+        public const string InvalidMfaCode = "AUTH_INVALID_MFA_CODE";
     }
 
     public static class AuthErrorMessages
@@ -144,7 +147,12 @@ public static class ControlPlaneConstants
         public const string AccountSuspended = "Account is suspended.";
         public const string MalformedCredentialHashFormat = "Stored credential hash format is invalid.";
         public const string MalformedCredentialHashBase64 = "Stored credential hash contains invalid Base64.";
+        public const string MalformedCredentialHashLengths = "Stored credential hash contains invalid salt or hash length.";
         public const string MissingProductionJwtKey = "Jwt:SigningKey (or JWT_SIGNING_KEY) must be configured in non-development environments.";
+        public const string WeakProductionJwtKey = "Jwt:SigningKey (or JWT_SIGNING_KEY) must be at least 32 bytes (256 bits) in non-development environments.";
+        public const string MfaEnrollmentRequired = "Operator activated. Complete MFA enrollment before signing in.";
+        public const string MfaCodeRequired = "A valid TOTP code is required for this account.";
+        public const string InvalidMfaCode = "Invalid or unverified MFA TOTP code.";
     }
 
     public static class LogTemplates

@@ -22,18 +22,21 @@ public class AuthServiceTests
         var hash2 = hasher.HashPassword("VialiqClinical2026!");
 
         Assert.NotEqual(hash1, hash2);
-        Assert.StartsWith("pbkdf2-sha256$100000$", hash1, StringComparison.Ordinal);
+        Assert.StartsWith("pbkdf2-sha256$600000$", hash1, StringComparison.Ordinal);
 
         var ok1 = hasher.VerifyPassword("VialiqClinical2026!", hash1);
         var ok2 = hasher.VerifyPassword("VialiqClinical2026!", hash2);
         var wrong = hasher.VerifyPassword("WrongPassword!", hash1);
-        var malformed = hasher.VerifyPassword("VialiqClinical2026!", "pbkdf2-sha256$100000$not-base64!$also-bad!");
+        var malformed = hasher.VerifyPassword("VialiqClinical2026!", "pbkdf2-sha256$600000$not-base64!$also-bad!");
+        var shortSalt = hasher.VerifyPassword("VialiqClinical2026!", "pbkdf2-sha256$600000$AAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=");
 
         Assert.True(ok1.IsSuccess && ok1.Value);
         Assert.True(ok2.IsSuccess && ok2.Value);
         Assert.True(wrong.IsSuccess && !wrong.Value);
         Assert.True(malformed.IsFailure);
         Assert.Equal(ControlPlaneConstants.AuthErrorCodes.MalformedCredentialHash, malformed.Error.Code);
+        Assert.True(shortSalt.IsFailure);
+        Assert.Equal(ControlPlaneConstants.AuthErrorCodes.MalformedCredentialHash, shortSalt.Error.Code);
     }
 
     [Fact]
@@ -54,10 +57,27 @@ public class AuthServiceTests
         var jwt = devService.IssueToken(op);
         Assert.Equal(3, jwt.Token.Split('.').Length);
         Assert.True(jwt.ExpiresAtUnixMs > DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        Assert.NotNull(devService.ValidateToken(jwt.Token));
+        Assert.Null(devService.ValidateToken(jwt.Token + "tampered"));
 
         var prodConfig = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>()).Build();
         Assert.Throws<InvalidOperationException>(() =>
             new HmacJwtTokenService(prodConfig, new StubHostEnvironment(Environments.Production)));
+
+        var shortProdConfig = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            [ControlPlaneConstants.Jwt.SigningKeyConfigPath] = "too-short"
+        }).Build();
+        Assert.Throws<InvalidOperationException>(() =>
+            new HmacJwtTokenService(shortProdConfig, new StubHostEnvironment(Environments.Production)));
+
+        var fallbackProdConfig = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            [ControlPlaneConstants.Jwt.SigningKeyConfigPath] = "   ",
+            [ControlPlaneConstants.Jwt.SigningKeyEnvVar] = "0123456789abcdef0123456789abcdef"
+        }).Build();
+        var prodService = new HmacJwtTokenService(fallbackProdConfig, new StubHostEnvironment(Environments.Production));
+        Assert.NotNull(prodService.ValidateToken(prodService.IssueToken(op).Token));
     }
 
     private sealed class StubHostEnvironment(string environmentName) : IHostEnvironment

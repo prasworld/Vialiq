@@ -2,7 +2,7 @@ namespace Vialiq.Platform.Core.Entities;
 
 using System;
 using System.Security.Cryptography;
-using System.Text;
+using System.Text.Json;
 
 /// <summary>
 /// Immutable, hash-chained audit ledger entry in <c>vialiq_control_plane.control_plane_audit</c> (FTS-004).
@@ -42,8 +42,18 @@ public sealed record ControlPlaneAuditEntry
         string previousHash,
         DateTime timestampUtc)
     {
-        var payload = $"{id}|{eventType}|{actorId}|{targetEntityId}|{reasonForChange}|{details}|{previousHash}|{timestampUtc:O}";
-        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(payload));
+        var payload = JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            id,
+            eventType,
+            actorId,
+            targetEntityId,
+            reasonForChange,
+            details,
+            previousHash,
+            timestampUtc = timestampUtc.ToString("O")
+        });
+        var bytes = SHA256.HashData(payload);
         return Convert.ToHexString(bytes).ToLowerInvariant();
     }
 }
