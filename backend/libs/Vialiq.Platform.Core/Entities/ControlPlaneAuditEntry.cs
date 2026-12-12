@@ -1,0 +1,49 @@
+namespace Vialiq.Platform.Core.Entities;
+
+using System;
+using System.Security.Cryptography;
+using System.Text;
+
+/// <summary>
+/// Immutable, hash-chained audit ledger entry in <c>vialiq_control_plane.control_plane_audit</c> (FTS-004).
+/// </summary>
+public sealed record ControlPlaneAuditEntry
+{
+    public const string GenesisPreviousHash = "0000000000000000000000000000000000000000000000000000000000000000";
+
+    public string Id { get; init; } = string.Empty;
+
+    public string EventType { get; init; } = string.Empty;
+
+    public string ActorId { get; init; } = string.Empty;
+
+    public string TargetEntityId { get; init; } = string.Empty;
+
+    public string ReasonForChange { get; init; } = string.Empty;
+
+    public string Details { get; init; } = string.Empty;
+
+    public string PreviousHash { get; init; } = GenesisPreviousHash;
+
+    public string EntryHash { get; init; } = string.Empty;
+
+    public DateTime TimestampUtc { get; init; }
+
+    /// <summary>
+    /// Pure deterministic SHA-256 chain hash computation for tamper detection.
+    /// </summary>
+    public static string ComputeEntryHash(
+        string id,
+        string eventType,
+        string actorId,
+        string targetEntityId,
+        string reasonForChange,
+        string details,
+        string previousHash,
+        DateTime timestampUtc)
+    {
+        var payload = $"{id}|{eventType}|{actorId}|{targetEntityId}|{reasonForChange}|{details}|{previousHash}|{timestampUtc:O}";
+        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(payload));
+        return Convert.ToHexString(bytes).ToLowerInvariant();
+    }
+}

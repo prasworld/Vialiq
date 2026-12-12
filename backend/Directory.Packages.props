@@ -17,6 +17,7 @@
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.13" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="9.0.0" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.13" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="9.0.0" />
 
     <!-- Web API & Documentation -->
     <PackageVersion Include="Swashbuckle.AspNetCore" Version="6.6.2" />
