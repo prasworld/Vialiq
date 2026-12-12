@@ -2,6 +2,7 @@ namespace Vialiq.SuperAdmin.Api.Tests;
 
 using System;
 using System.Collections.Generic;
+using System.Security.Cryptography;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
@@ -23,6 +24,16 @@ public class AuthServiceTests
 
         Assert.NotEqual(hash1, hash2);
         Assert.StartsWith("pbkdf2-sha256$600000$", hash1, StringComparison.Ordinal);
+
+        var parts = hash1.Split('$');
+        Assert.Equal(4, parts.Length);
+        var expectedDerived = Rfc2898DeriveBytes.Pbkdf2(
+            "VialiqClinical2026!",
+            Convert.FromBase64String(parts[2]),
+            600_000,
+            HashAlgorithmName.SHA256,
+            32);
+        Assert.Equal(Convert.ToBase64String(expectedDerived), parts[3]);
 
         var ok1 = hasher.VerifyPassword("VialiqClinical2026!", hash1);
         var ok2 = hasher.VerifyPassword("VialiqClinical2026!", hash2);

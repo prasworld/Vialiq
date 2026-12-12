@@ -133,3 +133,19 @@ This document is the authoritative task tracking backlog for the **Super Admin C
   - [ ] 21 CFR Part 11 electronic signature and immutable audit trail verification.
   - [ ] Zero PHI leakage verification (Super Admin API has zero clinical database strings).
   - [ ] Linting, type-checking, and unit tests passing with zero errors and zero warnings.
+
+---
+
+## PR #104 Review Follow-Ups (`Vialiq.SuperAdmin.Api` & Shared Platform Primitives)
+*Area: `backend/libs/Vialiq.Platform.Core`, `backend/libs/Vialiq.Infrastructure`, `backend/apps/platform/Vialiq.SuperAdmin.Api`, `backend/apps/platform/Vialiq.Migrator`*
+
+- [ ] **Wire `AlphaBootstrapOptions` in `Vialiq.Migrator` (Stage 3A)** (`T23`):
+  - [ ] Bind `AlphaBootstrapOptions` and seed the initial Alpha Super-Admin operator record in `Vialiq.Migrator`.
+- [ ] **Build shared TOTP MFA enrollment & verification service (`Vialiq.Platform.Core`)** (`T2`, `T4`):
+  - [ ] Implement a generic `ITotpService` / MFA enrollment & verification flow once in shared platform libraries so `SuperAdmin.Api`, `TenantAdmin.Api`, and `Edc.Api` reuse it.
+- [ ] **Build shared transactional mutation + audit helper (`Vialiq.Platform.Core` / `Vialiq.Infrastructure`)** (`T17`):
+  - [ ] Provide a generic `IClientSessionHandle` helper that commits domain mutations alongside `ControlPlaneAuditWriter.AppendAsync` atomically across all Control Plane APIs.
+- [ ] **Build generic cursor-based pagination helper & wire `AuditController.GetAuditLogs`** (`T25`):
+  - [ ] Add a reusable cursor pagination contract/helper and apply it to `AuditController` (and future list endpoints) to page beyond 200 entries.
+- [ ] **Use a consistent snapshot/aggregation in `DashboardController.Summary`** (`T26`):
+  - [ ] Read operator counts, audit count, and Alpha status within a consistent snapshot/session.
