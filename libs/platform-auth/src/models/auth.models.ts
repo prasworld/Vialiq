@@ -4,15 +4,18 @@ export interface AuthDiscoveryRequest {
   identifier: string;
 }
 
-export interface AuthDiscoveryResponse {
-  authMode: AuthMode;
+interface AuthDiscoveryBase {
   tenantSlug?: string | null;
   tenantDisplayName?: string | null;
   idpName?: string | null;
   ssoRedirectUrl?: string | null;
-  requiresMfa?: boolean;
   normalizedIdentifier: string;
 }
+
+export type AuthDiscoveryResponse =
+  | (AuthDiscoveryBase & { authMode: 'DirectPassword'; requiresMfa?: false })
+  | (AuthDiscoveryBase & { authMode: 'DirectMfa'; requiresMfa: true })
+  | (AuthDiscoveryBase & { authMode: 'FederatedSso'; requiresMfa?: boolean });
 
 export interface AuthContext {
   tenantSlug: string | null;
