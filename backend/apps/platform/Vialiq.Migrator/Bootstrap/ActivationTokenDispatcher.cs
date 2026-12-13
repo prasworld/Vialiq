@@ -94,10 +94,13 @@ public sealed class ActivationTokenDispatcher : IActivationTokenDispatcher
             return;
         }
 
-        _logger.LogWarning(
+        _logger.LogError(
             ControlPlaneConstants.LogTemplates.ActivationTokenDispatcherUnconfigured,
             payload.Email,
             payload.ExpiresAtUtc);
+
+        throw new InvalidOperationException(
+            $"Activation token handoff path is not configured for non-development environment '{_environment.EnvironmentName}'. Configure Bootstrap:ActivationOutputFilePath or BOOTSTRAP_ACTIVATION_OUTPUT_FILE.");
     }
 
     private async Task WriteSecretFileAtomicallyAsync(

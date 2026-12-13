@@ -305,6 +305,25 @@ public class AlphaSuperAdminSeederTests
         }
     }
 
+    [Fact]
+    public async Task ActivationTokenDispatcher_ThrowsInvalidOperationException_WhenUnconfiguredInProduction()
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>()).Build();
+        var dispatcher = new ActivationTokenDispatcher(
+            Options.Create(new AlphaBootstrapOptions()),
+            config,
+            new StubHostEnvironment(Environments.Production),
+            NullLogger<ActivationTokenDispatcher>.Instance);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            dispatcher.DispatchAsync(new ActivationTokenDispatchPayload(
+                AlphaSuperAdminSeeder.AlphaOperatorId,
+                "alpha@clinical-sponsor.org",
+                "tok-abc-123",
+                DateTime.UtcNow.AddHours(48),
+                Environments.Production)));
+    }
+
     private sealed class StubHostEnvironment(string environmentName) : IHostEnvironment
     {
         public string EnvironmentName { get; set; } = environmentName;
