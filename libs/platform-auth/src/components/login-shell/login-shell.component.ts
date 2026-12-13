@@ -160,8 +160,8 @@ export class LoginShellComponent {
   }
 
   handlePasswordSubmit(): void {
-    const rawPass = this.password().trim();
-    if (!rawPass) {
+    const rawPass = this.password();
+    if (!rawPass.trim()) {
       this.errorMessageKey.set('AUTH.ERRORS.ENTER_PASSWORD');
       return;
     }
@@ -198,16 +198,32 @@ export class LoginShellComponent {
   }
 
   handleMfaSubmit(): void {
-    if (!this.totpCode().trim() || this.totpCode().trim().length < 6) {
+    const code = this.totpCode().trim();
+    if (!code || code.length < 6) {
       this.errorMessageKey.set('AUTH.ERRORS.ENTER_MFA');
       return;
     }
 
     this.isLoading.set(true);
-    setTimeout(() => {
-      this.isLoading.set(false);
-      const returnUrl = this.context().returnUrl || '/dashboard';
-      this.router.navigateByUrl(returnUrl);
-    }, 400);
+    this.errorMessageKey.set(null);
+
+    this.authService
+      .loginDirect({
+        identifier: this.identifier(),
+        password: this.password(),
+        totpCode: code,
+      })
+      .subscribe({
+        next: () => {
+          this.isLoading.set(false);
+          const qParamReturn = this.route.snapshot.queryParamMap.get('returnUrl');
+          const returnUrl = qParamReturn || this.context().returnUrl || '/dashboard';
+          this.router.navigateByUrl(returnUrl);
+        },
+        error: () => {
+          this.isLoading.set(false);
+          this.errorMessageKey.set('AUTH.ERRORS.ENTER_MFA');
+        },
+      });
   }
 }

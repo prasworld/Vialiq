@@ -142,11 +142,21 @@ export class DynamicComponentDirective<T = unknown> {
 
       for (const [attrName, val] of Object.entries(currentAttrs)) {
         if (val === null || val === undefined || val === false) {
-          if (attrName === 'class') {
+          const normalizedAttr = attrName.trim().toLowerCase();
+        if (normalizedAttr.startsWith('on') || normalizedAttr === 'srcdoc') {
+          continue;
+        }
+
+        if (attrName === 'class') {
             // Handled separately
           } else {
             this.renderer.removeAttribute(hostElement, attrName);
           }
+          continue;
+        }
+
+        const normalizedAttr = attrName.trim().toLowerCase();
+        if (normalizedAttr.startsWith('on') || normalizedAttr === 'srcdoc') {
           continue;
         }
 

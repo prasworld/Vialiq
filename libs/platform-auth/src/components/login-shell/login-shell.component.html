@@ -130,7 +130,7 @@
               [loading]="isLoading()"
               (click)="handleSsoSubmit()">
               <vi-icon name="lock" slot="icon-start" style="--vi-icon-size: 16px"></vi-icon>
-              {{ 'AUTH.SSO.BUTTON' | translate: { idpName: (discoveryResult()?.tenantDisplayName || 'Company') } }}
+              {{ 'AUTH.SSO.BUTTON' | translate: { idpName: (discoveryResult()?.idpName || discoveryResult()?.tenantDisplayName || 'SSO') } }}
             </vi-button>
           </div>
 

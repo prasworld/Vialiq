@@ -7,6 +7,7 @@ const SESSION_STORAGE_KEY = 'vi_auth_session';
   providedIn: 'root',
 })
 export class AuthStateStore {
+  private expiryTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly _session = signal<AuthSession | null>(this.loadInitialSession());
 
   /** Readonly signal of current session */
@@ -28,6 +29,7 @@ export class AuthStateStore {
   /** Sets the active session and persists to sessionStorage */
   setSession(session: AuthSession): void {
     this._session.set(session);
+    this.scheduleExpiry(session.expiresAt);
     try {
       if (typeof window !== 'undefined') {
         sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
@@ -39,6 +41,10 @@ export class AuthStateStore {
 
   /** Clears the active session and removes from storage */
   clearSession(): void {
+    if (this.expiryTimer !== null) {
+      clearTimeout(this.expiryTimer);
+      this.expiryTimer = null;
+    }
     this._session.set(null);
     try {
       if (typeof window !== 'undefined') {
@@ -49,6 +55,19 @@ export class AuthStateStore {
     }
   }
 
+  private scheduleExpiry(expiresAt: number): void {
+    if (this.expiryTimer !== null) {
+      clearTimeout(this.expiryTimer);
+      this.expiryTimer = null;
+    }
+    const remainingMs = expiresAt - Date.now();
+    if (remainingMs <= 0) {
+      this.clearSession();
+      return;
+    }
+    this.expiryTimer = setTimeout(() => this.clearSession(), remainingMs);
+  }
+
   private loadInitialSession(): AuthSession | null {
     if (typeof window === 'undefined') return null;
     try {
@@ -56,6 +75,7 @@ export class AuthStateStore {
       if (!raw) return null;
       const parsed: AuthSession = JSON.parse(raw);
       if (parsed.expiresAt && parsed.expiresAt > Date.now()) {
+        this.scheduleExpiry(parsed.expiresAt);
         return parsed;
       }
       sessionStorage.removeItem(SESSION_STORAGE_KEY);
