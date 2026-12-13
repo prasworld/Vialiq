@@ -11,10 +11,18 @@ import { TranslatePipe } from '@vialiq/utilities';
 import { AuthContextService } from '../../services/auth-context.service';
 import { AuthDiscoveryService } from '../../services/auth-discovery.service';
 import { AuthService } from '../../services/auth.service';
-import { AuthDiscoveryResponse } from '../../models/auth.models';
+import {
+  AUTH_MODES,
+  AUTH_PRODUCTS,
+  AUTH_ROUTES,
+  AUTH_TRANSLATION_KEYS,
+  AuthDiscoveryResponse,
+  LOGIN_STEPS,
+  LoginStep,
+} from '../../models/auth.models';
 import { registerAuthTranslations } from '../../i18n/auth-translations';
 
-export type LoginStep = 'IDENTIFIER' | 'PASSWORD' | 'SSO' | 'MFA';
+export type { LoginStep };
 
 interface CustomInputEvent extends Event {
   detail?: { value?: string };
@@ -40,7 +48,7 @@ export class LoginShellComponent {
   }
 
   readonly context = this.contextService.context;
-  readonly currentStep = signal<LoginStep>('IDENTIFIER');
+  readonly currentStep = signal<LoginStep>(LOGIN_STEPS.Identifier);
   readonly identifier = signal<string>('');
   readonly password = signal<string>('');
   readonly totpCode = signal<string>('');
@@ -50,16 +58,18 @@ export class LoginShellComponent {
 
   /** Translation key for the card header */
   readonly cardTitleKey = computed(() =>
-    this.context().tenantName ? 'AUTH.HEADER.TITLE_TENANT' : 'AUTH.HEADER.DEFAULT_TITLE',
+    this.context().tenantName
+      ? AUTH_TRANSLATION_KEYS.HeaderTitleTenant
+      : AUTH_TRANSLATION_KEYS.HeaderDefaultTitle,
   );
 
   /** Translation key for the subtitle pill */
   readonly contextPillKey = computed(() => {
     const p = this.context().product;
-    if (p === 'super-admin') return 'AUTH.PILL.SUPER_ADMIN';
-    if (p === 'tenant-admin') return 'AUTH.PILL.TENANT_ADMIN';
-    if (p === 'edc') return 'AUTH.PILL.EDC';
-    return 'AUTH.PILL.DEFAULT';
+    if (p === AUTH_PRODUCTS.SuperAdmin) return AUTH_TRANSLATION_KEYS.PillSuperAdmin;
+    if (p === AUTH_PRODUCTS.TenantAdmin) return AUTH_TRANSLATION_KEYS.PillTenantAdmin;
+    if (p === AUTH_PRODUCTS.Edc) return AUTH_TRANSLATION_KEYS.PillEdc;
+    return AUTH_TRANSLATION_KEYS.PillDefault;
   });
 
   // ── Event Handlers ──────────────────────────────────────────────────────────
@@ -79,7 +89,7 @@ export class LoginShellComponent {
   }
 
   onIdentifierBlur(): void {
-    if (this.identifier().trim() && this.currentStep() === 'IDENTIFIER') {
+    if (this.identifier().trim() && this.currentStep() === LOGIN_STEPS.Identifier) {
       this.triggerDiscoveryProbe();
     }
   }
@@ -124,7 +134,7 @@ export class LoginShellComponent {
   triggerDiscoveryProbe(): void {
     const rawId = this.identifier().trim();
     if (!rawId) {
-      this.errorMessageKey.set('AUTH.ERRORS.ENTER_IDENTIFIER');
+      this.errorMessageKey.set(AUTH_TRANSLATION_KEYS.ErrorEnterIdentifier);
       return;
     }
 
@@ -136,24 +146,24 @@ export class LoginShellComponent {
         this.isLoading.set(false);
         this.discoveryResult.set(res);
 
-        if (res.authMode === 'FederatedSso') {
-          this.currentStep.set('SSO');
-        } else if (res.authMode === 'DirectMfa' || res.requiresMfa) {
-          this.currentStep.set('MFA');
+        if (res.authMode === AUTH_MODES.FederatedSso) {
+          this.currentStep.set(LOGIN_STEPS.Sso);
+        } else if (res.authMode === AUTH_MODES.DirectMfa || res.requiresMfa) {
+          this.currentStep.set(LOGIN_STEPS.Mfa);
         } else {
-          this.currentStep.set('PASSWORD');
+          this.currentStep.set(LOGIN_STEPS.Password);
         }
       },
       error: () => {
         this.isLoading.set(false);
         // Fallback to password step on error
-        this.currentStep.set('PASSWORD');
+        this.currentStep.set(LOGIN_STEPS.Password);
       },
     });
   }
 
   handleChangeIdentifier(): void {
-    this.currentStep.set('IDENTIFIER');
+    this.currentStep.set(LOGIN_STEPS.Identifier);
     this.errorMessageKey.set(null);
     this.password.set('');
     this.totpCode.set('');
@@ -162,7 +172,7 @@ export class LoginShellComponent {
   handlePasswordSubmit(): void {
     const rawPass = this.password();
     if (!rawPass.trim()) {
-      this.errorMessageKey.set('AUTH.ERRORS.ENTER_PASSWORD');
+      this.errorMessageKey.set(AUTH_TRANSLATION_KEYS.ErrorEnterPassword);
       return;
     }
 
@@ -177,13 +187,13 @@ export class LoginShellComponent {
       .subscribe({
         next: () => {
           this.isLoading.set(false);
-          const qParamReturn = this.route.snapshot.queryParamMap.get('returnUrl');
-          const returnUrl = qParamReturn || this.context().returnUrl || '/dashboard';
+          const qParamReturn = this.route.snapshot.queryParamMap.get(AUTH_ROUTES.ReturnUrlQueryParam);
+          const returnUrl = qParamReturn || this.context().returnUrl || AUTH_ROUTES.DefaultDashboard;
           this.router.navigateByUrl(returnUrl);
         },
         error: () => {
           this.isLoading.set(false);
-          this.errorMessageKey.set('AUTH.ERRORS.ENTER_PASSWORD');
+          this.errorMessageKey.set(AUTH_TRANSLATION_KEYS.ErrorEnterPassword);
         },
       });
   }
@@ -193,14 +203,14 @@ export class LoginShellComponent {
     if (res?.ssoRedirectUrl) {
       window.location.href = res.ssoRedirectUrl;
     } else {
-      this.errorMessageKey.set('AUTH.ERRORS.DISCOVERY_FAILED');
+      this.errorMessageKey.set(AUTH_TRANSLATION_KEYS.ErrorDiscoveryFailed);
     }
   }
 
   handleMfaSubmit(): void {
     const code = this.totpCode().trim();
     if (!code || code.length < 6) {
-      this.errorMessageKey.set('AUTH.ERRORS.ENTER_MFA');
+      this.errorMessageKey.set(AUTH_TRANSLATION_KEYS.ErrorEnterMfa);
       return;
     }
 
@@ -216,13 +226,13 @@ export class LoginShellComponent {
       .subscribe({
         next: () => {
           this.isLoading.set(false);
-          const qParamReturn = this.route.snapshot.queryParamMap.get('returnUrl');
-          const returnUrl = qParamReturn || this.context().returnUrl || '/dashboard';
+          const qParamReturn = this.route.snapshot.queryParamMap.get(AUTH_ROUTES.ReturnUrlQueryParam);
+          const returnUrl = qParamReturn || this.context().returnUrl || AUTH_ROUTES.DefaultDashboard;
           this.router.navigateByUrl(returnUrl);
         },
         error: () => {
           this.isLoading.set(false);
-          this.errorMessageKey.set('AUTH.ERRORS.ENTER_MFA');
+          this.errorMessageKey.set(AUTH_TRANSLATION_KEYS.ErrorEnterMfa);
         },
       });
   }
