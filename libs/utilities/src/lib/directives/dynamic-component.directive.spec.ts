@@ -74,6 +74,19 @@ describe('DynamicComponentDirective', () => {
     expect(el.textContent).toContain('Hello World');
   });
 
+  it('should reset removed input keys when inputs map changes', () => {
+    hostComponent.dynamicInputs.set({ testInput: 'Initial Value' });
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement.querySelector('.test-comp');
+    expect(el.textContent).toContain('Initial Value');
+
+    hostComponent.dynamicInputs.set({});
+    fixture.detectChanges();
+
+    expect(el.textContent).not.toContain('Initial Value');
+  });
+
   it('should bind to outputs on the dynamic component', () => {
     const outputSpy = vi.fn();
     hostComponent.dynamicOutputs.set({ testOutput: outputSpy });

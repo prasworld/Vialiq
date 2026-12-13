@@ -6,7 +6,7 @@ import {
   ViewContainerRef,
   ComponentRef,
   Renderer2,
-  effect,
+  computed,
   inject,
   input,
   output,
@@ -14,7 +14,8 @@ import {
   DestroyRef,
   reflectComponentType,
 } from '@angular/core';
-import { isObservable, Subscription } from 'rxjs';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { combineLatest, isObservable, Subscription } from 'rxjs';
 
 export type DynamicInputs = Record<string, unknown>;
 export type DynamicOutputs = Record<string, (event: unknown) => void>;
@@ -56,128 +57,159 @@ export class DynamicComponentDirective<T = unknown> {
   readonly componentCreated = output<ComponentRef<T>>();
   readonly componentDestroyed = output<void>();
 
-  // Internal Reactive State
+  // 3. Internal Reactive State
   private readonly activeComponentRef = signal<ComponentRef<T> | null>(null);
+  private readonly lifecycleSpec = computed(() => ({
+    compType: this.component(),
+    injector: this.injector(),
+    environmentInjector: this.environmentInjector(),
+    projectableNodes: this.projectableNodes(),
+  }));
+
   private outputSubscriptions = new Subscription();
+  private appliedInputKeys = new Set<string>();
+  private appliedAttrs: string[] = [];
+  private appliedClasses: string[] = [];
   private isDestroying = false;
 
   constructor() {
     this.destroyRef.onDestroy(() => {
       this.isDestroying = true;
-      this.outputSubscriptions.unsubscribe();
-      this.vcr.clear();
+      this.cleanupActiveComponent();
     });
 
-    // Effect 1: Lifecycle & Instantiation (Tracks component, injectors, projectableNodes)
-    effect((onCleanup) => {
-      const compType = this.component();
-      const customInj = this.injector();
-      const customEnvInj = this.environmentInjector();
-      const nodes = this.projectableNodes();
+    toObservable(this.lifecycleSpec)
+      .pipe(takeUntilDestroyed())
+      .subscribe((spec) => this.recreateComponent(spec));
 
-      this.vcr.clear();
+    combineLatest([toObservable(this.activeComponentRef), toObservable(this.inputs)])
+      .pipe(takeUntilDestroyed())
+      .subscribe(([ref, currentInputs]) => this.syncInputs(ref, currentInputs));
 
-      if (!compType) {
-        this.activeComponentRef.set(null);
-        return;
+    combineLatest([toObservable(this.activeComponentRef), toObservable(this.outputs)])
+      .pipe(takeUntilDestroyed())
+      .subscribe(([ref, currentOutputs]) => this.syncOutputs(ref, currentOutputs));
+
+    combineLatest([toObservable(this.activeComponentRef), toObservable(this.attributes)])
+      .pipe(takeUntilDestroyed())
+      .subscribe(([ref, currentAttrs]) => this.syncAttributes(ref, currentAttrs));
+  }
+
+  private recreateComponent(spec: {
+    compType: Type<T> | null | undefined;
+    injector: Injector | undefined;
+    environmentInjector: EnvironmentInjector | undefined;
+    projectableNodes: Node[][] | undefined;
+  }): void {
+    this.cleanupActiveComponent();
+
+    if (!spec.compType) {
+      return;
+    }
+
+    const ref = this.vcr.createComponent(spec.compType, {
+      injector: spec.injector ?? this.defaultInjector,
+      environmentInjector: spec.environmentInjector ?? this.defaultEnvInjector,
+      projectableNodes: spec.projectableNodes,
+    });
+
+    this.activeComponentRef.set(ref);
+    this.componentCreated.emit(ref);
+  }
+
+  private cleanupActiveComponent(): void {
+    this.outputSubscriptions.unsubscribe();
+    this.outputSubscriptions = new Subscription();
+    this.clearAppliedAttributes(this.activeComponentRef());
+    this.appliedInputKeys.clear();
+
+    const prevRef = this.activeComponentRef();
+    this.activeComponentRef.set(null);
+
+    if (prevRef) {
+      if (!this.isDestroying) {
+        this.componentDestroyed.emit();
+      }
+      prevRef.destroy();
+    }
+
+    this.vcr.clear();
+  }
+
+  private syncInputs(ref: ComponentRef<T> | null, currentInputs: DynamicInputs): void {
+    if (!ref) {
+      this.appliedInputKeys.clear();
+      return;
+    }
+
+    const nextKeys = new Set(Object.keys(currentInputs));
+    for (const oldKey of this.appliedInputKeys) {
+      if (!nextKeys.has(oldKey)) {
+        ref.setInput(oldKey, undefined);
+      }
+    }
+
+    for (const [key, value] of Object.entries(currentInputs)) {
+      ref.setInput(key, value);
+    }
+
+    this.appliedInputKeys = nextKeys;
+  }
+
+  private syncOutputs(ref: ComponentRef<T> | null, currentOutputs: DynamicOutputs): void {
+    this.outputSubscriptions.unsubscribe();
+    this.outputSubscriptions = new Subscription();
+
+    const compType = this.component();
+    if (ref && compType && currentOutputs) {
+      this.bindOutputs(ref.instance, compType, currentOutputs);
+    }
+  }
+
+  private syncAttributes(ref: ComponentRef<T> | null, currentAttrs: DynamicAttributes): void {
+    this.clearAppliedAttributes(ref);
+
+    if (!ref || !currentAttrs) {
+      return;
+    }
+
+    const hostElement = ref.location.nativeElement;
+
+    for (const [attrName, val] of Object.entries(currentAttrs)) {
+      const normalizedAttr = attrName.trim().toLowerCase();
+      if (normalizedAttr.startsWith('on') || normalizedAttr === 'srcdoc') {
+        continue;
       }
 
-      const ref = this.vcr.createComponent(compType, {
-        injector: customInj ?? this.defaultInjector,
-        environmentInjector: customEnvInj ?? this.defaultEnvInjector,
-        projectableNodes: nodes,
-      });
-
-      this.activeComponentRef.set(ref);
-      this.componentCreated.emit(ref);
-
-      onCleanup(() => {
-        if (!this.isDestroying) {
-          this.componentDestroyed.emit();
+      if (val === null || val === undefined || val === false) {
+        if (attrName !== 'class') {
+          this.renderer.removeAttribute(hostElement, attrName);
         }
-        ref.destroy();
-      });
-    });
-
-    // Effect 2: Dynamic Inputs Sync
-    effect(() => {
-      const ref = this.activeComponentRef();
-      const currentInputs = this.inputs();
-
-      if (!ref) return;
-
-      for (const [key, value] of Object.entries(currentInputs)) {
-        ref.setInput(key, value);
-      }
-    });
-
-    // Effect 3: Dynamic Outputs Sync with Alias Resolution
-    effect((onCleanup) => {
-      const ref = this.activeComponentRef();
-      const currentOutputs = this.outputs();
-      const compType = this.component();
-
-      this.outputSubscriptions.unsubscribe();
-      this.outputSubscriptions = new Subscription();
-
-      if (ref && compType && currentOutputs) {
-        this.bindOutputs(ref.instance, compType, currentOutputs);
+        continue;
       }
 
-      onCleanup(() => {
-        this.outputSubscriptions.unsubscribe();
-      });
-    });
+      if (attrName === 'class') {
+        const classNames = String(val).split(' ').filter(Boolean);
+        classNames.forEach((cls) => {
+          this.renderer.addClass(hostElement, cls);
+          this.appliedClasses.push(cls);
+        });
+      } else {
+        const formattedVal = val === true ? '' : String(val);
+        this.renderer.setAttribute(hostElement, attrName, formattedVal);
+        this.appliedAttrs.push(attrName);
+      }
+    }
+  }
 
-    // Effect 4: Dynamic Attributes & Safe Class/Style Sync
-    effect((onCleanup) => {
-      const ref = this.activeComponentRef();
-      const currentAttrs = this.attributes();
-
-      if (!ref || !currentAttrs) return;
-
+  private clearAppliedAttributes(ref: ComponentRef<T> | null): void {
+    if (ref) {
       const hostElement = ref.location.nativeElement;
-      const appliedAttrs: string[] = [];
-      const appliedClasses: string[] = [];
-
-      for (const [attrName, val] of Object.entries(currentAttrs)) {
-        if (val === null || val === undefined || val === false) {
-          const normalizedAttr = attrName.trim().toLowerCase();
-        if (normalizedAttr.startsWith('on') || normalizedAttr === 'srcdoc') {
-          continue;
-        }
-
-        if (attrName === 'class') {
-            // Handled separately
-          } else {
-            this.renderer.removeAttribute(hostElement, attrName);
-          }
-          continue;
-        }
-
-        const normalizedAttr = attrName.trim().toLowerCase();
-        if (normalizedAttr.startsWith('on') || normalizedAttr === 'srcdoc') {
-          continue;
-        }
-
-        if (attrName === 'class') {
-          const classNames = String(val).split(' ').filter(Boolean);
-          classNames.forEach((cls) => {
-            this.renderer.addClass(hostElement, cls);
-            appliedClasses.push(cls);
-          });
-        } else {
-          const formattedVal = val === true ? '' : String(val);
-          this.renderer.setAttribute(hostElement, attrName, formattedVal);
-          appliedAttrs.push(attrName);
-        }
-      }
-
-      onCleanup(() => {
-        appliedAttrs.forEach((attr) => this.renderer.removeAttribute(hostElement, attr));
-        appliedClasses.forEach((cls) => this.renderer.removeClass(hostElement, cls));
-      });
-    });
+      this.appliedAttrs.forEach((attr) => this.renderer.removeAttribute(hostElement, attr));
+      this.appliedClasses.forEach((cls) => this.renderer.removeClass(hostElement, cls));
+    }
+    this.appliedAttrs = [];
+    this.appliedClasses = [];
   }
 
   private bindOutputs(
