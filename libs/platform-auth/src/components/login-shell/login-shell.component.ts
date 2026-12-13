@@ -15,7 +15,6 @@ import {
   AUTH_MODES,
   AUTH_PRODUCTS,
   AUTH_ROUTES,
-  AUTH_TRANSLATION_KEYS,
   AuthDiscoveryResponse,
   LOGIN_STEPS,
   LoginStep,
@@ -58,18 +57,16 @@ export class LoginShellComponent {
 
   /** Translation key for the card header */
   readonly cardTitleKey = computed(() =>
-    this.context().tenantName
-      ? AUTH_TRANSLATION_KEYS.HeaderTitleTenant
-      : AUTH_TRANSLATION_KEYS.HeaderDefaultTitle,
+    this.context().tenantName ? 'AUTH.HEADER.TITLE_TENANT' : 'AUTH.HEADER.DEFAULT_TITLE',
   );
 
   /** Translation key for the subtitle pill */
   readonly contextPillKey = computed(() => {
     const p = this.context().product;
-    if (p === AUTH_PRODUCTS.SuperAdmin) return AUTH_TRANSLATION_KEYS.PillSuperAdmin;
-    if (p === AUTH_PRODUCTS.TenantAdmin) return AUTH_TRANSLATION_KEYS.PillTenantAdmin;
-    if (p === AUTH_PRODUCTS.Edc) return AUTH_TRANSLATION_KEYS.PillEdc;
-    return AUTH_TRANSLATION_KEYS.PillDefault;
+    if (p === AUTH_PRODUCTS.SuperAdmin) return 'AUTH.PILL.SUPER_ADMIN';
+    if (p === AUTH_PRODUCTS.TenantAdmin) return 'AUTH.PILL.TENANT_ADMIN';
+    if (p === AUTH_PRODUCTS.Edc) return 'AUTH.PILL.EDC';
+    return 'AUTH.PILL.DEFAULT';
   });
 
   // ── Event Handlers ──────────────────────────────────────────────────────────
@@ -134,7 +131,7 @@ export class LoginShellComponent {
   triggerDiscoveryProbe(): void {
     const rawId = this.identifier().trim();
     if (!rawId) {
-      this.errorMessageKey.set(AUTH_TRANSLATION_KEYS.ErrorEnterIdentifier);
+      this.errorMessageKey.set('AUTH.ERRORS.ENTER_IDENTIFIER');
       return;
     }
 
@@ -172,7 +169,7 @@ export class LoginShellComponent {
   handlePasswordSubmit(): void {
     const rawPass = this.password();
     if (!rawPass.trim()) {
-      this.errorMessageKey.set(AUTH_TRANSLATION_KEYS.ErrorEnterPassword);
+      this.errorMessageKey.set('AUTH.ERRORS.ENTER_PASSWORD');
       return;
     }
 
@@ -193,7 +190,7 @@ export class LoginShellComponent {
         },
         error: () => {
           this.isLoading.set(false);
-          this.errorMessageKey.set(AUTH_TRANSLATION_KEYS.ErrorEnterPassword);
+          this.errorMessageKey.set('AUTH.ERRORS.ENTER_PASSWORD');
         },
       });
   }
@@ -203,14 +200,14 @@ export class LoginShellComponent {
     if (res?.ssoRedirectUrl) {
       window.location.href = res.ssoRedirectUrl;
     } else {
-      this.errorMessageKey.set(AUTH_TRANSLATION_KEYS.ErrorDiscoveryFailed);
+      this.errorMessageKey.set('AUTH.ERRORS.DISCOVERY_FAILED');
     }
   }
 
   handleMfaSubmit(): void {
     const code = this.totpCode().trim();
     if (!code || code.length < 6) {
-      this.errorMessageKey.set(AUTH_TRANSLATION_KEYS.ErrorEnterMfa);
+      this.errorMessageKey.set('AUTH.ERRORS.ENTER_MFA');
       return;
     }
 
@@ -232,7 +229,7 @@ export class LoginShellComponent {
         },
         error: () => {
           this.isLoading.set(false);
-          this.errorMessageKey.set(AUTH_TRANSLATION_KEYS.ErrorEnterMfa);
+          this.errorMessageKey.set('AUTH.ERRORS.ENTER_MFA');
         },
       });
   }
