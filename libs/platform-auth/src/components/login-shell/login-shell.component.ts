@@ -138,7 +138,7 @@ export class LoginShellComponent {
 
         if (res.authMode === 'FederatedSso') {
           this.currentStep.set('SSO');
-        } else if (res.authMode === 'DirectMfa') {
+        } else if (res.authMode === 'DirectMfa' || res.requiresMfa) {
           this.currentStep.set('MFA');
         } else {
           this.currentStep.set('PASSWORD');
