@@ -1,4 +1,6 @@
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.RateLimiting;
 using Vialiq.Infrastructure.Extensions;
 using Vialiq.Platform.Core.Constants;
 using Vialiq.Platform.Core.Security;
@@ -17,6 +19,20 @@ builder.Services
     .AddAuthentication("Bearer")
     .AddScheme<AuthenticationSchemeOptions, SuperAdminJwtAuthenticationHandler>("Bearer", _ => { });
 builder.Services.AddAuthorization();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("AuthLogin", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+});
 builder.Services.AddScoped<IControlPlaneDatabaseProvider, ControlPlaneDatabaseProvider>();
 builder.Services.AddScoped<IControlPlaneAuditService, ControlPlaneAuditService>();
 builder.Services.AddCors(options =>
@@ -39,6 +55,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 

@@ -6,6 +6,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using MongoDB.Driver;
 using Vialiq.Core.Common;
 using Vialiq.Core.Constants;
@@ -124,6 +125,7 @@ public sealed class AuthController : ControllerBase
             error => StatusCode(error.HttpStatusCode, new { error.Code, error.Message }));
     }
 
+    [EnableRateLimiting("AuthLogin")]
     [HttpPost("[action]")]
     public async Task<ActionResult<AuthSessionDto>> Token(
         [FromBody] LoginTokenRequest request,
