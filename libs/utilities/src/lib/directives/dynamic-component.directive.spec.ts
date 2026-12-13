@@ -12,6 +12,7 @@ import { DynamicComponentDirective, DynamicAttributes } from './dynamic-componen
 class TestDynamicComponent {
   testInput = input('');
   @Output() testOutput = new EventEmitter<string>();
+  // eslint-disable-next-line @angular-eslint/no-output-rename
   @Output('aliasedOutput') actualOutput = new EventEmitter<number>();
   newOutput = output<boolean>();
 }

@@ -39,6 +39,7 @@ export class DynamicComponentDirective<T = unknown> {
   readonly outputs = input<DynamicOutputs>({});
   readonly attributes = input<DynamicAttributes>({});
   readonly projectableNodes = input<Node[][] | undefined>(undefined, {
+    // eslint-disable-next-line @angular-eslint/no-input-rename
     alias: 'viDynamicComponentNodes',
   });
 
@@ -47,6 +48,7 @@ export class DynamicComponentDirective<T = unknown> {
     alias: 'viDynamicComponentInjector',
   });
   readonly environmentInjector = input<EnvironmentInjector | undefined>(undefined, {
+    // eslint-disable-next-line @angular-eslint/no-input-rename
     alias: 'viDynamicComponentEnvInjector',
   });
 
