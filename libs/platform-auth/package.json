@@ -1,0 +1,12 @@
+{
+  "name": "@vialiq/platform-auth",
+  "version": "0.0.1",
+  "license": "SEE LICENSE IN ../../LICENSE",
+  "private": true,
+  "peerDependencies": {
+    "@angular/common": "^21.1.0",
+    "@angular/core": "^21.1.0",
+    "@angular/router": "^21.1.0"
+  },
+  "sideEffects": false
+}

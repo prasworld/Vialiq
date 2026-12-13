@@ -21,3 +21,10 @@ export * from './lib/i18n/testing';
 
 // Utils
 export * from './lib/html.util';
+
+// Directives
+export * from './lib/directives/dynamic-component.directive';
+
+// Services
+export * from './lib/services/form-state.service';
+
