@@ -88,6 +88,7 @@ public static class ControlPlaneConstants
         public const string OperatorsSingleAlphaUnique = "ix_platform_operators_single_alpha_unique";
         public const string AuditTimestampDesc = "ix_control_plane_audit_timestamp_desc";
         public const string AuditTargetEntity = "ix_control_plane_audit_target_entity";
+        public const string AuditPreviousHashUnique = "ix_control_plane_audit_previous_hash_unique";
         public const string StudyRegistryActiveCluster = "ix_study_registry_active_cluster";
         public const string StudyRegistryClusterDatabaseUnique = "ix_study_registry_cluster_db_unique";
         public const string MigrationRunsStatusStartedDesc = "ix_migration_runs_status_started_desc";

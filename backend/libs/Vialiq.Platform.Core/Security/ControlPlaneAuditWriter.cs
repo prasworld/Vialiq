@@ -14,6 +14,7 @@ using Vialiq.Platform.Core.Entities;
 /// </summary>
 public static class ControlPlaneAuditWriter
 {
+    private const int MaxChainRetries = 5;
     private static readonly SemaphoreSlim AppendGate = new(1, 1);
 
     public static Task AppendAsync(
@@ -55,68 +56,76 @@ public static class ControlPlaneAuditWriter
         var audit = controlPlaneDatabase.GetCollection<ControlPlaneAuditEntry>(
             MongoSystemCollections.ControlPlaneAudit);
 
-        var acquired = false;
-        if (session is null)
-        {
-            await AppendGate.WaitAsync(cancellationToken).ConfigureAwait(false);
-            acquired = true;
-        }
+        var normalizedTimestamp = ControlPlaneAuditEntry.NormalizeTimestamp(timestampUtc);
+        await AppendGate.WaitAsync(cancellationToken).ConfigureAwait(false);
 
         try
         {
-            var latestEntry = await (session is null
-                    ? audit.Find(FilterDefinition<ControlPlaneAuditEntry>.Empty)
-                    : audit.Find(session, FilterDefinition<ControlPlaneAuditEntry>.Empty))
-                .SortByDescending(a => a.TimestampUtc)
-                .Limit(1)
-                .FirstOrDefaultAsync(cancellationToken)
-                .ConfigureAwait(false);
-
-            var normalizedTimestamp = ControlPlaneAuditEntry.NormalizeTimestamp(timestampUtc);
-            var previousHash = latestEntry?.EntryHash ?? ControlPlaneAuditEntry.GenesisPreviousHash;
-            var entryId = Guid.NewGuid().ToString("N");
-            var entryHash = ControlPlaneAuditEntry.ComputeEntryHash(
-                entryId,
-                eventType,
-                actorId,
-                targetEntityId,
-                reasonForChange,
-                details,
-                previousHash,
-                normalizedTimestamp);
-
-            var entry = new ControlPlaneAuditEntry
+            var maxAttempts = session is null ? MaxChainRetries : 1;
+            for (var attempt = 1; ; attempt++)
             {
-                Id = entryId,
-                EventType = eventType,
-                ActorId = actorId,
-                TargetEntityId = targetEntityId,
-                ReasonForChange = reasonForChange,
-                Details = details,
-                PreviousHash = previousHash,
-                EntryHash = entryHash,
-                TimestampUtc = normalizedTimestamp
-            };
-
-            if (session is null)
-            {
-                await audit
-                    .InsertOneAsync(entry, cancellationToken: cancellationToken)
+                var latestEntry = await (session is null
+                        ? audit.Find(FilterDefinition<ControlPlaneAuditEntry>.Empty)
+                        : audit.Find(session, FilterDefinition<ControlPlaneAuditEntry>.Empty))
+                    .SortByDescending(a => a.TimestampUtc)
+                    .Limit(1)
+                    .FirstOrDefaultAsync(cancellationToken)
                     .ConfigureAwait(false);
-            }
-            else
-            {
-                await audit
-                    .InsertOneAsync(session, entry, cancellationToken: cancellationToken)
-                    .ConfigureAwait(false);
+
+                var previousHash = latestEntry?.EntryHash ?? ControlPlaneAuditEntry.GenesisPreviousHash;
+                var entryId = Guid.NewGuid().ToString("N");
+                var entryHash = ControlPlaneAuditEntry.ComputeEntryHash(
+                    entryId,
+                    eventType,
+                    actorId,
+                    targetEntityId,
+                    reasonForChange,
+                    details,
+                    previousHash,
+                    normalizedTimestamp);
+
+                var entry = new ControlPlaneAuditEntry
+                {
+                    Id = entryId,
+                    EventType = eventType,
+                    ActorId = actorId,
+                    TargetEntityId = targetEntityId,
+                    ReasonForChange = reasonForChange,
+                    Details = details,
+                    PreviousHash = previousHash,
+                    EntryHash = entryHash,
+                    TimestampUtc = normalizedTimestamp
+                };
+
+                try
+                {
+                    if (session is null)
+                    {
+                        await audit
+                            .InsertOneAsync(entry, cancellationToken: cancellationToken)
+                            .ConfigureAwait(false);
+                    }
+                    else
+                    {
+                        await audit
+                            .InsertOneAsync(session, entry, cancellationToken: cancellationToken)
+                            .ConfigureAwait(false);
+                    }
+
+                    break;
+                }
+                catch (MongoWriteException ex) when (
+                    session is null &&
+                    attempt < maxAttempts &&
+                    ex.WriteError?.Category == ServerErrorCategory.DuplicateKey)
+                {
+                    // Another instance appended to the chain concurrently; re-read head and retry.
+                }
             }
         }
         finally
         {
-            if (acquired)
-            {
-                AppendGate.Release();
-            }
+            AppendGate.Release();
         }
     }
 }
