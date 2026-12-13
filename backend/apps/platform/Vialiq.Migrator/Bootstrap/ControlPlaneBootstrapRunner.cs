@@ -170,7 +170,10 @@ public sealed class ControlPlaneBootstrapRunner
                     UpdatedAtUtc = now
                 };
                 activeRun = run;
-                await SaveRunAsync(controlPlaneDb, run, fencedCt).ConfigureAwait(false);
+                if (!await SaveRunIfNotAbortedAsync(controlPlaneDb, run, fencedCt).ConfigureAwait(false))
+                {
+                    return CreateAbortedError(run.RunId);
+                }
             }
 
             // Phase 2: Read active studies from study_registry and upgrade one by one.
@@ -185,7 +188,10 @@ public sealed class ControlPlaneBootstrapRunner
             var planNow = DateTime.UtcNow;
             run = run with { Targets = targets, HeartbeatAtUtc = planNow, UpdatedAtUtc = planNow };
             activeRun = run;
-            await SaveRunAsync(controlPlaneDb, run, fencedCt).ConfigureAwait(false);
+            if (!await SaveRunIfNotAbortedAsync(controlPlaneDb, run, fencedCt).ConfigureAwait(false))
+            {
+                return CreateAbortedError(run.RunId);
+            }
 
             var completedCount = 0;
             var skippedCount = 0;
@@ -271,7 +277,10 @@ public sealed class ControlPlaneBootstrapRunner
                 };
                 run = run with { Targets = targets, HeartbeatAtUtc = stepNow, UpdatedAtUtc = stepNow };
                 activeRun = run;
-                await SaveRunAsync(controlPlaneDb, run, fencedCt).ConfigureAwait(false);
+                if (!await SaveRunIfNotAbortedAsync(controlPlaneDb, run, fencedCt).ConfigureAwait(false))
+                {
+                    return CreateAbortedError(run.RunId, $"during study '{target.StudyId}'");
+                }
 
                 completedCount++;
                 _logger.LogInformation(
@@ -297,7 +306,10 @@ public sealed class ControlPlaneBootstrapRunner
                 CompletedAtUtc = completedAt
             };
             activeRun = run;
-            await SaveRunAsync(controlPlaneDb, run, fencedCt).ConfigureAwait(false);
+            if (!await SaveRunIfNotAbortedAsync(controlPlaneDb, run, fencedCt).ConfigureAwait(false))
+            {
+                return CreateAbortedError(run.RunId, "before finalizing completion");
+            }
             await AppendRunAuditAsync(
                 controlPlaneDb,
                 ControlPlaneConstants.AuditEvents.MigrationRunCompleted,
@@ -520,13 +532,34 @@ public sealed class ControlPlaneBootstrapRunner
 
         if (existing is null)
         {
-            return new MigrationError(
-                MigrationConstants.ErrorCodes.RunNotFound,
-                $"Migration run '{runId}' was not found.");
+            return new MigrationError(MigrationConstants.ErrorCodes.RunNotFound, $"Migration run '{runId}' was not found.");
         }
 
-        var aborted = await MarkRunAbortedAsync(controlPlaneDb, existing, reason, cancellationToken)
+        var now = DateTime.UtcNow;
+        var aborted = existing with
+        {
+            Status = MigrationConstants.RunStatuses.Aborted,
+            AbortReason = reason,
+            AbortedAtUtc = now,
+            HeartbeatAtUtc = now,
+            UpdatedAtUtc = now
+        };
+
+        await runs
+            .ReplaceOneAsync(
+                Builders<MigrationRunRecord>.Filter.Eq(r => r.RunId, runId),
+                aborted,
+                cancellationToken: cancellationToken)
             .ConfigureAwait(false);
+
+        await AppendRunAuditAsync(
+            controlPlaneDb,
+            ControlPlaneConstants.AuditEvents.MigrationRunAborted,
+            runId,
+            ControlPlaneConstants.AuditReasons.MigrationRunAborted,
+            reason,
+            cancellationToken).ConfigureAwait(false);
+
         _logger.LogWarning(ControlPlaneConstants.LogTemplates.RunAborted, runId, reason);
         return aborted;
     }
@@ -674,7 +707,12 @@ public sealed class ControlPlaneBootstrapRunner
                 UpdatedAtUtc = now,
                 FailureReason = null
             };
-            await SaveRunAsync(controlPlaneDb, resumed, cancellationToken).ConfigureAwait(false);
+            if (!await SaveRunIfNotAbortedAsync(controlPlaneDb, resumed, cancellationToken).ConfigureAwait(false))
+            {
+                return new MigrationError(
+                    MigrationConstants.ErrorCodes.RunAborted,
+                    $"Migration run '{resumeRunId}' is marked ABORTED and cannot be resumed.");
+            }
             return resumed;
         }
 
@@ -758,17 +796,29 @@ public sealed class ControlPlaneBootstrapRunner
                string.Equals(latest.Status, MigrationConstants.RunStatuses.Aborted, StringComparison.Ordinal);
     }
 
-    private static Task SaveRunAsync(
+    private static async Task<bool> SaveRunIfNotAbortedAsync(
         IMongoDatabase controlPlaneDb,
         MigrationRunRecord run,
-        CancellationToken cancellationToken) =>
-        controlPlaneDb
+        CancellationToken cancellationToken)
+    {
+        var filter = Builders<MigrationRunRecord>.Filter.And(
+            Builders<MigrationRunRecord>.Filter.Eq(r => r.RunId, run.RunId),
+            Builders<MigrationRunRecord>.Filter.Ne(r => r.Status, MigrationConstants.RunStatuses.Aborted));
+
+        var result = await controlPlaneDb
             .GetCollection<MigrationRunRecord>(MongoSystemCollections.MigrationRuns)
-            .ReplaceOneAsync(
-                Builders<MigrationRunRecord>.Filter.Eq(r => r.RunId, run.RunId),
-                run,
-                new ReplaceOptions { IsUpsert = true },
-                cancellationToken);
+            .ReplaceOneAsync(filter, run, cancellationToken: cancellationToken)
+            .ConfigureAwait(false);
+
+        return result.MatchedCount > 0;
+    }
+
+    private static MigrationError CreateAbortedError(string runId, string? phase = null) =>
+        new(
+            MigrationConstants.ErrorCodes.RunAborted,
+            string.IsNullOrEmpty(phase)
+                ? $"Migration run '{runId}' was aborted."
+                : $"Migration run '{runId}' was aborted {phase}.");
 
     private async Task TryMarkRunFailedSafelyAsync(
         IMongoDatabase controlPlaneDb,
@@ -822,7 +872,7 @@ public sealed class ControlPlaneBootstrapRunner
             HeartbeatAtUtc = now,
             UpdatedAtUtc = now
         };
-        await SaveRunAsync(controlPlaneDb, failed, cancellationToken).ConfigureAwait(false);
+        await SaveRunIfNotAbortedAsync(controlPlaneDb, failed, cancellationToken).ConfigureAwait(false);
         await AppendRunAuditAsync(
             controlPlaneDb,
             ControlPlaneConstants.AuditEvents.MigrationRunFailed,
@@ -847,7 +897,16 @@ public sealed class ControlPlaneBootstrapRunner
             HeartbeatAtUtc = now,
             UpdatedAtUtc = now
         };
-        await SaveRunAsync(controlPlaneDb, aborted, cancellationToken).ConfigureAwait(false);
+        await controlPlaneDb
+            .GetCollection<MigrationRunRecord>(MongoSystemCollections.MigrationRuns)
+            .ReplaceOneAsync(
+                Builders<MigrationRunRecord>.Filter.And(
+                    Builders<MigrationRunRecord>.Filter.Eq(r => r.RunId, run.RunId),
+                    Builders<MigrationRunRecord>.Filter.Ne(r => r.Status, MigrationConstants.RunStatuses.Completed)),
+                aborted,
+                new ReplaceOptions { IsUpsert = true },
+                cancellationToken)
+            .ConfigureAwait(false);
         await AppendRunAuditAsync(
             controlPlaneDb,
             ControlPlaneConstants.AuditEvents.MigrationRunAborted,
