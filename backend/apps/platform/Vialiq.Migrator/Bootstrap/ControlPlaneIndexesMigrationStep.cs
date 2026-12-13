@@ -63,8 +63,16 @@ public sealed class ControlPlaneIndexesMigrationStep : IDatabaseMigrationStep
             Builders<ControlPlaneAuditEntry>.IndexKeys.Ascending(a => a.TargetEntityId),
             new CreateIndexOptions { Name = ControlPlaneConstants.IndexNames.AuditTargetEntity });
 
+        var previousHashUniqueIndex = new CreateIndexModel<ControlPlaneAuditEntry>(
+            Builders<ControlPlaneAuditEntry>.IndexKeys.Ascending(a => a.PreviousHash),
+            new CreateIndexOptions
+            {
+                Name = ControlPlaneConstants.IndexNames.AuditPreviousHashUnique,
+                Unique = true
+            });
+
         await audit.Indexes
-            .CreateManyAsync(new[] { timestampIndex, targetIndex }, cancellationToken)
+            .CreateManyAsync(new[] { timestampIndex, targetIndex, previousHashUniqueIndex }, cancellationToken)
             .ConfigureAwait(false);
     }
 }
