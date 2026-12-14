@@ -57,7 +57,9 @@ export class LoginShellComponent {
 
   /** Translation key for the card header */
   readonly cardTitleKey = computed(() =>
-    this.context().tenantName ? 'AUTH.HEADER.TITLE_TENANT' : 'AUTH.HEADER.DEFAULT_TITLE',
+    this.context().tenantName
+      ? 'AUTH.HEADER.TITLE_TENANT'
+      : 'AUTH.HEADER.DEFAULT_TITLE',
   );
 
   /** Translation key for the subtitle pill */
@@ -86,7 +88,10 @@ export class LoginShellComponent {
   }
 
   onIdentifierBlur(): void {
-    if (this.identifier().trim() && this.currentStep() === LOGIN_STEPS.Identifier) {
+    if (
+      this.identifier().trim() &&
+      this.currentStep() === LOGIN_STEPS.Identifier
+    ) {
       this.triggerDiscoveryProbe();
     }
   }
@@ -184,13 +189,18 @@ export class LoginShellComponent {
       .subscribe({
         next: () => {
           this.isLoading.set(false);
-          const qParamReturn = this.route.snapshot.queryParamMap.get(AUTH_ROUTES.ReturnUrlQueryParam);
-          const returnUrl = qParamReturn || this.context().returnUrl || AUTH_ROUTES.DefaultDashboard;
+          const qParamReturn = this.route.snapshot.queryParamMap.get(
+            AUTH_ROUTES.ReturnUrlQueryParam,
+          );
+          const returnUrl =
+            qParamReturn ||
+            this.context().returnUrl ||
+            AUTH_ROUTES.DefaultDashboard;
           this.router.navigateByUrl(returnUrl);
         },
         error: () => {
           this.isLoading.set(false);
-          this.errorMessageKey.set('AUTH.ERRORS.ENTER_PASSWORD');
+          this.errorMessageKey.set('AUTH.ERRORS.INVALID_CREDENTIALS');
         },
       });
   }
@@ -223,13 +233,18 @@ export class LoginShellComponent {
       .subscribe({
         next: () => {
           this.isLoading.set(false);
-          const qParamReturn = this.route.snapshot.queryParamMap.get(AUTH_ROUTES.ReturnUrlQueryParam);
-          const returnUrl = qParamReturn || this.context().returnUrl || AUTH_ROUTES.DefaultDashboard;
+          const qParamReturn = this.route.snapshot.queryParamMap.get(
+            AUTH_ROUTES.ReturnUrlQueryParam,
+          );
+          const returnUrl =
+            qParamReturn ||
+            this.context().returnUrl ||
+            AUTH_ROUTES.DefaultDashboard;
           this.router.navigateByUrl(returnUrl);
         },
         error: () => {
           this.isLoading.set(false);
-          this.errorMessageKey.set('AUTH.ERRORS.ENTER_MFA');
+          this.errorMessageKey.set('AUTH.ERRORS.INVALID_CREDENTIALS');
         },
       });
   }
