@@ -40,6 +40,12 @@ describe('TranslatePipe', () => {
     expect(spy).toHaveBeenCalled();
   });
 
+  it('should return empty string if key is null or undefined', () => {
+    expect(pipe.transform(null)).toBe('');
+    expect(pipe.transform(undefined)).toBe('');
+    expect(pipe.transform('')).toBe('');
+  });
+
   it('should translate using TranslationService.instant', () => {
     const result = pipe.transform('TEST.KEY', { name: 'John' }, 'my-ns');
     expect(result).toBe('translated:TEST.KEY');

@@ -1,0 +1,44 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Router } from '@angular/router';
+import { Observable, tap, timeout } from 'rxjs';
+import { AuthSession, LoginCredentials } from '../models/auth.models';
+import { AuthStateStore } from './auth-state.store';
+
+@Injectable({
+  providedIn: 'root',
+})
+export class AuthService {
+  private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
+  private readonly authStore = inject(AuthStateStore);
+
+  readonly isAuthenticated = this.authStore.isAuthenticated;
+  readonly currentUser = this.authStore.currentUser;
+  readonly session = this.authStore.session;
+  readonly token = this.authStore.token;
+
+  /**
+   * Authenticates user with username/password (and optional TOTP code) credentials.
+   */
+  loginDirect(credentials: LoginCredentials & { totpCode?: string }): Observable<AuthSession> {
+    const payload = {
+      username: credentials.identifier,
+      password: credentials.password,
+      ...(credentials.totpCode ? { totpCode: credentials.totpCode } : {}),
+    };
+
+    return this.http.post<AuthSession>('/api/v1/auth/token', payload).pipe(
+      timeout(10_000),
+      tap((session) => this.authStore.setSession(session)),
+    );
+  }
+
+  /**
+   * Clears the active session and navigates to the login screen.
+   */
+  logout(redirectUrl = '/login'): void {
+    this.authStore.clearSession();
+    this.router.navigateByUrl(redirectUrl);
+  }
+}
