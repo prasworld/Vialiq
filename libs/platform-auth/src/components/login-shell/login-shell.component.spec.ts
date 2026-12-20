@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { MFE_NAMESPACE } from '@vialiq/utilities';
 import { LoginShellComponent } from './login-shell.component';
 import { AuthDiscoveryService } from '../../services/auth-discovery.service';
@@ -113,5 +113,63 @@ describe('LoginShellComponent', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.vi-brand-title')?.textContent).toContain('Sign in to Vialiq');
     expect(compiled.querySelector('.vi-help-text')?.textContent).not.toContain('AUTH.IDENTIFIER.HELP_TEXT');
+  });
+
+  it('should cancel superseded probes and ignore stale responses for earlier identifiers', async () => {
+    const firstSubject = new Subject<AuthDiscoveryResponse>();
+    const secondSubject = new Subject<AuthDiscoveryResponse>();
+    const controlledDiscovery = {
+      probe: (identifier: string) =>
+        identifier.includes('novartis') ? firstSubject.asObservable() : secondSubject.asObservable(),
+    };
+
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [LoginShellComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        provideHttpClient(),
+        { provide: AuthDiscoveryService, useValue: controlledDiscovery },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(LoginShellComponent);
+    const component = fixture.componentInstance;
+
+    component.identifier.set('doctor@novartis.com');
+    component.triggerDiscoveryProbe();
+
+    component.identifier.set('admin@vialiq.local');
+    component.triggerDiscoveryProbe();
+
+    const secondRes: AuthDiscoveryResponse = {
+      authMode: 'DirectPassword',
+      tenantSlug: null,
+      tenantDisplayName: null,
+      idpName: null,
+      ssoRedirectUrl: null,
+      requiresMfa: false,
+      normalizedIdentifier: 'admin@vialiq.local',
+    };
+    const firstRes: AuthDiscoveryResponse = {
+      authMode: 'FederatedSso',
+      tenantSlug: 'novartis',
+      tenantDisplayName: 'Novartis Pharmaceuticals',
+      idpName: 'Novartis Corporate Okta',
+      ssoRedirectUrl: 'https://auth.vialiq.localhost/sso',
+      requiresMfa: false,
+      normalizedIdentifier: 'doctor@novartis.com',
+    };
+
+    secondSubject.next(secondRes);
+    secondSubject.complete();
+
+    // Emit the older probe response after the newer probe completed
+    firstSubject.next(firstRes);
+    firstSubject.complete();
+
+    expect(component.discoveryResult()).toEqual(secondRes);
+    expect(component.currentStep()).toBe('PASSWORD');
   });
 });

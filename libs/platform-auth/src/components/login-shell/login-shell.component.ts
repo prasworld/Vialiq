@@ -1,10 +1,12 @@
 import {
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
+  DestroyRef,
   inject,
   signal,
   computed,
 } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
 import { MFE_NAMESPACE, TranslatePipe } from '@vialiq/utilities';
@@ -42,9 +44,14 @@ export class LoginShellComponent {
   private readonly contextService = inject(AuthContextService);
   private readonly discoveryService = inject(AuthDiscoveryService);
   private readonly authService = inject(AuthService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private activeProbeSub: Subscription | null = null;
+  private probeRequestSeq = 0;
 
   constructor() {
     registerAuthTranslations();
+    this.destroyRef.onDestroy(() => this.cancelActiveProbe());
   }
 
   readonly context = this.contextService.context;
@@ -79,6 +86,7 @@ export class LoginShellComponent {
     const value = event?.detail?.value ?? target?.value ?? '';
     this.identifier.set(value);
     this.errorMessageKey.set(null);
+    this.cancelActiveProbe();
   }
 
   onIdentifierChange(event: CustomInputEvent): void {
@@ -134,6 +142,13 @@ export class LoginShellComponent {
 
   // ── State Transitions ───────────────────────────────────────────────────────
 
+  private cancelActiveProbe(): void {
+    this.probeRequestSeq++;
+    this.activeProbeSub?.unsubscribe();
+    this.activeProbeSub = null;
+    this.isLoading.set(false);
+  }
+
   triggerDiscoveryProbe(): void {
     const rawId = this.identifier().trim();
     if (!rawId) {
@@ -141,11 +156,22 @@ export class LoginShellComponent {
       return;
     }
 
+    this.cancelActiveProbe();
+
+    const normalizedId = rawId.toLowerCase();
+    const requestSeq = this.probeRequestSeq;
     this.isLoading.set(true);
     this.errorMessageKey.set(null);
 
-    this.discoveryService.probe(rawId).subscribe({
+    this.activeProbeSub = this.discoveryService.probe(rawId).subscribe({
       next: (res) => {
+        if (
+          requestSeq !== this.probeRequestSeq ||
+          this.identifier().trim().toLowerCase() !== normalizedId
+        ) {
+          return;
+        }
+        this.activeProbeSub = null;
         this.isLoading.set(false);
         this.discoveryResult.set(res);
 
@@ -158,6 +184,13 @@ export class LoginShellComponent {
         }
       },
       error: () => {
+        if (
+          requestSeq !== this.probeRequestSeq ||
+          this.identifier().trim().toLowerCase() !== normalizedId
+        ) {
+          return;
+        }
+        this.activeProbeSub = null;
         this.isLoading.set(false);
         // Fallback to password step on error
         this.currentStep.set(LOGIN_STEPS.Password);
@@ -166,7 +199,9 @@ export class LoginShellComponent {
   }
 
   handleChangeIdentifier(): void {
+    this.cancelActiveProbe();
     this.currentStep.set(LOGIN_STEPS.Identifier);
+    this.discoveryResult.set(null);
     this.errorMessageKey.set(null);
     this.password.set('');
     this.totpCode.set('');
