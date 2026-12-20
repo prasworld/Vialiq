@@ -16,5 +16,9 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['src/test-setup.ts'],
     include: ['src/**/*.{spec,test}.ts'],
+    coverage: {
+      reportsDirectory: '../../coverage/libs/utilities',
+      provider: 'v8',
+    },
   },
 });
