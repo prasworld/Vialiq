@@ -92,6 +92,8 @@ flowchart TB
   - [ ] Guard `Pbkdf2PasswordHasher` with policy `maxLength` before hashing to prevent CPU DoS.
 - [ ] **Shared TOTP MFA Service (`ITotpService`)** *(tracked as `T2`, `T4` in [super-admin-task-list.md](./super-admin-task-list.md))*
   - [ ] Implement secret enrollment, `otpauth://` URI generation, and 6-digit TOTP verification with drift window + replay protection (no SMS/voice/email OTP).
+  - [ ] Replace the fail-closed `InvalidMfaCode` placeholder in `backend/apps/platform/Vialiq.SuperAdmin.Api/Controllers/AuthController.cs` (`Token`, lines 322–336) with real `ITotpService` verification and issue a session on success *(PR #106 review follow-up; keep fail-closed until `ITotpService` is implemented)*.
+  - [ ] Store Super Admin, Tenant Admin, and tenant end-user auth/MFA policies in **Cluster 0 MongoDB Control Plane** (Super Admin & Tenant Admin: email+password now, MFA after password verification later; end users: follow tenant config).
 - [ ] **Unified Password Change Service (`IPasswordChangeService`)**
   - [ ] Resolve `EffectivePasswordPolicy` for the authenticated user's `(productKey, tenantSlug)`.
   - [ ] Verify `currentPassword` using existing `Pbkdf2PasswordHasher`.
@@ -117,6 +119,7 @@ flowchart TB
     - [ ] `Vialiq.SuperAdmin.Api`: platform default & per-product/per-tenant overrides
     - [ ] `Vialiq.TenantAdmin.Api`: tenant-level & tenant+product overrides (tightening only)
     - [ ] `Vialiq.Edc.Api`: consume effective policy + change endpoint using tenant user store adapter
+    - [ ] `Vialiq.Edc.Api` / product APIs: implement tenant-level `FederatedSso` discovery reading tenant auth config from Cluster 0 MongoDB Control Plane and returning `ssoRedirectUrl` when SSO is enabled *(not applicable to `Vialiq.SuperAdmin.Api`, per `SAS-AUTH-001`)*.
 
 ### Phase D — Shared Frontend (`libs/platform-auth` & `libs/utilities`)
 - [ ] **Models & Service**
@@ -132,6 +135,7 @@ flowchart TB
 - [ ] **Shell Route Integration & Forced Reset Hook**
   - [ ] Export standard shell routes (`/profile/security`, `/auth/change-password`) from `@vialiq/platform-auth` for zero-boilerplate registration in `super-admin`, `tenant-admin`, and `apps/shell`.
   - [ ] Wire forced password-reset redirect on login when credentials are temporary or expired under the active product/client policy.
+  - [ ] Fix `LoginShellComponent` MFA login sequence (`PR #106`): do **not** skip directly to `LOGIN_STEPS.Mfa` when `authMode === 'DirectMfa'` or `requiresMfa === true` (`login-shell.component.ts:180-181`, `login-shell.component.html:146-184`). Collect the password first, then prompt for `totpCode` and pass both to `loginDirect()`.
 - [ ] **Client Event Logging Hook (`@vialiq/utilities`)**
   - [ ] Expose injectable `AUTH_EVENT_LOGGER` token (default no-op / dev console) emitting `{ event, productKey, tenantSlug, outcome, mfaStepShown, correlationId }` with zero secret values.
 
