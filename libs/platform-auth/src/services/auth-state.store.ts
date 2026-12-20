@@ -1,4 +1,5 @@
 import { DestroyRef, Injectable, ProviderToken, computed, inject, signal } from '@angular/core';
+import { Subject } from 'rxjs';
 import { createAngularAdapter } from '@vialiq/state-fp/adapter';
 import {
   Command,
@@ -67,7 +68,11 @@ function createAuthKernel() {
 })
 export class AuthStateStore {
   private readonly kernel = createAuthKernel();
+  private readonly sessionExpiredSubject = new Subject<void>();
   private expiryTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /** Emits when the active session expires automatically */
+  readonly sessionExpired$ = this.sessionExpiredSubject.asObservable();
 
   /** Readonly signal of current session */
   readonly session = ngAdapter.toSignal(authSessionAtom, this.kernel);
@@ -111,12 +116,14 @@ export class AuthStateStore {
     if (remainingMs <= 0) {
       if (this.session()?.sessionId === sessionId) {
         this.clearSession();
+        this.sessionExpiredSubject.next();
       }
       return;
     }
     this.expiryTimer = setTimeout(() => {
       if (this.session()?.sessionId === sessionId) {
         this.clearSession();
+        this.sessionExpiredSubject.next();
       }
     }, remainingMs);
   }

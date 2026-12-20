@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { AuthService } from './auth.service';
 import { AuthStateStore } from './auth-state.store';
@@ -79,5 +79,25 @@ describe('AuthService', () => {
     service.logout();
     expect(service.isAuthenticated()).toBe(false);
     expect(service.currentUser()).toBeNull();
+  });
+
+  it('should logout and redirect to /login when the active session expires', () => {
+    const router = TestBed.inject(Router);
+    const navSpy = vi.spyOn(router, 'navigateByUrl');
+
+    store.setSession({
+      accessToken: 'expired-token',
+      expiresAt: Date.now() - 1000,
+      user: {
+        id: '1',
+        email: 'test@vialiq.local',
+        name: 'Tester',
+        roles: [],
+      },
+    });
+
+    expect(service.isAuthenticated()).toBe(false);
+    expect(service.currentUser()).toBeNull();
+    expect(navSpy).toHaveBeenCalledWith('/login');
   });
 });

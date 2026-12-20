@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, tap, timeout } from 'rxjs';
@@ -19,6 +20,12 @@ export class AuthService {
   readonly token = this.authStore.token;
 
   private loginSeq = 0;
+
+  constructor() {
+    this.authStore.sessionExpired$
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.logout());
+  }
 
   /**
    * Invalidates any in-flight login requests so late responses cannot overwrite session state.
