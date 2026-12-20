@@ -159,3 +159,8 @@ This document is the authoritative task tracking backlog for the **Super Admin C
   - [ ] Replace `sessionStorage` access-token persistence in `AuthStateStore` with an HttpOnly cookie or in-memory + silent refresh flow.
 - [ ] **Implement Forgot Password flow in `LoginShellComponent`** (`4905161477`):
   - [ ] Wire the forgot-password action in `login-shell.component.html` to a reset/recovery route or dialog.
+
+---
+
+## Cross-Product Auth & Compliance Backlogs
+- [ ] **Shared Password Policy (Per-Product & Per-Client), Change Password (With/Without MFA) & Logging** — see [shared-password-mfa-logging-task-list.md](./shared-password-mfa-logging-task-list.md).
