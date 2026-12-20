@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 
 import { ComponentSchema, ComponentDescriptor } from '../types';
-import { DynamicComponentDirective } from './dynamic-component.directive';
+import { DynamicComponentDirective } from '@vialiq/utilities';
 import { SettingsTabComponent } from './settings-tab.component';
 import { ExtensionRegistryService } from '../services/extension-registry.service';
 import type { ExtensionFieldDefinition } from '../types/extension';

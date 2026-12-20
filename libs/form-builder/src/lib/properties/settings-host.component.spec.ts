@@ -5,7 +5,7 @@ import { SettingsHostComponent } from './settings-host.component';
 import { ExtensionRegistryService } from '../services/extension-registry.service';
 import { BuilderStateService } from '../services/builder-state.service';
 import { SettingsTabComponent } from './settings-tab.component';
-import { DynamicComponentDirective } from './dynamic-component.directive';
+import { DynamicComponentDirective } from '@vialiq/utilities';
 
 // Mock child components
 @Component({ selector: 'vi-settings-tab', standalone: true, template: '' })
