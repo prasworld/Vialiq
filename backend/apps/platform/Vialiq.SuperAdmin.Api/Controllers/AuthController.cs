@@ -77,10 +77,11 @@ public sealed class AuthController : ControllerBase
     }
 
     [HttpPost("[action]")]
-    public async Task<ActionResult<AuthDiscoveryResponse>> Discovery(
+    public ActionResult<AuthDiscoveryResponse> Discovery(
         [FromBody] AuthDiscoveryRequest request,
         CancellationToken cancellationToken)
     {
+        _ = cancellationToken;
         if (string.IsNullOrWhiteSpace(request.Identifier))
         {
             return BadRequest(new
@@ -90,27 +91,17 @@ public sealed class AuthController : ControllerBase
             });
         }
 
-        var normalizedUpper = request.Identifier.Trim().ToUpperInvariant();
         var normalizedLower = request.Identifier.Trim().ToLowerInvariant();
 
-        var db = await _dbProvider.GetControlPlaneDatabaseAsync(cancellationToken).ConfigureAwait(false);
-        var operators = db.GetCollection<PlatformOperatorEntity>(MongoSystemCollections.PlatformOperators);
-
-        var op = await operators
-            .Find(Builders<PlatformOperatorEntity>.Filter.Eq(o => o.NormalizedEmail, normalizedUpper))
-            .FirstOrDefaultAsync(cancellationToken)
-            .ConfigureAwait(false);
-
-        var requiresMfa = op is not null && (op.MfaRequired || op.MfaEnrolled);
+        // Return a uniform response without querying platform_operators or disclosing
+        // per-account MFA status prior to password verification (prevents account enumeration).
         return Ok(new AuthDiscoveryResponse(
-            AuthMode: requiresMfa
-                ? ControlPlaneConstants.AuthModes.DirectMfa
-                : ControlPlaneConstants.AuthModes.DirectPassword,
+            AuthMode: ControlPlaneConstants.AuthModes.DirectPassword,
             TenantSlug: null,
             TenantDisplayName: null,
             IdpName: null,
             SsoRedirectUrl: null,
-            RequiresMfa: requiresMfa,
+            RequiresMfa: false,
             NormalizedIdentifier: normalizedLower));
     }
 
