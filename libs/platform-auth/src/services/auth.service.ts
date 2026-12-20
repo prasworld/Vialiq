@@ -18,10 +18,20 @@ export class AuthService {
   readonly session = this.authStore.session;
   readonly token = this.authStore.token;
 
+  private loginSeq = 0;
+
+  /**
+   * Invalidates any in-flight login requests so late responses cannot overwrite session state.
+   */
+  cancelPendingLogins(): void {
+    this.loginSeq++;
+  }
+
   /**
    * Authenticates user with username/password (and optional TOTP code) credentials.
    */
   loginDirect(credentials: LoginCredentials & { totpCode?: string }): Observable<AuthSession> {
+    const attemptSeq = ++this.loginSeq;
     const payload = {
       username: credentials.identifier,
       password: credentials.password,
@@ -30,7 +40,11 @@ export class AuthService {
 
     return this.http.post<AuthSession>('/api/v1/auth/token', payload).pipe(
       timeout(10_000),
-      tap((session) => this.authStore.setSession(session)),
+      tap((session) => {
+        if (attemptSeq === this.loginSeq) {
+          this.authStore.setSession(session);
+        }
+      }),
     );
   }
 
@@ -38,6 +52,7 @@ export class AuthService {
    * Clears the active session and navigates to the login screen.
    */
   logout(redirectUrl = '/login'): void {
+    this.cancelPendingLogins();
     this.authStore.clearSession();
     this.router.navigateByUrl(redirectUrl);
   }

@@ -87,8 +87,10 @@ export class AuthStateStore {
 
   /** Sets the active session in memory and schedules automatic expiry cleanup */
   setSession(session: AuthSession): void {
-    this.kernel.execute(authSessionAtom, command(SET_SESSION_CMD, { session }));
-    this.scheduleExpiry(session.expiresAt);
+    const sessionId = session.sessionId ?? createSessionId();
+    const identifiedSession: AuthSession = { ...session, sessionId };
+    this.kernel.execute(authSessionAtom, command(SET_SESSION_CMD, { session: identifiedSession }));
+    this.scheduleExpiry(sessionId, identifiedSession.expiresAt);
   }
 
   /** Clears the active in-memory session and cancels any pending expiry timer */
@@ -100,16 +102,29 @@ export class AuthStateStore {
     this.kernel.execute(authSessionAtom, command(CLEAR_SESSION_CMD, {}));
   }
 
-  private scheduleExpiry(expiresAt: number): void {
+  private scheduleExpiry(sessionId: string, expiresAt: number): void {
     if (this.expiryTimer !== null) {
       clearTimeout(this.expiryTimer);
       this.expiryTimer = null;
     }
     const remainingMs = expiresAt - Date.now();
     if (remainingMs <= 0) {
-      this.clearSession();
+      if (this.session()?.sessionId === sessionId) {
+        this.clearSession();
+      }
       return;
     }
-    this.expiryTimer = setTimeout(() => this.clearSession(), remainingMs);
+    this.expiryTimer = setTimeout(() => {
+      if (this.session()?.sessionId === sessionId) {
+        this.clearSession();
+      }
+    }, remainingMs);
   }
+}
+
+function createSessionId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }

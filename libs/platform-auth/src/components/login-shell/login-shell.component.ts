@@ -47,10 +47,14 @@ export class LoginShellComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   private activeProbeSub: Subscription | null = null;
+  private activeLoginSub: Subscription | null = null;
   private probeRequestSeq = 0;
 
   constructor() {
-    this.destroyRef.onDestroy(() => this.cancelActiveProbe());
+    this.destroyRef.onDestroy(() => {
+      this.cancelActiveProbe();
+      this.cancelActiveLogin();
+    });
   }
 
   readonly context = this.contextService.context;
@@ -197,8 +201,15 @@ export class LoginShellComponent {
     });
   }
 
+  private cancelActiveLogin(): void {
+    this.activeLoginSub?.unsubscribe();
+    this.activeLoginSub = null;
+    this.authService.cancelPendingLogins();
+  }
+
   handleChangeIdentifier(): void {
     this.cancelActiveProbe();
+    this.cancelActiveLogin();
     this.currentStep.set(LOGIN_STEPS.Identifier);
     this.discoveryResult.set(null);
     this.errorMessageKey.set(null);
@@ -213,16 +224,18 @@ export class LoginShellComponent {
       return;
     }
 
+    this.cancelActiveLogin();
     this.isLoading.set(true);
     this.errorMessageKey.set(null);
 
-    this.authService
+    this.activeLoginSub = this.authService
       .loginDirect({
         identifier: this.identifier(),
         password: rawPass,
       })
       .subscribe({
         next: () => {
+          this.activeLoginSub = null;
           this.isLoading.set(false);
           const qParamReturn = this.route.snapshot.queryParamMap.get(
             AUTH_ROUTES.ReturnUrlQueryParam,
@@ -256,10 +269,11 @@ export class LoginShellComponent {
       return;
     }
 
+    this.cancelActiveLogin();
     this.isLoading.set(true);
     this.errorMessageKey.set(null);
 
-    this.authService
+    this.activeLoginSub = this.authService
       .loginDirect({
         identifier: this.identifier(),
         password: this.password(),
@@ -267,6 +281,7 @@ export class LoginShellComponent {
       })
       .subscribe({
         next: () => {
+          this.activeLoginSub = null;
           this.isLoading.set(false);
           const qParamReturn = this.route.snapshot.queryParamMap.get(
             AUTH_ROUTES.ReturnUrlQueryParam,

@@ -67,6 +67,7 @@ export interface AuthUser {
 }
 
 export interface AuthSession {
+  sessionId?: string;
   accessToken: string;
   refreshToken?: string;
   expiresAt: number;
