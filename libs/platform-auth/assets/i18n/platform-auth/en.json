@@ -1,0 +1,54 @@
+{
+  "AUTH": {
+    "HEADER": {
+      "DEFAULT_TITLE": "Sign in to Vialiq",
+      "TITLE_TENANT": "Sign in to {{tenantName}}"
+    },
+    "PILL": {
+      "SUPER_ADMIN": "Control Plane",
+      "TENANT_ADMIN": "Tenant Admin Console",
+      "EDC": "Clinical EDC Suite",
+      "DEFAULT": "Enterprise Platform"
+    },
+    "IDENTIFIER": {
+      "LABEL": "Username",
+      "PLACEHOLDER": "Enter your username",
+      "CONTINUE": "Continue",
+      "HELP_TEXT": "Direct credentials and federated SSO accounts automatically route to their required authentication challenge upon pressing Tab or Continue."
+    },
+    "PASSWORD": {
+      "CHANGE": "Change",
+      "LABEL": "Password",
+      "PLACEHOLDER": "Enter your password",
+      "SIGN_IN": "Sign in",
+      "FORGOT": "Forgot password?"
+    },
+    "SSO": {
+      "TITLE": "Single Sign-On (SSO) Detected",
+      "BADGE": "Federated Enterprise",
+      "DESCRIPTION": "Your organization requires enterprise single sign-on authentication via",
+      "BUTTON": "Sign in with {{idpName}} SSO",
+      "RETURN": "Return to username entry"
+    },
+    "MFA": {
+      "TITLE": "Multi-Factor Authentication",
+      "DESCRIPTION": "Enter the 6-digit verification code from your authenticator app.",
+      "LABEL": "Verification Code",
+      "VERIFY": "Verify & Sign in",
+      "RESEND": "Resend code"
+    },
+    "COMPLIANCE": {
+      "TITLE": "Regulatory & Compliance Notice",
+      "NOTICE": "FDA 21 CFR Part 11 & EU Annex 11 compliant. All system access attempts and authentication events are cryptographically recorded in the immutable audit trail.",
+      "ENCRYPTED": "TLS 1.3 256-bit Encrypted",
+      "IDENTITY_PLANE": "Global Identity Plane"
+    },
+    "ERRORS": {
+      "ENTER_IDENTIFIER": "Please enter your username to continue.",
+      "ENTER_PASSWORD": "Password is required to authenticate.",
+      "ENTER_MFA": "Please enter your 6-digit verification code.",
+      "INVALID_CREDENTIALS": "Authentication failed. Please check your credentials and try again.",
+      "DISCOVERY_FAILED": "Failed to determine authentication policy for this identifier. Please verify and try again."
+    }
+  }
+}

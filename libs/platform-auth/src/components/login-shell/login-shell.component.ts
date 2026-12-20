@@ -21,7 +21,7 @@ import {
   LOGIN_STEPS,
   LoginStep,
 } from '../../models/auth.models';
-import { AUTH_I18N_NAMESPACE, registerAuthTranslations } from '../../i18n/auth-translations';
+import { AUTH_I18N_NAMESPACE } from '../../i18n/auth-translations';
 
 export type { LoginStep };
 
@@ -50,7 +50,6 @@ export class LoginShellComponent {
   private probeRequestSeq = 0;
 
   constructor() {
-    registerAuthTranslations();
     this.destroyRef.onDestroy(() => this.cancelActiveProbe());
   }
 

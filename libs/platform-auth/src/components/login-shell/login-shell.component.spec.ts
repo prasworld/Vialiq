@@ -172,4 +172,19 @@ describe('LoginShellComponent', () => {
     expect(component.discoveryResult()).toEqual(secondRes);
     expect(component.currentStep()).toBe('PASSWORD');
   });
+
+  it('should reject empty identifiers without calling discovery', () => {
+    const discoveryService = TestBed.inject(AuthDiscoveryService);
+    const probeSpy = vi.spyOn(discoveryService, 'probe');
+
+    const fixture = TestBed.createComponent(LoginShellComponent);
+    const component = fixture.componentInstance;
+
+    component.identifier.set('   ');
+    component.triggerDiscoveryProbe();
+
+    expect(probeSpy).not.toHaveBeenCalled();
+    expect(component.errorMessageKey()).toBe('AUTH.ERRORS.ENTER_IDENTIFIER');
+    expect(component.currentStep()).toBe('IDENTIFIER');
+  });
 });
