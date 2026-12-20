@@ -13,13 +13,29 @@ import {
   signal,
   DestroyRef,
   reflectComponentType,
+  SecurityContext,
 } from '@angular/core';
+import { DomSanitizer } from '@angular/platform-browser';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { combineLatest, isObservable, Subscription } from 'rxjs';
 
 export type DynamicInputs = Record<string, unknown>;
 export type DynamicOutputs = Record<string, (event: unknown) => void>;
 export type DynamicAttributes = Record<string, string | number | boolean | null | undefined>;
+
+const URL_ATTRIBUTES = new Set([
+  'href',
+  'xlink:href',
+  'src',
+  'action',
+  'formaction',
+  'poster',
+  'data',
+  'srcset',
+]);
+const RESOURCE_URL_ATTRIBUTES = new Set(['src', 'data']);
+const SAFE_URL_SCHEMES = new Set(['http:', 'https:', 'mailto:', 'tel:']);
+const SAFE_RESOURCE_URL_SCHEMES = new Set(['http:', 'https:']);
 
 @Directive({
   selector: '[viDynamicComponent]',
@@ -31,6 +47,7 @@ export class DynamicComponentDirective<T = unknown> {
   private readonly defaultInjector = inject(Injector);
   private readonly defaultEnvInjector = inject(EnvironmentInjector);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly sanitizer = inject(DomSanitizer);
 
   // 1. Signal Inputs
   readonly component = input<Type<T> | null | undefined>(null, {
@@ -196,7 +213,14 @@ export class DynamicComponentDirective<T = unknown> {
         });
       } else {
         const formattedVal = val === true ? '' : String(val);
-        this.renderer.setAttribute(hostElement, attrName, formattedVal);
+        const safeVal = URL_ATTRIBUTES.has(normalizedAttr)
+          ? this.sanitizeUrlAttribute(normalizedAttr, formattedVal)
+          : formattedVal;
+        if (safeVal === null) {
+          this.renderer.removeAttribute(hostElement, attrName);
+          continue;
+        }
+        this.renderer.setAttribute(hostElement, attrName, safeVal);
         this.appliedAttrs.push(attrName);
       }
     }
@@ -210,6 +234,66 @@ export class DynamicComponentDirective<T = unknown> {
     }
     this.appliedAttrs = [];
     this.appliedClasses = [];
+  }
+
+  private sanitizeUrlAttribute(normalizedAttr: string, rawValue: string): string | null {
+    if (normalizedAttr === 'srcset') {
+      const candidates = rawValue.split(',').map((entry) => entry.trim()).filter(Boolean);
+      if (candidates.length === 0) {
+        return null;
+      }
+      const safeCandidates: string[] = [];
+      for (const candidate of candidates) {
+        const spaceIdx = candidate.search(/\s/);
+        const urlPart = spaceIdx === -1 ? candidate : candidate.slice(0, spaceIdx);
+        const descriptorPart = spaceIdx === -1 ? '' : candidate.slice(spaceIdx);
+        const safeUrl = this.sanitizeSingleUrl(normalizedAttr, urlPart);
+        if (safeUrl === null) {
+          return null;
+        }
+        safeCandidates.push(`${safeUrl}${descriptorPart}`);
+      }
+      return safeCandidates.join(', ');
+    }
+
+    return this.sanitizeSingleUrl(normalizedAttr, rawValue);
+  }
+
+  private sanitizeSingleUrl(normalizedAttr: string, rawValue: string): string | null {
+    // Strip ASCII control characters before checking scheme or protocol-relative prefix.
+    // eslint-disable-next-line no-control-regex
+    const cleaned = rawValue.replace(/[\u0000-\u001F\u007F]+/g, '').trim();
+    if (!cleaned) {
+      return '';
+    }
+
+    // Reject protocol-relative and backslash-prefixed URLs (e.g. //evil.com, \\evil.com, /\evil.com)
+    if (cleaned.startsWith('//') || cleaned.startsWith('\\\\') || cleaned.startsWith('/\\')) {
+      return null;
+    }
+
+    // Check explicit scheme if ':' appears before '/', '?', or '#'
+    const schemeMatch = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(cleaned);
+    if (schemeMatch) {
+      const colonIdx = schemeMatch[0].length - 1;
+      const firstDelimiter = cleaned.search(/[/?#]/);
+      if (firstDelimiter === -1 || colonIdx < firstDelimiter) {
+        const scheme = `${schemeMatch[1].toLowerCase()}:`;
+        const allowedSchemes = RESOURCE_URL_ATTRIBUTES.has(normalizedAttr)
+          ? SAFE_RESOURCE_URL_SCHEMES
+          : SAFE_URL_SCHEMES;
+        if (!allowedSchemes.has(scheme)) {
+          return null;
+        }
+      }
+    }
+
+    const sanitized = this.sanitizer.sanitize(SecurityContext.URL, cleaned);
+    if (!sanitized || sanitized.toLowerCase().startsWith('unsafe:')) {
+      return null;
+    }
+
+    return sanitized;
   }
 
   private bindOutputs(

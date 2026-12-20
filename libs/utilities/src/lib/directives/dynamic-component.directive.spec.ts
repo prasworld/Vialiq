@@ -153,4 +153,78 @@ describe('DynamicComponentDirective', () => {
     expect(el.getAttribute('data-testid')).toBeNull();
     expect(el.classList.contains('initial-class')).toBe(false);
   });
+
+  it('should block unsafe URL-valued attributes and allow safe URLs', () => {
+    hostComponent.dynamicAttributes.set({
+      href: 'javascript:alert(1)',
+      'xlink:href': 'java\nscript:alert(1)',
+      src: 'data:text/html,<script>alert(1)</script>',
+      action: '//evil.example/steal',
+      formaction: 'vbscript:msgbox(1)',
+      srcset: 'https://cdn.example/ok.png 1x, javascript:alert(1) 2x',
+      'data-safe-href': 'https://example.com/ok',
+    });
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement.querySelector('vi-test-dynamic') as HTMLElement;
+    expect(el.getAttribute('href')).toBeNull();
+    expect(el.getAttribute('xlink:href')).toBeNull();
+    expect(el.getAttribute('src')).toBeNull();
+    expect(el.getAttribute('action')).toBeNull();
+    expect(el.getAttribute('formaction')).toBeNull();
+    expect(el.getAttribute('srcset')).toBeNull();
+    expect(el.getAttribute('data-safe-href')).toBe('https://example.com/ok');
+
+    hostComponent.dynamicAttributes.set({
+      href: 'https://example.com/docs',
+      src: '/assets/logo.svg',
+      srcset: '/assets/a.png 1x, https://cdn.example/b.png 2x',
+    });
+    fixture.detectChanges();
+
+    expect(el.getAttribute('href')).toBe('https://example.com/docs');
+    expect(el.getAttribute('src')).toBe('/assets/logo.svg');
+    expect(el.getAttribute('srcset')).toBe('/assets/a.png 1x, https://cdn.example/b.png 2x');
+  });
+
+  it('should enforce scheme rules per attribute and handle relative/obfuscated URLs', () => {
+    hostComponent.dynamicAttributes.set({
+      href: 'mailto:support@vialiq.com',
+      'xlink:href': 'tel:+15551234567',
+      src: 'mailto:support@vialiq.com',
+      data: 'tel:+15551234567',
+      poster: '\\\\evil.example/poster.png',
+      action: '/\\evil.example/submit',
+      srcset: '   ',
+    });
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement.querySelector('vi-test-dynamic') as HTMLElement;
+    expect(el.getAttribute('href')).toBe('mailto:support@vialiq.com');
+    expect(el.getAttribute('xlink:href')).toBe('tel:+15551234567');
+    expect(el.getAttribute('src')).toBeNull();
+    expect(el.getAttribute('data')).toBeNull();
+    expect(el.getAttribute('poster')).toBeNull();
+    expect(el.getAttribute('action')).toBeNull();
+    expect(el.getAttribute('srcset')).toBeNull();
+
+    // Safe relative/anchor/query URLs remain allowed; updating to unsafe removes prior value
+    hostComponent.dynamicAttributes.set({
+      href: '#section-1',
+      action: '?step=2',
+      src: './images/icon.png',
+    });
+    fixture.detectChanges();
+
+    expect(el.getAttribute('href')).toBe('#section-1');
+    expect(el.getAttribute('action')).toBe('?step=2');
+    expect(el.getAttribute('src')).toBe('./images/icon.png');
+
+    hostComponent.dynamicAttributes.set({
+      href: 'javascript:void(0)',
+    });
+    fixture.detectChanges();
+
+    expect(el.getAttribute('href')).toBeNull();
+  });
 });
