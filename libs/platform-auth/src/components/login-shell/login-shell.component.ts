@@ -7,7 +7,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
-import { TranslatePipe } from '@vialiq/utilities';
+import { MFE_NAMESPACE, TranslatePipe } from '@vialiq/utilities';
 import { AuthContextService } from '../../services/auth-context.service';
 import { AuthDiscoveryService } from '../../services/auth-discovery.service';
 import { AuthService } from '../../services/auth.service';
@@ -19,7 +19,7 @@ import {
   LOGIN_STEPS,
   LoginStep,
 } from '../../models/auth.models';
-import { registerAuthTranslations } from '../../i18n/auth-translations';
+import { AUTH_I18N_NAMESPACE, registerAuthTranslations } from '../../i18n/auth-translations';
 
 export type { LoginStep };
 
@@ -31,6 +31,7 @@ interface CustomInputEvent extends Event {
   selector: 'vi-auth-login-shell',
   standalone: true,
   imports: [CommonModule, TranslatePipe],
+  providers: [{ provide: MFE_NAMESPACE, useValue: AUTH_I18N_NAMESPACE }],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './login-shell.component.html',
   styleUrl: './login-shell.component.scss',

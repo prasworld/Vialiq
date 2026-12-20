@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { of } from 'rxjs';
+import { MFE_NAMESPACE } from '@vialiq/utilities';
 import { LoginShellComponent } from './login-shell.component';
 import { AuthDiscoveryService } from '../../services/auth-discovery.service';
 import { AuthDiscoveryResponse } from '../../models/auth.models';
@@ -92,5 +93,25 @@ describe('LoginShellComponent', () => {
     component.triggerDiscoveryProbe();
     expect(component.currentStep()).toBe('SSO');
     expect(component.discoveryResult()?.tenantDisplayName).toContain('Novartis');
+  });
+
+  it('should resolve auth translations from platform-auth even when host provides another MFE_NAMESPACE', async () => {
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [LoginShellComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        provideHttpClient(),
+        { provide: MFE_NAMESPACE, useValue: 'host-app' },
+        { provide: AuthDiscoveryService, useValue: mockDiscoveryService },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(LoginShellComponent);
+    fixture.detectChanges();
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.vi-brand-title')?.textContent).toContain('Sign in to Vialiq');
+    expect(compiled.querySelector('.vi-help-text')?.textContent).not.toContain('AUTH.IDENTIFIER.HELP_TEXT');
   });
 });
