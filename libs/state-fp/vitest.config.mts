@@ -14,7 +14,7 @@ export default defineConfig({
     ],
     coverage: {
       provider: 'v8',
-      reportsDirectory: '../../coverage/state-fp',
+      reportsDirectory: '../../coverage/libs/state-fp',
       include: ['src/**/*.ts'],
       exclude: [
         'src/**/*.spec.ts',

@@ -29,7 +29,7 @@ export default defineConfig(() => ({
     setupFiles: ['src/test-setup.ts'],
     reporters: ['default'],
     coverage: {
-      reportsDirectory: '../coverage/shell',
+      reportsDirectory: '../../coverage/apps/shell',
       provider: 'v8' as const,
     },
   },

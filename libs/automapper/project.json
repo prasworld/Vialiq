@@ -53,7 +53,7 @@
       "outputs": ["{options.reportsDirectory}"],
       "options": {
         "vitestConfig": "libs/automapper/vitest.config.mts",
-        "reportsDirectory": "../../coverage/automapper"
+        "reportsDirectory": "../../coverage/libs/automapper"
       }
     },
     "lint": {

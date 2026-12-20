@@ -31,7 +31,7 @@ export default defineConfig({
     ],
     coverage: {
       provider: 'v8',
-      reportsDirectory: '../../coverage/form-builder',
+      reportsDirectory: '../../coverage/libs/form-builder',
       include: ['src/**/*.ts'],
       exclude: [
         'src/**/*.spec.ts',

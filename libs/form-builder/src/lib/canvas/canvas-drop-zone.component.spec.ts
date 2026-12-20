@@ -92,4 +92,112 @@ describe('CanvasDropZoneComponent', () => {
     fixture.componentInstance.ngOnDestroy();
     expect(cleanupMock).toHaveBeenCalledOnce();
   });
+
+  it('should toggle data-dragging attribute on host element when state.isDragging changes', () => {
+    const state = TestBed.inject(BuilderStateService);
+    expect(fixture.nativeElement.hasAttribute('data-dragging')).toBe(false);
+
+    state.setDragging(true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.hasAttribute('data-dragging')).toBe(true);
+
+    state.setDragging(false);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.hasAttribute('data-dragging')).toBe(false);
+  });
+
+  describe('canDrop', () => {
+    it('rejects drags from a different builderId', () => {
+      const config = vi.mocked(dropTargetForElements).mock.calls[0][0];
+      const allowed = config.canDrop?.({
+        source: { data: { builderId: 'other-builder', descriptorType: 'text-input' } },
+      } as any);
+      expect(allowed).toBe(false);
+    });
+
+    it('rejects canvas drags when node is not found', () => {
+      const state = TestBed.inject(BuilderStateService);
+      const config = vi.mocked(dropTargetForElements).mock.calls[0][0];
+      const allowed = config.canDrop?.({
+        source: { data: { builderId: state.builderId, source: 'canvas', nodeId: 'missing' } },
+      } as any);
+      expect(allowed).toBe(false);
+    });
+
+    it('rejects drags with missing sourceType', () => {
+      const state = TestBed.inject(BuilderStateService);
+      const config = vi.mocked(dropTargetForElements).mock.calls[0][0];
+      const allowed = config.canDrop?.({
+        source: { data: { builderId: state.builderId } },
+      } as any);
+      expect(allowed).toBe(false);
+    });
+
+    it('enforces disallowedChildren and allowedChildren on parent descriptor', () => {
+      const state = TestBed.inject(BuilderStateService);
+      const schemaService = TestBed.inject(FormSchemaService);
+      const registry = TestBed.inject(BuilderRegistryService);
+
+      schemaService.addComponent(null, 0, {
+        id: 'test-parent',
+        type: 'restricted-parent',
+        label: 'Parent',
+        components: [],
+        layoutConfig: {},
+      });
+      schemaService.addComponent(null, 1, {
+        id: 'drag-node',
+        type: 'blocked-child',
+        label: 'Child',
+      });
+
+      const spy = vi.spyOn(registry, 'getByType').mockReturnValue({
+        type: 'restricted-parent',
+        label: 'Parent',
+        category: 'layout',
+        icon: 'box',
+        disallowedChildren: ['blocked-child'],
+        allowedChildren: ['allowed-child'],
+        defaultSchema: () => ({ type: 'restricted-parent', label: 'Parent' }),
+      } as any);
+
+      const config = vi.mocked(dropTargetForElements).mock.calls[0][0];
+
+      // Blocked via canvas drag
+      expect(
+        config.canDrop?.({
+          source: { data: { builderId: state.builderId, source: 'canvas', nodeId: 'drag-node' } },
+        } as any),
+      ).toBe(false);
+
+      // Blocked via allowedChildren whitelist
+      expect(
+        config.canDrop?.({
+          source: { data: { builderId: state.builderId, descriptorType: 'other-child' } },
+        } as any),
+      ).toBe(false);
+
+      // Allowed child passes
+      expect(
+        config.canDrop?.({
+          source: { data: { builderId: state.builderId, descriptorType: 'allowed-child' } },
+        } as any),
+      ).toBe(true);
+
+      spy.mockRestore();
+    });
+
+    it('allows drop when no parentId is set and sourceType is present', () => {
+      const state = TestBed.inject(BuilderStateService);
+      componentRef.setInput('parentId', null);
+      fixture.detectChanges();
+      const config = vi.mocked(dropTargetForElements).mock.calls[0][0];
+
+      expect(
+        config.canDrop?.({
+          source: { data: { builderId: state.builderId, descriptorType: 'text-input' } },
+        } as any),
+      ).toBe(true);
+    });
+  });
 });

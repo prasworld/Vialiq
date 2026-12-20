@@ -270,4 +270,88 @@ describe('FormSchemaService', () => {
       expect(service.isDescendant('l1', 'c2')).toBe(true);
     });
   });
+
+  describe('layout config cleanup on remove and patch', () => {
+    it('should clean up columnAssignments, tabAssignments, and viewAssignments when removing a child', () => {
+      service.addComponent(null, 0, {
+        id: 'layout',
+        type: 'columns',
+        label: 'Layout',
+        components: [
+          { id: 'c1', type: 'text-input', label: 'C1' },
+          { id: 'c2', type: 'text-input', label: 'C2' },
+        ],
+        layoutConfig: {
+          columnAssignments: { c1: 0, c2: 1 },
+          tabAssignments: { c1: 't1', c2: 't2' },
+          viewAssignments: { c1: 'v1', c2: 'v2' },
+        },
+      });
+
+      service.removeComponent('c1');
+
+      const layout = service.getNode('layout') as any;
+      expect(layout.components.length).toBe(1);
+      expect(layout.layoutConfig.columnAssignments['c1']).toBeUndefined();
+      expect(layout.layoutConfig.columnAssignments['c2']).toBe(1);
+      expect(layout.layoutConfig.tabAssignments['c1']).toBeUndefined();
+      expect(layout.layoutConfig.tabAssignments['c2']).toBe('t2');
+      expect(layout.layoutConfig.viewAssignments['c1']).toBeUndefined();
+      expect(layout.layoutConfig.viewAssignments['c2']).toBe('v2');
+    });
+
+    it('should remove orphaned children and assignments when removing a tab', () => {
+      service.addComponent(null, 0, {
+        id: 'tabs-layout',
+        type: 'tabs',
+        label: 'Tabs',
+        components: [
+          { id: 'keep-child', type: 'text-input', label: 'Keep' },
+          { id: 'drop-child', type: 'text-input', label: 'Drop' },
+        ],
+        layoutConfig: {
+          tabs: [{ id: 'tab-1', label: 'Tab 1' }, { id: 'tab-2', label: 'Tab 2' }],
+          tabAssignments: { 'keep-child': 'tab-1', 'drop-child': 'tab-2' },
+        },
+      });
+
+      service.patchComponent('tabs-layout', {
+        layoutConfig: {
+          tabs: [{ id: 'tab-1', label: 'Tab 1' }],
+        },
+      } as any);
+
+      const layout = service.getNode('tabs-layout') as any;
+      expect(layout.components.map((c: any) => c.id)).toEqual(['keep-child']);
+      expect(layout.layoutConfig.tabAssignments['drop-child']).toBeUndefined();
+      expect(layout.layoutConfig.tabAssignments['keep-child']).toBe('tab-1');
+    });
+
+    it('should remove orphaned children and assignments when removing a content-switcher view', () => {
+      service.addComponent(null, 0, {
+        id: 'cs-layout',
+        type: 'content-switcher',
+        label: 'Switcher',
+        components: [
+          { id: 'keep-view', type: 'text-input', label: 'Keep' },
+          { id: 'drop-view', type: 'text-input', label: 'Drop' },
+        ],
+        layoutConfig: {
+          views: [{ id: 'v1', label: 'View 1' }, { id: 'v2', label: 'View 2' }],
+          viewAssignments: { 'keep-view': 'v1', 'drop-view': 'v2' },
+        },
+      });
+
+      service.patchComponent('cs-layout', {
+        layoutConfig: {
+          views: [{ id: 'v1', label: 'View 1' }],
+        },
+      } as any);
+
+      const layout = service.getNode('cs-layout') as any;
+      expect(layout.components.map((c: any) => c.id)).toEqual(['keep-view']);
+      expect(layout.layoutConfig.viewAssignments['drop-view']).toBeUndefined();
+      expect(layout.layoutConfig.viewAssignments['keep-view']).toBe('v1');
+    });
+  });
 });

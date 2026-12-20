@@ -89,7 +89,7 @@
       "outputs": ["{options.reportsDirectory}"],
       "options": {
         "vitestConfig": "libs/flux-ui/vitest.config.mts",
-        "reportsDirectory": "../../coverage/flux-ui"
+        "reportsDirectory": "../../coverage/libs/flux-ui"
       }
     }
   },

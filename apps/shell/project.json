@@ -90,7 +90,7 @@
       "executor": "@nx/vitest:test",
       "outputs": ["{options.reportsDirectory}"],
       "options": {
-        "reportsDirectory": "../coverage/shell"
+        "reportsDirectory": "../../coverage/apps/shell"
       }
     },
     "serve-static": {
