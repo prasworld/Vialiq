@@ -116,4 +116,47 @@ describe('AuthDiscoveryService', () => {
 
     expect(secondResult).toEqual(mockResponse);
   });
+
+  it('re-fetches after cache TTL expires', () => {
+    vi.useFakeTimers();
+    try {
+      let first: AuthDiscoveryResponse | undefined;
+      let second: AuthDiscoveryResponse | undefined;
+
+      service.probe('admin@vialiq.local').subscribe((res) => (first = res));
+      httpMock.expectOne('/api/v1/auth/discovery').flush(mockResponse);
+
+      // Advance past the 60s TTL
+      vi.advanceTimersByTime(60_001);
+
+      const updated: AuthDiscoveryResponse = {
+        ...mockResponse,
+        authMode: 'FederatedSso',
+        idpName: 'Okta',
+      };
+      service.probe('admin@vialiq.local').subscribe((res) => (second = res));
+      httpMock.expectOne('/api/v1/auth/discovery').flush(updated);
+
+      expect(first).toEqual(mockResponse);
+      expect(second).toEqual(updated);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('supports invalidate() and forceRefresh to bypass cache', () => {
+    service.probe('admin@vialiq.local').subscribe();
+    httpMock.expectOne('/api/v1/auth/discovery').flush(mockResponse);
+
+    service.invalidate('ADMIN@vialiq.local');
+    service.probe('admin@vialiq.local').subscribe();
+    httpMock.expectOne('/api/v1/auth/discovery').flush(mockResponse);
+
+    service.probe('admin@vialiq.local', true).subscribe();
+    httpMock.expectOne('/api/v1/auth/discovery').flush(mockResponse);
+
+    service.invalidate();
+    service.probe('admin@vialiq.local').subscribe();
+    httpMock.expectOne('/api/v1/auth/discovery').flush(mockResponse);
+  });
 });
