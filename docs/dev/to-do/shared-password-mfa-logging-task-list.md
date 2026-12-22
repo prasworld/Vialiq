@@ -153,3 +153,74 @@ flowchart TB
   - [ ] Session clear/redirect on success & content projection slots.
 - [ ] Routing test:
   - [ ] Confirm `/profile/security` and `/auth/change-password` are ignored by `createMfeConventionMatcher`.
+
+---
+
+### Phase F — Token Replay Protection (DPoP RFC 9449), Session Revocation & Risk Signals
+
+#### Use Cases Covered
+| Use Case | Threat / Requirement | Mitigation |
+| :--- | :--- | :--- |
+| **Copied / stolen JWT** (DevTools, logs, proxy, Postman/`curl`) | Replay from another browser/device | **DPoP sender-constrained token** (`cnf.jkt` bound to non-extractable Web Crypto private key) |
+| **Captured `DPoP` proof header** | Replay of exact HTTP request | Short `iat` skew window (e.g. ±60s) + `jti` replay cache in Redis |
+| **Browser / tab close** | Old JWT remains valid until `exp` | Short access-token TTL (5–15 min) + server-side session record (`sessionId`) + optional `HttpOnly` refresh cookie |
+| **Explicit logout / password change / MFA reset / admin revoke** | Active tokens continue working | Immediate revocation of `sessionId` / `jti` in Redis / Cluster 0 MongoDB |
+| **Continuous work / inactivity timeout** | Long-running clinical sessions vs. idle exposure | Sliding inactivity heartbeat + silent refresh (with DPoP key proof) + hard absolute session max age |
+| **Mobile / corporate VPN / IPv4↔IPv6 switch** | Hard IP binding locks out legitimate users | Do **not** hard-block on IP; log IP/network/UA shifts as soft risk signals & optionally require MFA re-auth |
+| **Multi-tab browsing** | Tabs losing session or stale expiry timers | Memory-only `AuthStateStore` keyed by `sessionId` + optional BroadcastChannel logout sync (zero token broadcast) |
+| **Internal Super Admin plane (`admin.vialiq.com`)** | Highest-privilege blast radius | Pair DPoP with network isolation / VPN / **mTLS (RFC 8705)** per `ADR-005` |
+
+#### F.1 Short-Lived Tokens & Server-Side Session Revocation (`Vialiq.Platform.Core` + Redis / Cluster 0)
+- [ ] **Session Record & Revocation Store (`ISessionStore`)**
+  - [ ] Persist active session metadata in **Cluster 0 MongoDB Control Plane** (and hot cache / revocation TTL entries in Redis): `sessionId`, `actorId`, `productKey`, `tenantSlug`, `createdAtUtc`, `lastActivityUtc`, `expiresAtUtc`, `absoluteExpiresAtUtc`, `revokedAtUtc`, `revokeReason`, `dpopJkt`, `initialIpHash`, `lastIpHash`.
+  - [ ] Embed `sessionId` (and `jti`) inside issued JWTs.
+  - [ ] Check revocation status in the shared JWT authentication handler (`SuperAdminJwtAuthenticationHandler` → reusable platform handler in `Vialiq.Platform.Core`).
+- [ ] **Short TTL & Refresh Rotation**
+  - [ ] Reduce access-token TTL to **5–15 minutes** (configurable per product/tenant policy in Cluster 0).
+  - [ ] Issue refresh tokens strictly as `HttpOnly; Secure; SameSite=Strict` cookies with **rotation + reuse detection** (replaying a rotated refresh token revokes the entire `sessionId` family and logs a security audit event).
+- [ ] **Revocation Triggers**
+  - [ ] Explicit logout (`POST /api/v1/auth/logout`) revokes `sessionId` immediately.
+  - [ ] Password change, MFA reset, role downgrade, or operator suspension revokes all active sessions for that actor (or all except current where specified).
+  - [ ] Enforce idle timeout (`lastActivityUtc`) and absolute max lifetime (`absoluteExpiresAtUtc`) server-side.
+
+#### F.2 DPoP Sender-Constrained Tokens (`RFC 9449`)
+- [ ] **Frontend Key Management (`libs/platform-auth`)**
+  - [ ] Add `DpopKeyService` using the **Web Crypto API** to generate an ECDSA P-256 key pair with **`extractable: false`** (private key bytes can never be read by JS/XSS).
+  - [ ] Keep key handle in memory (or optionally IndexedDB non-extractable `CryptoKey` handle if surviving tab reload with refresh cookie; clear on logout).
+  - [ ] Export only the public JWK on login/refresh (`POST /api/v1/auth/token` / `refresh`).
+- [ ] **Frontend Request Signing (`bearerTokenInterceptor`)**
+  - [ ] For every authenticated API request, generate a fresh `DPoP` JWT proof header (`typ: "dpop+jwt"`, `alg: "ES256"`, `jwk`, `jti`, `htm`, `htu`, `iat`, `ath` SHA-256 hash of the access token).
+  - [ ] Use `Authorization: DPoP <accessToken>` scheme alongside `DPoP: <proofJwt>`.
+  - [ ] Handle `401` with `DPoP-Nonce` header (if server enforces server-issued nonces) by retrying once with the fresh nonce.
+- [ ] **Backend Verification (`backend/libs/Vialiq.Platform.Core`)**
+  - [ ] Compute RFC 7638 JWK thumbprint (`jkt`) from the login/refresh `DPoP` proof and embed `cnf: { jkt }` inside the issued JWT.
+  - [ ] Add shared `IDpopProofValidator` middleware/handler verifying:
+    - `typ == "dpop+jwt"`, allowed asymmetric `alg` (`ES256`), valid signature over header+payload.
+    - `htm` matches HTTP method; `htu` matches canonical request URI (scheme + host + path, no query/fragment).
+    - `iat` is within allowed clock-skew window (e.g. ±60s) and `nonce` matches if enabled.
+    - `ath` matches Base64URL(SHA-256(accessToken)).
+    - JWK thumbprint (`jkt`) matches JWT claim `cnf.jkt`.
+    - `jti` has not been seen before (store `dpop:jti:{jti}` in Redis with TTL = skew window).
+  - [ ] Enforce DPoP consistently across `Vialiq.SuperAdmin.Api`, `Vialiq.TenantAdmin.Api`, and `Vialiq.Edc.Api` (configurable rollout mode: `WarnOnly` → `Enforce`).
+
+#### F.3 Soft IP / Device Risk Signals & Audit Logging
+- [ ] Record salted/hashed client IP prefix and user-agent fingerprint on session creation in Cluster 0 (avoid storing raw PII unnecessarily).
+- [ ] On significant IP/network/UA shift during a session, **do not hard-block** (prevents VPN/mobile lockouts); instead:
+  - [ ] Emit structured log event (`SessionNetworkChanged`) via `AuthLogMessages`.
+  - [ ] Append an anomaly audit record via `ControlPlaneAuditWriter`.
+  - [ ] Optionally apply per-product/per-tenant policy to require step-up MFA or re-authentication for high-risk actions (e.g. e-signature, operator invite, tenant deletion).
+- [ ] Never log raw JWTs, refresh cookies, `DPoP` proofs, private keys, or raw passwords.
+
+#### F.4 Super Admin Transport Hardening (`ADR-005`)
+- [ ] Support optional **mTLS (RFC 8705)** certificate binding at ingress/reverse-proxy for `admin.<domain>` (`Vialiq.SuperAdmin.Api`) in addition to DPoP.
+
+#### F.5 Phase F Security Tests
+- [ ] Replayed access token without `DPoP` header is rejected (`401`).
+- [ ] Replayed access token signed with a *different* key pair (`jkt` mismatch) is rejected (`401`).
+- [ ] Replayed identical `DPoP` proof (`jti` reuse) is rejected (`401`).
+- [ ] `DPoP` proof with mismatched HTTP method (`htm`), path (`htu`), or token hash (`ath`) is rejected (`401`).
+- [ ] Expired `iat` proof outside skew window is rejected (`401`).
+- [ ] Revoked `sessionId` (logout, password change, admin revoke) is rejected immediately even before JWT `exp`.
+- [ ] Rotated refresh token reuse revokes the entire session family and writes an audit entry.
+- [ ] IP change during an active session logs `SessionNetworkChanged` without breaking a valid DPoP-bound request.
+- [ ] Private key in `DpopKeyService` has `extractable === false` (cannot be exported via `crypto.subtle.exportKey`).
