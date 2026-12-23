@@ -85,8 +85,8 @@ export class DynamicComponentDirective<T = unknown> {
 
   private outputSubscriptions = new Subscription();
   private appliedInputKeys = new Set<string>();
-  private appliedAttrs: string[] = [];
-  private appliedClasses: string[] = [];
+  private appliedAttrs = new Map<string, string | null>();
+  private appliedClasses = new Map<string, boolean>();
   private isDestroying = false;
 
   constructor() {
@@ -200,6 +200,9 @@ export class DynamicComponentDirective<T = unknown> {
 
       if (val === null || val === undefined || val === false) {
         if (attrName !== 'class') {
+          if (!this.appliedAttrs.has(attrName)) {
+            this.appliedAttrs.set(attrName, hostElement.getAttribute(attrName));
+          }
           this.renderer.removeAttribute(hostElement, attrName);
         }
         continue;
@@ -208,20 +211,24 @@ export class DynamicComponentDirective<T = unknown> {
       if (attrName === 'class') {
         const classNames = String(val).split(' ').filter(Boolean);
         classNames.forEach((cls) => {
+          if (!this.appliedClasses.has(cls)) {
+            this.appliedClasses.set(cls, hostElement.classList.contains(cls));
+          }
           this.renderer.addClass(hostElement, cls);
-          this.appliedClasses.push(cls);
         });
       } else {
         const formattedVal = val === true ? '' : String(val);
         const safeVal = URL_ATTRIBUTES.has(normalizedAttr)
           ? this.sanitizeUrlAttribute(normalizedAttr, formattedVal)
           : formattedVal;
+        if (!this.appliedAttrs.has(attrName)) {
+          this.appliedAttrs.set(attrName, hostElement.getAttribute(attrName));
+        }
         if (safeVal === null) {
           this.renderer.removeAttribute(hostElement, attrName);
           continue;
         }
         this.renderer.setAttribute(hostElement, attrName, safeVal);
-        this.appliedAttrs.push(attrName);
       }
     }
   }
@@ -229,11 +236,21 @@ export class DynamicComponentDirective<T = unknown> {
   private clearAppliedAttributes(ref: ComponentRef<T> | null): void {
     if (ref) {
       const hostElement = ref.location.nativeElement;
-      this.appliedAttrs.forEach((attr) => this.renderer.removeAttribute(hostElement, attr));
-      this.appliedClasses.forEach((cls) => this.renderer.removeClass(hostElement, cls));
+      this.appliedAttrs.forEach((prevValue, attr) => {
+        if (prevValue === null) {
+          this.renderer.removeAttribute(hostElement, attr);
+        } else {
+          this.renderer.setAttribute(hostElement, attr, prevValue);
+        }
+      });
+      this.appliedClasses.forEach((wasPresent, cls) => {
+        if (!wasPresent) {
+          this.renderer.removeClass(hostElement, cls);
+        }
+      });
     }
-    this.appliedAttrs = [];
-    this.appliedClasses = [];
+    this.appliedAttrs.clear();
+    this.appliedClasses.clear();
   }
 
   private sanitizeUrlAttribute(normalizedAttr: string, rawValue: string): string | null {

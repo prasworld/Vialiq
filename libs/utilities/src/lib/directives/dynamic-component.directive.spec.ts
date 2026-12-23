@@ -227,4 +227,27 @@ describe('DynamicComponentDirective', () => {
 
     expect(el.getAttribute('href')).toBeNull();
   });
+
+  it('should restore pre-existing host attributes and classes when dynamic attributes are cleared', () => {
+    const el = fixture.nativeElement.querySelector('vi-test-dynamic') as HTMLElement;
+    el.setAttribute('role', 'region');
+    el.classList.add('host-existing');
+
+    hostComponent.dynamicAttributes.set({
+      role: 'dialog',
+      class: 'host-existing dynamic-only',
+    });
+    fixture.detectChanges();
+
+    expect(el.getAttribute('role')).toBe('dialog');
+    expect(el.classList.contains('host-existing')).toBe(true);
+    expect(el.classList.contains('dynamic-only')).toBe(true);
+
+    hostComponent.dynamicAttributes.set({});
+    fixture.detectChanges();
+
+    expect(el.getAttribute('role')).toBe('region');
+    expect(el.classList.contains('host-existing')).toBe(true);
+    expect(el.classList.contains('dynamic-only')).toBe(false);
+  });
 });
