@@ -195,8 +195,8 @@ export class LoginShellComponent {
         }
         this.activeProbeSub = null;
         this.isLoading.set(false);
-        // Fallback to password step on error
-        this.currentStep.set(LOGIN_STEPS.Password);
+        this.errorMessageKey.set('AUTH.ERRORS.DISCOVERY_FAILED');
+        this.currentStep.set(LOGIN_STEPS.Identifier);
       },
     });
   }

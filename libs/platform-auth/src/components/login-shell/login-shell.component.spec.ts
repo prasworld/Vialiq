@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
-import { of, Subject } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { MFE_NAMESPACE } from '@vialiq/utilities';
 import { LoginShellComponent } from './login-shell.component';
 import { AuthDiscoveryService } from '../../services/auth-discovery.service';
@@ -186,5 +186,20 @@ describe('LoginShellComponent', () => {
     expect(probeSpy).not.toHaveBeenCalled();
     expect(component.errorMessageKey()).toBe('AUTH.ERRORS.ENTER_IDENTIFIER');
     expect(component.currentStep()).toBe('IDENTIFIER');
+  });
+
+  it('should stay on IDENTIFIER and show DISCOVERY_FAILED when discovery errors', () => {
+    const discoveryService = TestBed.inject(AuthDiscoveryService);
+    vi.spyOn(discoveryService, 'probe').mockReturnValueOnce(throwError(() => new Error('timeout')));
+
+    const fixture = TestBed.createComponent(LoginShellComponent);
+    const component = fixture.componentInstance;
+
+    component.identifier.set('user@vialiq.local');
+    component.triggerDiscoveryProbe();
+
+    expect(component.isLoading()).toBe(false);
+    expect(component.currentStep()).toBe('IDENTIFIER');
+    expect(component.errorMessageKey()).toBe('AUTH.ERRORS.DISCOVERY_FAILED');
   });
 });
