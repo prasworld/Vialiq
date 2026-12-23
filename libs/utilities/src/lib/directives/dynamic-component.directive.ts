@@ -259,18 +259,14 @@ export class DynamicComponentDirective<T = unknown> {
       if (candidates.length === 0) {
         return null;
       }
-      const safeCandidates: string[] = [];
-      for (const candidate of candidates) {
+      const safeCandidates = candidates.map((candidate) => {
         const spaceIdx = candidate.search(/\s/);
         const urlPart = spaceIdx === -1 ? candidate : candidate.slice(0, spaceIdx);
         const descriptorPart = spaceIdx === -1 ? '' : candidate.slice(spaceIdx);
         const safeUrl = this.sanitizeSingleUrl(normalizedAttr, urlPart);
-        if (safeUrl === null) {
-          return null;
-        }
-        safeCandidates.push(`${safeUrl}${descriptorPart}`);
-      }
-      return safeCandidates.join(', ');
+        return safeUrl === null ? null : `${safeUrl}${descriptorPart}`;
+      });
+      return safeCandidates.some((c) => c === null) ? null : safeCandidates.join(', ');
     }
 
     return this.sanitizeSingleUrl(normalizedAttr, rawValue);
@@ -322,12 +318,9 @@ export class DynamicComponentDirective<T = unknown> {
     const mirror = reflectComponentType(componentType);
 
     // Map alias -> propertyName (e.g. { 'customClick': 'clickEvent' })
-    const outputMap = new Map<string, string>();
-    if (mirror) {
-      for (const out of mirror.outputs) {
-        outputMap.set(out.templateName, out.propName);
-      }
-    }
+    const outputMap = new Map<string, string>(
+      mirror ? mirror.outputs.map((out) => [out.templateName, out.propName]) : [],
+    );
 
     for (const [outputKey, handler] of Object.entries(outputs)) {
       if (typeof handler !== 'function') continue;
