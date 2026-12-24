@@ -10,6 +10,11 @@ import { Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
 import { MFE_NAMESPACE, TranslatePipe } from '@vialiq/utilities';
+import '@vialiq/web-components/alert';
+import '@vialiq/web-components/button';
+import '@vialiq/web-components/icons/vi-icon';
+import '@vialiq/web-components/input';
+import '@vialiq/web-components/tag';
 import { AuthContextService } from '../../services/auth-context.service';
 import { AuthDiscoveryService } from '../../services/auth-discovery.service';
 import { AuthService } from '../../services/auth.service';
@@ -79,6 +84,8 @@ export class LoginShellComponent {
     if (p === AUTH_PRODUCTS.SuperAdmin) return 'AUTH.PILL.SUPER_ADMIN';
     if (p === AUTH_PRODUCTS.TenantAdmin) return 'AUTH.PILL.TENANT_ADMIN';
     if (p === AUTH_PRODUCTS.Edc) return 'AUTH.PILL.EDC';
+    if (p === AUTH_PRODUCTS.Ctms) return 'AUTH.PILL.CTMS';
+    if (p === AUTH_PRODUCTS.Etmf) return 'AUTH.PILL.ETMF';
     return 'AUTH.PILL.DEFAULT';
   });
 

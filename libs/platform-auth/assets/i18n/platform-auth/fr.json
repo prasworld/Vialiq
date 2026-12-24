@@ -8,6 +8,8 @@
       "SUPER_ADMIN": "Plan de Contrôle",
       "TENANT_ADMIN": "Console Admin Locataire",
       "EDC": "Suite Clinique EDC",
+      "CTMS": "Suite Clinique CTMS",
+      "ETMF": "Suite Clinique eTMF",
       "DEFAULT": "Plateforme Entreprise"
     },
     "IDENTIFIER": {

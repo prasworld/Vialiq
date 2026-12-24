@@ -5,6 +5,12 @@ import { provideHttpClient } from '@angular/common/http';
 import { of, Subject, throwError } from 'rxjs';
 import { MFE_NAMESPACE } from '@vialiq/utilities';
 import { LoginShellComponent } from './login-shell.component';
+
+vi.mock('@vialiq/web-components/alert', () => ({}));
+vi.mock('@vialiq/web-components/button', () => ({}));
+vi.mock('@vialiq/web-components/icons/vi-icon', () => ({}));
+vi.mock('@vialiq/web-components/input', () => ({}));
+vi.mock('@vialiq/web-components/tag', () => ({}));
 import { AuthDiscoveryService } from '../../services/auth-discovery.service';
 import { AuthDiscoveryResponse } from '../../models/auth.models';
 

@@ -20,6 +20,7 @@ export const AUTH_PRODUCTS = {
   TenantAdmin: 'tenant-admin',
   Edc: 'edc',
   Ctms: 'ctms',
+  Etmf: 'etmf',
 } as const;
 
 export const AUTH_ROUTES = {

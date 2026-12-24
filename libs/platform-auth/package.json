@@ -10,6 +10,7 @@
     "@vialiq/flux-ui": "0.29.0",
     "@vialiq/state-fp": ">=0.11.1",
     "@vialiq/utilities": "0.0.1",
+    "@vialiq/web-components": ">=0.34.1",
     "rxjs": "^7.8.0"
   },
   "sideEffects": false

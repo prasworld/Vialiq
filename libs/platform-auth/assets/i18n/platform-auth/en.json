@@ -8,6 +8,8 @@
       "SUPER_ADMIN": "Control Plane",
       "TENANT_ADMIN": "Tenant Admin Console",
       "EDC": "Clinical EDC Suite",
+      "CTMS": "Clinical CTMS Suite",
+      "ETMF": "Clinical eTMF Suite",
       "DEFAULT": "Enterprise Platform"
     },
     "IDENTIFIER": {
