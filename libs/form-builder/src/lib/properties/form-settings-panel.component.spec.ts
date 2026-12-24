@@ -139,7 +139,16 @@ describe('FormSettingsPanelComponent', () => {
         { key: 'ext3', label: 'Ext 3', type: 'text', appliesTo: ['field'] },
       ] as any);
 
-      expect(component.groupedExtensions()).toEqual([
+      const localFixture = TestBed.createComponent(FormSettingsPanelComponent);
+      localFixture.componentRef.setInput('schema', {
+        title: 'Test Form',
+        display: 'form',
+        components: [],
+        settings: {},
+      });
+      localFixture.detectChanges();
+
+      expect(localFixture.componentInstance.groupedExtensions()).toEqual([
         {
           section: 'Custom',
           fields: [{ key: 'ext1', label: 'Ext 1', type: 'text', appliesTo: ['form'], section: 'Custom' }],
