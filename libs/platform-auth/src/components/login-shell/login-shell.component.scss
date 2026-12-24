@@ -1,0 +1,217 @@
+@use '@vialiq/flux-ui/styles/variables' as tokens;
+
+.vi-login-canvas {
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background-color: tokens.$layer-02;
+  color: tokens.$color-foreground;
+  box-sizing: border-box;
+}
+
+.vi-login-container {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.vi-login-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 1.5rem;
+}
+
+.vi-brand-badge {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background-color: tokens.$layer-01;
+  border: 1px solid tokens.$color-border;
+  box-shadow: tokens.$shadow-sm;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.75rem;
+}
+
+.vi-brand-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 0;
+  color: tokens.$color-foreground;
+  letter-spacing: -0.02em;
+}
+
+.vi-brand-meta {
+  margin-top: 0.375rem;
+}
+
+.vi-alert-wrapper {
+  width: 100%;
+  margin-bottom: 1rem;
+}
+
+.vi-auth-card {
+  width: 100%;
+  background: tokens.$layer-01;
+  border: 1px solid tokens.$color-border;
+  border-radius: tokens.$border-radius-lg;
+  padding: 1.5rem;
+  box-shadow: tokens.$shadow-md;
+  box-sizing: border-box;
+}
+
+.vi-step-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.vi-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.vi-action-group {
+  width: 100%;
+
+  vi-button {
+    width: 100%;
+    display: block;
+  }
+}
+
+.vi-identity-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem;
+  background-color: tokens.$layer-02;
+  border: 1px solid tokens.$color-border;
+  border-radius: tokens.$border-radius-md;
+  font-size: 0.75rem;
+}
+
+.vi-id-left {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  overflow: hidden;
+}
+
+.vi-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: tokens.$border-radius-full;
+  background-color: tokens.$color-success;
+  flex-shrink: 0;
+
+  &.vi-dot-blue {
+    background-color: tokens.$color-primary;
+  }
+
+  &.vi-dot-amber {
+    background-color: tokens.$color-warning;
+  }
+}
+
+.vi-id-text {
+  font-family: monospace;
+  font-weight: 500;
+  color: tokens.$color-foreground;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vi-sso-org-card {
+  padding: 1rem;
+  border: 1px solid rgba(59, 130, 246, 0.2);
+  background: rgba(59, 130, 246, 0.05);
+  border-radius: tokens.$border-radius-md;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.vi-org-tag {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: tokens.$color-primary;
+}
+
+.vi-org-name {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  margin: 0;
+  color: tokens.$color-foreground;
+}
+
+.vi-org-desc {
+  font-size: 0.75rem;
+  color: tokens.$color-grey-600;
+  margin: 0;
+}
+
+.vi-help-text {
+  font-size: 0.6875rem;
+  color: tokens.$color-grey-600;
+  text-align: center;
+  line-height: 1.4;
+  margin: 0;
+}
+
+.vi-sub-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: -0.5rem;
+}
+
+.vi-help-box {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  width: 100%;
+  border: 1px solid tokens.$color-border;
+  border-radius: tokens.$border-radius-md;
+  background: tokens.$layer-01;
+  font-size: 0.75rem;
+  color: tokens.$color-grey-600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  box-sizing: border-box;
+}
+
+.vi-login-footer {
+  margin-top: 2rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 0.6875rem;
+  color: tokens.$color-grey-600;
+}
+
+.vi-footer-links {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.vi-compliance-text {
+  margin: 0;
+  font-size: 0.625rem;
+  color: tokens.$color-grey-500;
+}

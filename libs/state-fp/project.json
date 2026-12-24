@@ -6,6 +6,14 @@
   "tags": ["scope:state", "type:lib"],
   "targets": {
     "build": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build-esbuild"],
+      "outputs": ["{workspaceRoot}/dist/libs/state-fp"],
+      "options": {
+        "command": "cp -r dist/libs/state-fp/src/. dist/libs/state-fp/"
+      }
+    },
+    "build-esbuild": {
       "executor": "@nx/esbuild:esbuild",
       "outputs": ["{options.outputPath}"],
       "options": {

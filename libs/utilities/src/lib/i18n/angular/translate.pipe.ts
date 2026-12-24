@@ -11,7 +11,8 @@ export class TranslatePipe implements PipeTransform {
   private readonly ts = inject(TranslationService);
   private readonly mfeNamespace = inject(MFE_NAMESPACE, { optional: true });
 
-  transform(key: string, params?: Record<string, unknown>, namespace?: string): string {
+  transform(key: string | null | undefined, params?: Record<string, unknown>, namespace?: string): string {
+    if (!key) return '';
     // Read translations() — only updates when load fully completes.
     // This creates a signal dependency so the pipe re-evaluates when translations arrive.
     this.ts.translations();

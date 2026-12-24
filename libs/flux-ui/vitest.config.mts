@@ -14,7 +14,7 @@ export default defineConfig(() => ({
     passWithNoTests: true,
     reporters: ['default'],
     coverage: {
-      reportsDirectory: '../../coverage/flux-ui',
+      reportsDirectory: '../../coverage/libs/flux-ui',
       provider: 'v8' as const,
     },
   },

@@ -132,14 +132,14 @@ export const shallowDiff = (prev: unknown, next: unknown): Patch[] => {
   const nextObj = next as Record<string, unknown>;
 
   for (const key of Object.keys(prevObj)) {
-    if (!Object.hasOwn(nextObj, key)) {
+    if (!Object.prototype.hasOwnProperty.call(nextObj, key)) {
       patches.push({ op: 'remove', path: `/${key}` });
     } else if (!Object.is(prevObj[key], nextObj[key])) {
       patches.push({ op: 'replace', path: `/${key}`, value: nextObj[key] });
     }
   }
   for (const key of Object.keys(nextObj)) {
-    if (!Object.hasOwn(prevObj, key)) {
+    if (!Object.prototype.hasOwnProperty.call(prevObj, key)) {
       patches.push({ op: 'add', path: `/${key}`, value: nextObj[key] });
     }
   }

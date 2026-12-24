@@ -149,3 +149,18 @@ This document is the authoritative task tracking backlog for the **Super Admin C
   - [ ] Add a reusable cursor pagination contract/helper and apply it to `AuditController` (and future list endpoints) to page beyond 200 entries.
 - [ ] **Use a consistent snapshot/aggregation in `DashboardController.Summary`** (`T26`):
   - [ ] Read operator counts, audit count, and Alpha status within a consistent snapshot/session.
+
+---
+
+## PR #106 Review Follow-Ups (`@vialiq/platform-auth` & `@vialiq/utilities`)
+*Area: `libs/platform-auth`, `libs/utilities`*
+
+- [ ] **Move bearer token out of `sessionStorage` to HttpOnly cookie / BFF** (`4905154577`, `4905161446`):
+  - [ ] Replace `sessionStorage` access-token persistence in `AuthStateStore` with an HttpOnly cookie or in-memory + silent refresh flow.
+- [ ] **Implement Forgot Password flow in `LoginShellComponent`** (`4905161477`):
+  - [ ] Wire the forgot-password action in `login-shell.component.html` to a reset/recovery route or dialog.
+
+---
+
+## Cross-Product Auth & Compliance Backlogs
+- [ ] **Shared Password Policy (Per-Product & Per-Client), Change Password (With/Without MFA) & Logging** — see [shared-password-mfa-logging-task-list.md](./shared-password-mfa-logging-task-list.md).

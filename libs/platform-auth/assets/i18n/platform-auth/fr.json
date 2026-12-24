@@ -1,0 +1,56 @@
+{
+  "AUTH": {
+    "HEADER": {
+      "DEFAULT_TITLE": "Connexion à Vialiq",
+      "TITLE_TENANT": "Connexion à {{tenantName}}"
+    },
+    "PILL": {
+      "SUPER_ADMIN": "Plan de Contrôle",
+      "TENANT_ADMIN": "Console Admin Locataire",
+      "EDC": "Suite Clinique EDC",
+      "CTMS": "Suite Clinique CTMS",
+      "ETMF": "Suite Clinique eTMF",
+      "DEFAULT": "Plateforme Entreprise"
+    },
+    "IDENTIFIER": {
+      "LABEL": "Nom d’utilisateur",
+      "PLACEHOLDER": "Saisissez votre nom d’utilisateur",
+      "CONTINUE": "Continuer",
+      "HELP_TEXT": "Les comptes directs et SSO fédérés sont automatiquement dirigés vers leur défi d’authentification en appuyant sur Tab ou Continuer."
+    },
+    "PASSWORD": {
+      "CHANGE": "Modifier",
+      "LABEL": "Mot de passe",
+      "PLACEHOLDER": "Entrez votre mot de passe",
+      "SIGN_IN": "Se connecter",
+      "FORGOT": "Mot de passe oublié ?"
+    },
+    "SSO": {
+      "TITLE": "Authentification Unique (SSO) Détectée",
+      "BADGE": "Entreprise Fédérée",
+      "DESCRIPTION": "Votre organisation requiert une authentification unique d’entreprise via",
+      "BUTTON": "Se connecter avec {{idpName}} SSO",
+      "RETURN": "Retour à la saisie de l’identifiant"
+    },
+    "MFA": {
+      "TITLE": "Authentification Multifacteur",
+      "DESCRIPTION": "Entrez le code de vérification à 6 chiffres de votre application.",
+      "LABEL": "Code de Vérification",
+      "VERIFY": "Vérifier et se connecter",
+      "RESEND": "Renvoyer le code"
+    },
+    "COMPLIANCE": {
+      "TITLE": "Avis Réglementaire & Conformité",
+      "NOTICE": "Conforme FDA 21 CFR Part 11 et EU Annex 11. Toutes les tentatives d’accès au système sont enregistrées de façon cryptographique dans le journal d’audit immuable.",
+      "ENCRYPTED": "Chiffré TLS 1.3 256 bits",
+      "IDENTITY_PLANE": "Plan d’Identité Global"
+    },
+    "ERRORS": {
+      "ENTER_IDENTIFIER": "Veuillez saisir votre nom d’utilisateur pour continuer.",
+      "ENTER_PASSWORD": "Le mot de passe est obligatoire pour s’authentifier.",
+      "ENTER_MFA": "Veuillez saisir votre code de vérification à 6 chiffres.",
+      "INVALID_CREDENTIALS": "Échec de l’authentification. Veuillez vérifier vos identifiants et réessayer.",
+      "DISCOVERY_FAILED": "Impossible de déterminer la politique d’authentification pour cet identifiant. Veuillez vérifier et réessayer."
+    }
+  }
+}

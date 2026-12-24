@@ -129,4 +129,62 @@ describe('FormSettingsPanelComponent', () => {
       expect(patchSpy).not.toHaveBeenCalled();
     });
   });
+
+  describe('groupedExtensions and onMetadataChange', () => {
+    it('should group applicable form extensions by section', () => {
+      const extRegistry = TestBed.inject(ExtensionRegistryService);
+      vi.spyOn(extRegistry.extensions, 'value').mockReturnValue([
+        { key: 'ext1', label: 'Ext 1', type: 'text', appliesTo: ['form'], section: 'Custom' },
+        { key: 'ext2', label: 'Ext 2', type: 'text', appliesTo: ['form'] },
+        { key: 'ext3', label: 'Ext 3', type: 'text', appliesTo: ['field'] },
+      ] as any);
+
+      const localFixture = TestBed.createComponent(FormSettingsPanelComponent);
+      localFixture.componentRef.setInput('schema', {
+        title: 'Test Form',
+        display: 'form',
+        components: [],
+        settings: {},
+      });
+      localFixture.detectChanges();
+
+      expect(localFixture.componentInstance.groupedExtensions()).toEqual([
+        {
+          section: 'Custom',
+          fields: [{ key: 'ext1', label: 'Ext 1', type: 'text', appliesTo: ['form'], section: 'Custom' }],
+        },
+        {
+          section: 'Advanced',
+          fields: [{ key: 'ext2', label: 'Ext 2', type: 'text', appliesTo: ['form'] }],
+        },
+      ]);
+    });
+
+    it('should update metadata preserving existing entries and handle checkbox/detail events', () => {
+      const patchSpy = vi.spyOn(schemaService, 'patchFormSchema');
+      componentRef.setInput('schema', {
+        title: 'Test Form',
+        display: 'form',
+        components: [],
+        settings: {},
+        metadata: { existing: 'yes' },
+      });
+
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = true;
+      const checkboxEvent = { target: checkbox } as unknown as Event;
+      Object.setPrototypeOf(checkboxEvent, Event.prototype);
+
+      component.onMetadataChange('flag', checkboxEvent);
+      expect(patchSpy).toHaveBeenCalledWith({
+        metadata: { existing: 'yes', flag: true },
+      });
+
+      component.onMetadataChange('raw', new CustomEvent('change', { detail: 'raw-val' }));
+      expect(patchSpy).toHaveBeenCalledWith({
+        metadata: { existing: 'yes', raw: 'raw-val' },
+      });
+    });
+  });
 });

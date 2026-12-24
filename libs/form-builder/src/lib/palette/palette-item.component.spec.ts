@@ -141,4 +141,42 @@ describe('PaletteItemComponent', () => {
       expect(component.getIconColor()).toBe('#3b82f6');
     });
   });
+
+  describe('click and keyboard insertion', () => {
+    it('should add to root when no active node is selected', () => {
+      const dndService = TestBed.inject(DndService);
+      component.handleClick();
+      expect(dndService.addFromPalette).toHaveBeenCalledWith('text-input', null, 9999);
+    });
+
+    it('should add inside active layout node on Enter/Space keydown', () => {
+      const state = TestBed.inject(BuilderStateService);
+      const dndService = TestBed.inject(DndService);
+      const schemaService = TestBed.inject(FormSchemaService);
+
+      state.setActiveNode('panel-1');
+      vi.mocked(schemaService.getNode).mockReturnValue({
+        id: 'panel-1',
+        type: 'panel',
+        label: 'Panel',
+        components: [],
+      } as any);
+
+      const enterEvent = new KeyboardEvent('keydown', { key: 'Enter' });
+      const preventSpy = vi.spyOn(enterEvent, 'preventDefault');
+      component.handleKeydown(enterEvent);
+      expect(preventSpy).toHaveBeenCalledOnce();
+      expect(dndService.addFromPalette).toHaveBeenCalledWith('text-input', 'panel-1', 9999);
+
+      const spaceEvent = new KeyboardEvent('keydown', { key: ' ' });
+      component.handleKeydown(spaceEvent);
+      expect(dndService.addFromPalette).toHaveBeenCalledTimes(2);
+    });
+
+    it('should ignore non-Enter/Space keys', () => {
+      const dndService = TestBed.inject(DndService);
+      component.handleKeydown(new KeyboardEvent('keydown', { key: 'Escape' }));
+      expect(dndService.addFromPalette).not.toHaveBeenCalled();
+    });
+  });
 });

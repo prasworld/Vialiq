@@ -24,8 +24,11 @@
       "defaultConfiguration": "production"
     },
     "test": {
-      "executor": "@nx/angular:unit-test",
-      "options": {}
+      "executor": "@nx/vitest:test",
+      "outputs": ["{options.reportsDirectory}"],
+      "options": {
+        "reportsDirectory": "../../coverage/libs/utilities"
+      }
     },
     "lint": {
       "executor": "@nx/eslint:lint"

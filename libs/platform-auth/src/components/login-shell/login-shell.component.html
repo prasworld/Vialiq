@@ -1,0 +1,205 @@
+<div class="vi-login-canvas">
+  <div class="vi-login-container">
+
+    <!-- Brand Header -->
+    <header class="vi-login-header">
+      <div class="vi-brand-badge">
+        <vi-icon name="building" style="--vi-icon-size: 24px; color: var(--vi-color-primary, #3b82f6)"></vi-icon>
+      </div>
+      <h1 class="vi-brand-title">{{ cardTitleKey() | translate: { tenantName: context().tenantName } }}</h1>
+      <div class="vi-brand-meta">
+        <vi-tag variant="info" size="sm">{{ contextPillKey() | translate }}</vi-tag>
+      </div>
+    </header>
+
+    <!-- Error Banner -->
+    @if (errorMessageKey()) {
+      <div class="vi-alert-wrapper">
+        <vi-alert variant="error">{{ errorMessageKey() | translate }}</vi-alert>
+      </div>
+    }
+
+    <!-- Core GitHub-Style Auth Card -->
+    <div class="vi-auth-card">
+
+      <!-- =================================================================== -->
+      <!-- STATE 1: IDENTIFIER FIRST -->
+      <!-- =================================================================== -->
+      @if (currentStep() === 'IDENTIFIER') {
+        <div class="vi-step-panel">
+          <div class="vi-field-group">
+            <vi-input
+              [label]="'AUTH.IDENTIFIER.LABEL' | translate"
+              type="text"
+              [placeholder]="'AUTH.IDENTIFIER.PLACEHOLDER' | translate"
+              [value]="identifier()"
+              (vi-input-input)="onIdentifierInput($event)"
+              (vi-input-change)="onIdentifierChange($event)"
+              (blur)="onIdentifierBlur()"
+              (keydown)="onIdentifierKeydown($event)">
+            </vi-input>
+          </div>
+
+          <div class="vi-action-group">
+            <vi-button
+              variant="primary"
+              [disabled]="isLoading() || !identifier().trim()"
+              [loading]="isLoading()"
+              (click)="triggerDiscoveryProbe()">
+              <vi-icon name="check" slot="icon-start" style="--vi-icon-size: 16px"></vi-icon>
+              {{ 'AUTH.IDENTIFIER.CONTINUE' | translate }}
+            </vi-button>
+          </div>
+
+          <p class="vi-help-text">
+            {{ 'AUTH.IDENTIFIER.HELP_TEXT' | translate }}
+          </p>
+        </div>
+      }
+
+      <!-- =================================================================== -->
+      <!-- STATE 2A: DIRECT PASSWORD CHALLENGE -->
+      <!-- =================================================================== -->
+      @if (currentStep() === 'PASSWORD') {
+        <div class="vi-step-panel">
+          <!-- Identity Pill with Change Link -->
+          <div class="vi-identity-pill">
+            <div class="vi-id-left">
+              <span class="vi-status-dot"></span>
+              <span class="vi-id-text">{{ identifier() }}</span>
+            </div>
+            <vi-button variant="text" size="sm" (click)="handleChangeIdentifier()">
+              {{ 'AUTH.PASSWORD.CHANGE' | translate }}
+            </vi-button>
+          </div>
+
+          <div class="vi-field-group">
+            <vi-input
+              [label]="'AUTH.PASSWORD.LABEL' | translate"
+              type="password"
+              [placeholder]="'AUTH.PASSWORD.PLACEHOLDER' | translate"
+              [value]="password()"
+              (vi-input-input)="onPasswordInput($event)"
+              (keydown)="onPasswordKeydown($event)">
+            </vi-input>
+          </div>
+
+          <div class="vi-action-group">
+            <vi-button
+              variant="primary"
+              [disabled]="isLoading() || !password().trim()"
+              [loading]="isLoading()"
+              (click)="handlePasswordSubmit()">
+              {{ 'AUTH.PASSWORD.SIGN_IN' | translate }}
+            </vi-button>
+          </div>
+
+          <div class="vi-sub-actions">
+            <vi-button variant="text" size="sm">{{ 'AUTH.PASSWORD.FORGOT' | translate }}</vi-button>
+          </div>
+        </div>
+      }
+
+      <!-- =================================================================== -->
+      <!-- STATE 2B: FEDERATED ENTERPRISE SSO CONFIRMATION -->
+      <!-- =================================================================== -->
+      @if (currentStep() === 'SSO') {
+        <div class="vi-step-panel">
+          <!-- Identity Pill -->
+          <div class="vi-identity-pill">
+            <div class="vi-id-left">
+              <span class="vi-status-dot vi-dot-blue"></span>
+              <span class="vi-id-text">{{ identifier() }}</span>
+            </div>
+            <vi-button variant="text" size="sm" (click)="handleChangeIdentifier()">
+              {{ 'AUTH.PASSWORD.CHANGE' | translate }}
+            </vi-button>
+          </div>
+
+          <!-- Organization Confirmation Card -->
+          <div class="vi-sso-org-card">
+            <span class="vi-org-tag">{{ 'AUTH.SSO.BADGE' | translate }}</span>
+            <h3 class="vi-org-name">{{ discoveryResult()?.tenantDisplayName || 'Corporate Identity' }}</h3>
+            <p class="vi-org-desc">{{ 'AUTH.SSO.DESCRIPTION' | translate }} {{ discoveryResult()?.idpName || 'Company IdP' }}</p>
+          </div>
+
+          <div class="vi-action-group">
+            <vi-button
+              variant="primary"
+              [disabled]="isLoading()"
+              [loading]="isLoading()"
+              (click)="handleSsoSubmit()">
+              <vi-icon name="lock" slot="icon-start" style="--vi-icon-size: 16px"></vi-icon>
+              {{ 'AUTH.SSO.BUTTON' | translate: { idpName: (discoveryResult()?.idpName || discoveryResult()?.tenantDisplayName || 'SSO') } }}
+            </vi-button>
+          </div>
+
+          <p class="vi-help-text">
+            {{ 'AUTH.SSO.RETURN' | translate }}
+          </p>
+        </div>
+      }
+
+      <!-- =================================================================== -->
+      <!-- STATE 2C: MULTI-FACTOR AUTHENTICATION (MFA) -->
+      <!-- =================================================================== -->
+      @if (currentStep() === 'MFA') {
+        <div class="vi-step-panel">
+          <!-- Identity Pill -->
+          <div class="vi-identity-pill">
+            <div class="vi-id-left">
+              <span class="vi-status-dot vi-dot-amber"></span>
+              <span class="vi-id-text">{{ identifier() }}</span>
+            </div>
+            <vi-button variant="text" size="sm" (click)="handleChangeIdentifier()">
+              {{ 'AUTH.PASSWORD.CHANGE' | translate }}
+            </vi-button>
+          </div>
+
+          <div class="vi-field-group">
+            <vi-input
+              [label]="'AUTH.MFA.LABEL' | translate"
+              type="text"
+              placeholder="000000"
+              [value]="totpCode()"
+              (vi-input-input)="onTotpInput($event)"
+              (keydown)="onTotpKeydown($event)">
+            </vi-input>
+          </div>
+
+          <div class="vi-action-group">
+            <vi-button
+              variant="primary"
+              [disabled]="isLoading() || !totpCode().trim()"
+              [loading]="isLoading()"
+              (click)="handleMfaSubmit()">
+              {{ 'AUTH.MFA.VERIFY' | translate }}
+            </vi-button>
+          </div>
+
+          <p class="vi-help-text">
+            {{ 'AUTH.MFA.DESCRIPTION' | translate }}
+          </p>
+        </div>
+      }
+
+    </div>
+
+    <!-- Regulatory Compliance Footer -->
+    <footer class="vi-login-footer">
+      <div class="vi-footer-links">
+        <span>Terms</span>
+        <span>&bull;</span>
+        <span>Privacy</span>
+        <span>&bull;</span>
+        <span>Security</span>
+        <span>&bull;</span>
+        <span>GxP Annex 11</span>
+      </div>
+      <p class="vi-compliance-text">
+        {{ 'AUTH.COMPLIANCE.NOTICE' | translate }}
+      </p>
+    </footer>
+
+  </div>
+</div>
