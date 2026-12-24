@@ -224,3 +224,35 @@ flowchart TB
 - [ ] Rotated refresh token reuse revokes the entire session family and writes an audit entry.
 - [ ] IP change during an active session logs `SessionNetworkChanged` without breaking a valid DPoP-bound request.
 - [ ] Private key in `DpopKeyService` has `extractable === false` (cannot be exported via `crypto.subtle.exportKey`).
+
+---
+
+### Phase G — Inactivity Timeout & Warning Modal (`inactivityTimeoutMinutes`)
+
+#### G.1 Configuration Hierarchy
+- [ ] Read `PLATFORM_AUTH_CONFIG.inactivityTimeoutMinutes` (already declared in `provide-platform-auth.ts`, default `15` minutes).
+- [ ] Allow per-product / per-tenant override from **Cluster 0 MongoDB Control Plane** (same hierarchical pattern as password policy: `Platform Floor → Product → Tenant`).
+- [ ] Configurable warning window (default `2` minutes before timeout; clamped when total timeout is shorter).
+
+#### G.2 Shared `InactivityService` (`libs/platform-auth`)
+- [ ] Create `InactivityService` (`providedIn: 'root'`) — single shared implementation across `super-admin`, `tenant-admin`, `edc/shell`, and future products (`VIALIQ-FE-001` Pillar 1).
+- [ ] **Signal-driven state (no `effect()`):**
+  - [ ] `isWarningVisible = signal(false)`
+  - [ ] `remainingSeconds = signal(0)`
+- [ ] **Throttled activity tracking:**
+  - [ ] Listen to `pointerdown`, `keydown`, `scroll`, `touchstart` (passive, throttled to max once per 10s) plus `visibilitychange`.
+  - [ ] Start tracking only when authenticated; stop and clear all timers on logout / destroy.
+- [ ] **Wall-clock safety:**
+  - [ ] Track `lastActivityAt = Date.now()` and compare against wall-clock time on timer fire / tab focus so waking a laptop from sleep immediately detects an expired idle period.
+- [ ] **Multi-tab sync (`BroadcastChannel`):**
+  - [ ] Use `BroadcastChannel('vialiq-auth-activity')` to broadcast only `{ type: 'ACTIVITY', at }` or `{ type: 'LOGOUT' }` (zero tokens/secrets broadcast).
+  - [ ] Activity in Tab A resets Tab B's idle timer; logout/timeout in Tab A logs out Tab B.
+
+#### G.3 Timeout & Warning UX
+- [ ] Build reusable `SessionTimeoutModalComponent` in `libs/platform-auth` using `<vi-*>` primitives, Flux UI tokens, `TranslatePipe`, and JSON catalogs under `libs/platform-auth/assets/i18n/platform-auth/`.
+- [ ] At `timeout - warningWindow`: show warning countdown with **Extend Session** (resets `lastActivityAt` + triggers silent refresh when Phase F.1 is live) and **Sign Out**.
+- [ ] At `timeout`: cancel pending logins, clear in-memory `AuthStateStore`, call `POST /api/v1/auth/logout` (once Phase F.1 is wired), and redirect to `/login`.
+
+#### G.4 Server-Side Enforcement & Verification
+- [ ] Enforce `lastActivityUtc` idle timeout server-side in `ISessionStore` (Phase F.1) so pausing JS cannot bypass expiry.
+- [ ] Unit tests (Vitest with fake timers): warning appears at `timeout - warningWindow`, activity resets countdown, **Extend Session** keeps session alive, timeout triggers logout + redirect, laptop-sleep wall-clock jump expires immediately, and `BroadcastChannel` syncs activity/logout across tabs.
