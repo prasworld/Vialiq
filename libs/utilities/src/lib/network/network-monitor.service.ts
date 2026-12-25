@@ -72,9 +72,19 @@ export class NetworkMonitorService {
     connection?.addEventListener?.(NETWORK_EVENTS.Change, this.handleConnectionChange);
 
     if (!navigator.onLine) {
-      this.transitionTo(NETWORK_STATUS.Offline, true);
+      void this.notifyTranslated(
+        NETWORK_MESSAGE_VARIANTS.Error,
+        UTILITIES_I18N_KEYS.Network.Offline,
+        NETWORK_MESSAGE_ID,
+        NETWORK_STATUS.Offline,
+      );
     } else if (connection?.effectiveType && SLOW_EFFECTIVE_TYPES.has(connection.effectiveType)) {
-      this.transitionTo(NETWORK_STATUS.Slow, true);
+      void this.notifyTranslated(
+        NETWORK_MESSAGE_VARIANTS.Warning,
+        UTILITIES_I18N_KEYS.Network.Slow,
+        NETWORK_MESSAGE_ID,
+        NETWORK_STATUS.Slow,
+      );
     }
 
     this.destroyRef.onDestroy(() => this.stop());
@@ -175,6 +185,23 @@ export class NetworkMonitorService {
       return undefined;
     }
     return (navigator as Navigator & { connection?: NetworkInformationLike }).connection;
+  }
+
+  private async notifyTranslated(
+    variant: (typeof NETWORK_MESSAGE_VARIANTS)[keyof typeof NETWORK_MESSAGE_VARIANTS],
+    key: string,
+    id: string,
+    expectedStatus: NetworkStatus,
+  ): Promise<void> {
+    this._status.set(expectedStatus);
+    const content = this.translationService
+      ? await this.translationService.get(key, undefined, UTILITIES_I18N_NAMESPACE)
+      : key;
+
+    // Only show if status hasn't changed while waiting for translations
+    if (this._status() === expectedStatus) {
+      this.notifier?.show(variant, content, id);
+    }
   }
 
   private translate(key: string): string {
