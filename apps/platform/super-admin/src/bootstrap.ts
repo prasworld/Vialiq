@@ -1,3 +1,4 @@
+import 'reflect-metadata';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { appConfig } from './app/app.config';
 import { App } from './app/app';
@@ -12,6 +13,7 @@ import '@vialiq/web-components/alert';
 import '@vialiq/web-components/input';
 import '@vialiq/web-components/select';
 import '@vialiq/web-components/spin';
+import '@vialiq/web-components/modal';
 import '@vialiq/web-components/sidebar';
 import '@vialiq/web-components/tabs';
 import '@vialiq/web-components/content-switcher';

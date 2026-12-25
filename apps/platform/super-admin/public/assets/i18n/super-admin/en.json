@@ -58,6 +58,7 @@
       "AUDIT_TIME_JUST_NOW": "Just now",
       "AUDIT_TIME_HOURS_AGO": "3 hours ago",
       "AUDIT_SIGNED_BY": "Signed by",
+      "AUDIT_EMPTY": "No audit entries available for this record.",
       "AUDIT_SCHEMA_MIGRATION": "SCHEMA_MIGRATION"
     },
     "DASHBOARD": {

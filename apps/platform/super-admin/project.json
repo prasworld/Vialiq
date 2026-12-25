@@ -24,6 +24,11 @@
             "glob": "**/*",
             "input": "libs/platform-auth/assets/i18n/platform-auth",
             "output": "assets/i18n/platform-auth"
+          },
+          {
+            "glob": "**/*",
+            "input": "libs/utilities/assets/i18n/utilities",
+            "output": "assets/i18n/utilities"
           }
         ],
         "styles": [

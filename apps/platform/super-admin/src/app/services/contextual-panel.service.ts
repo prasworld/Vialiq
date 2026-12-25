@@ -1,6 +1,18 @@
 import { Injectable, signal, computed } from '@angular/core';
 
-export type PanelMode = 'edit' | 'queries' | 'audit';
+export const PANEL_MODES = {
+  Edit: 'edit',
+  Queries: 'queries',
+  Audit: 'audit',
+} as const;
+
+export type PanelMode = (typeof PANEL_MODES)[keyof typeof PANEL_MODES];
+
+const PANEL_MODE_VALUES = new Set<string>(Object.values(PANEL_MODES));
+
+export function isPanelMode(value: unknown): value is PanelMode {
+  return typeof value === 'string' && PANEL_MODE_VALUES.has(value);
+}
 
 export interface PanelContext {
   mode: PanelMode;
@@ -25,7 +37,7 @@ export class ContextualPanelService {
   readonly currentContext = this._context.asReadonly();
 
   /** Active mode (edit, queries, or audit) */
-  readonly activeMode = computed(() => this._context()?.mode ?? 'edit');
+  readonly activeMode = computed<PanelMode>(() => this._context()?.mode ?? PANEL_MODES.Edit);
 
   /** Open the contextual panel with target configuration */
   open(context: PanelContext): void {

@@ -1,0 +1,18 @@
+{
+  "UTILITIES": {
+    "HEALTH": {
+      "CHECKING": "Checking backend connectivity...",
+      "UNREACHABLE_TITLE": "Backend Unreachable",
+      "UNREACHABLE_MESSAGE": "Unable to connect to {{service}}. Some features may be unavailable.",
+      "BLOCKING_TITLE": "Unable to Connect to Server",
+      "BLOCKING_MESSAGE": "We could not reach the following services after multiple attempts: {{services}}. Please check your connection and try again.",
+      "RETRY": "Retry",
+      "RETRYING": "Retrying..."
+    },
+    "NETWORK": {
+      "OFFLINE": "No internet connection. Changes cannot be saved until you are back online.",
+      "SLOW": "Your network connection appears slow. Requests may take longer than usual.",
+      "ONLINE": "Connection restored."
+    }
+  }
+}

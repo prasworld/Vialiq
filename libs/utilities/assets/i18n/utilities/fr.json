@@ -1,0 +1,18 @@
+{
+  "UTILITIES": {
+    "HEALTH": {
+      "CHECKING": "Vérification de la connexion au serveur...",
+      "UNREACHABLE_TITLE": "Serveur inaccessible",
+      "UNREACHABLE_MESSAGE": "Impossible de se connecter à {{service}}. Certaines fonctionnalités peuvent être indisponibles.",
+      "BLOCKING_TITLE": "Impossible de se connecter au serveur",
+      "BLOCKING_MESSAGE": "Nous n'avons pas pu joindre les services suivants après plusieurs tentatives : {{services}}. Veuillez vérifier votre connexion et réessayer.",
+      "RETRY": "Réessayer",
+      "RETRYING": "Nouvelle tentative..."
+    },
+    "NETWORK": {
+      "OFFLINE": "Aucune connexion Internet. Les modifications ne peuvent pas être enregistrées tant que vous êtes hors ligne.",
+      "SLOW": "Votre connexion réseau semble lente. Les requêtes peuvent prendre plus de temps que prévu.",
+      "ONLINE": "Connexion rétablie."
+    }
+  }
+}

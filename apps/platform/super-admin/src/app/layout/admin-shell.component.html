@@ -255,28 +255,23 @@
               </div>
             } @else {
               <div class="sa-audit-stream">
-                <div class="sa-audit-card">
-                  <div class="sa-audit-header">
-                    <vi-tag variant="info" size="sm">{{ 'SUPER_ADMIN.PANEL.AUDIT_RECORD_UPDATE' | translate }}</vi-tag>
-                    <span class="sa-audit-timestamp">{{ 'SUPER_ADMIN.PANEL.AUDIT_TIME_JUST_NOW' | translate }}</span>
+                @for (entry of auditEntries(); track entry.hash) {
+                  <div class="sa-audit-card">
+                    <div class="sa-audit-header">
+                      <vi-tag [variant]="entry.variant || 'info'" size="sm">{{ entry.eventType }}</vi-tag>
+                      <span class="sa-audit-timestamp">{{ entry.timestamp }}</span>
+                    </div>
+                    <div class="sa-audit-hash">{{ entry.hash }}</div>
+                    <div class="sa-audit-signer">
+                      <vi-icon name="digital-signature" style="--vi-icon-size: 12px"></vi-icon>
+                      {{ 'SUPER_ADMIN.PANEL.AUDIT_SIGNED_BY' | translate }}: {{ entry.signer }}
+                    </div>
                   </div>
-                  <div class="sa-audit-hash">0x9a8f4e12cbb872fa991c0e3412aa8941d83a</div>
-                  <div class="sa-audit-signer">
-                    <vi-icon name="digital-signature" style="--vi-icon-size: 12px"></vi-icon>
-                    {{ 'SUPER_ADMIN.PANEL.AUDIT_SIGNED_BY' | translate }}: {{ currentUser()?.name || 'SuperAdmin' }}
+                } @empty {
+                  <div class="sa-audit-card">
+                    <span class="sa-audit-timestamp">{{ 'SUPER_ADMIN.PANEL.AUDIT_EMPTY' | translate }}</span>
                   </div>
-                </div>
-                <div class="sa-audit-card">
-                  <div class="sa-audit-header">
-                    <vi-tag variant="success" size="sm">{{ 'SUPER_ADMIN.PANEL.AUDIT_SCHEMA_MIGRATION' | translate }}</vi-tag>
-                    <span class="sa-audit-timestamp">{{ 'SUPER_ADMIN.PANEL.AUDIT_TIME_HOURS_AGO' | translate }}</span>
-                  </div>
-                  <div class="sa-audit-hash">0x140e9d8213aa84f5012398ffcd092471928b</div>
-                  <div class="sa-audit-signer">
-                    <vi-icon name="digital-signature" style="--vi-icon-size: 12px"></vi-icon>
-                    {{ 'SUPER_ADMIN.PANEL.AUDIT_SIGNED_BY' | translate }}: MigrationRunnerDaemon
-                  </div>
-                </div>
+                }
               </div>
             }
           </div>
