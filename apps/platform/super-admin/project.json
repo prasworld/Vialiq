@@ -1,0 +1,110 @@
+{
+  "name": "super-admin",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "prefix": "vi",
+  "sourceRoot": "apps/platform/super-admin/src",
+  "tags": ["scope:super-admin", "type:app"],
+  "targets": {
+    "build": {
+      "executor": "@angular/build:application",
+      "outputs": ["{options.outputPath}"],
+      "options": {
+        "outputPath": "dist/apps/platform/super-admin",
+        "index": "apps/platform/super-admin/src/index.html",
+        "browser": "apps/platform/super-admin/src/main.ts",
+        "tsConfig": "apps/platform/super-admin/tsconfig.app.json",
+        "inlineStyleLanguage": "scss",
+        "assets": [
+          {
+            "glob": "**/*",
+            "input": "apps/platform/super-admin/public"
+          },
+          {
+            "glob": "**/*",
+            "input": "libs/platform-auth/assets/i18n/platform-auth",
+            "output": "assets/i18n/platform-auth"
+          }
+        ],
+        "styles": [
+          "node_modules/@vialiq/flux-ui/flux-ui.css",
+          "apps/platform/super-admin/src/styles.scss"
+        ],
+        "stylePreprocessorOptions": {
+          "includePaths": ["libs", "node_modules"]
+        }
+      },
+      "configurations": {
+        "production": {
+          "budgets": [
+            {
+              "type": "initial",
+              "maximumWarning": "1mb",
+              "maximumError": "2mb"
+            },
+            {
+              "type": "anyComponentStyle",
+              "maximumWarning": "15kb",
+              "maximumError": "25kb"
+            }
+          ],
+          "outputHashing": "all"
+        },
+        "development": {
+          "optimization": false,
+          "extractLicenses": false,
+          "sourceMap": true
+        }
+      },
+      "defaultConfiguration": "production"
+    },
+    "serve": {
+      "continuous": true,
+      "executor": "@angular/build:dev-server",
+      "options": {
+        "buildTarget": "super-admin:build",
+        "port": 4220,
+        "proxyConfig": "apps/platform/super-admin/proxy.conf.json",
+        "allowedHosts": [
+          "localhost",
+          ".localhost",
+          "admin.vialiq.localhost"
+        ]
+      },
+      "configurations": {
+        "production": {
+          "buildTarget": "super-admin:build:production"
+        },
+        "development": {
+          "buildTarget": "super-admin:build:development"
+        }
+      },
+      "defaultConfiguration": "development"
+    },
+    "extract-i18n": {
+      "executor": "@angular/build:extract-i18n",
+      "options": {
+        "buildTarget": "super-admin:build"
+      }
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint"
+    },
+    "test": {
+      "executor": "@nx/vitest:test",
+      "outputs": ["{options.reportsDirectory}"],
+      "options": {
+        "reportsDirectory": "../../../coverage/apps/platform/super-admin"
+      }
+    },
+    "serve-static": {
+      "continuous": true,
+      "executor": "@nx/web:file-server",
+      "options": {
+        "buildTarget": "super-admin:build",
+        "port": 4220,
+        "spa": true
+      }
+    }
+  }
+}
