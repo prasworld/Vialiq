@@ -5,10 +5,19 @@ import {
   inject,
   linkedSignal,
 } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { of } from 'rxjs';
+import { map } from 'rxjs/operators';
 import { TranslatePipe } from '@vialiq/utilities';
 import { AuthService } from '@vialiq/platform-auth';
-import { ContextualPanelService, PanelMode, isPanelMode } from '../services/contextual-panel.service';
+import {
+  ContextualPanelService,
+  PANEL_MODES,
+  PanelMode,
+  isPanelMode,
+} from '../services/contextual-panel.service';
+import { ControlPlaneApiService } from '../services/control-plane-api.service';
 import { ViewportService } from '../services/viewport.service';
 
 export interface PanelAuditEntry {
@@ -29,14 +38,46 @@ export interface PanelAuditEntry {
 })
 export class AdminShellComponent {
   private readonly authService = inject(AuthService);
+  private readonly api = inject(ControlPlaneApiService);
   private readonly viewportService = inject(ViewportService);
   readonly contextualPanel = inject(ContextualPanelService);
 
   readonly currentUser = this.authService.currentUser;
 
+  private readonly auditResource = rxResource({
+    params: () => {
+      const ctx = this.contextualPanel.currentContext();
+      if (!ctx || ctx.mode !== PANEL_MODES.Audit || !ctx.recordId) {
+        return undefined;
+      }
+      return ctx.recordId;
+    },
+    stream: ({ params: recordId }) => {
+      if (!recordId) {
+        return of([] as PanelAuditEntry[]);
+      }
+      return this.api.getAuditLogs().pipe(
+        map((logs) =>
+          logs
+            .filter((log) => log.targetEntityId === recordId)
+            .map((log) => ({
+              eventType: log.eventType,
+              timestamp: log.timestampUtc,
+              hash: log.entryHash,
+              signer: log.actorId,
+              variant: 'info' as const,
+            })),
+        ),
+      );
+    },
+  });
+
   readonly auditEntries = computed<PanelAuditEntry[]>(() => {
     const raw = this.contextualPanel.currentContext()?.data?.['auditEntries'];
-    return Array.isArray(raw) ? (raw as PanelAuditEntry[]) : [];
+    if (Array.isArray(raw)) {
+      return raw as PanelAuditEntry[];
+    }
+    return this.auditResource.value() ?? [];
   });
 
   /** Whether the current viewport matches iPad/tablet dimensions (<= 1024px) */

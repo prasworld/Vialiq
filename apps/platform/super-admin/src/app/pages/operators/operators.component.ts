@@ -4,7 +4,6 @@ import {
   OnInit,
   computed,
   inject,
-  signal,
 } from '@angular/core';
 import { html } from 'lit';
 import type { ICellRendererParams } from 'ag-grid-community';
@@ -14,22 +13,7 @@ import {
   type ViColDef,
   type ViGridOptions,
 } from '@vialiq/web-components/data-grid';
-import {
-  ControlPlaneApiService,
-  type PlatformOperatorDto,
-} from '../../services/control-plane-api.service';
-
-interface OperatorRecord {
-  id: string;
-  email: string;
-  initial: string;
-  displayName: string;
-  role: string;
-  authMethod: string;
-  status: string;
-  statusVariant: 'success' | 'warning' | 'danger' | 'neutral';
-  createdAtUtc: string;
-}
+import { OperatorsStore, type OperatorRecord } from './operators.store';
 
 @Component({
   selector: 'vi-operators',
@@ -129,9 +113,11 @@ interface OperatorRecord {
 })
 export class OperatorsComponent implements OnInit {
   private readonly i18n = inject(TranslationService);
-  private readonly api = inject(ControlPlaneApiService);
+  private readonly store = inject(OperatorsStore);
 
-  readonly operators = signal<OperatorRecord[]>([]);
+  readonly operators = this.store.operators;
+  readonly loading = this.store.loading;
+  readonly error = this.store.error;
 
   readonly defaultColDef: ViColDef<OperatorRecord> = {
     sortable: true,
@@ -145,42 +131,7 @@ export class OperatorsComponent implements OnInit {
   };
 
   ngOnInit(): void {
-    this.api.getOperators().subscribe({
-      next: (rows) => this.operators.set(rows.map((r) => this.toRecord(r))),
-      error: () => this.operators.set([]),
-    });
-  }
-
-  private toRecord(dto: PlatformOperatorDto): OperatorRecord {
-    const initial = (dto.displayName || dto.email || 'A')
-      .trim()
-      .charAt(0)
-      .toUpperCase();
-    const statusVariant =
-      dto.status === 'ACTIVE'
-        ? 'success'
-        : dto.status === 'PENDING_ACTIVATION'
-          ? 'warning'
-          : dto.status === 'SUSPENDED'
-            ? 'danger'
-            : 'neutral';
-    const authMethod = dto.mfaRequired
-      ? dto.mfaEnrolled
-        ? 'OIDC + MFA Enrolled'
-        : 'OIDC + MFA Required'
-      : 'OIDC';
-
-    return {
-      id: dto.id,
-      email: dto.email,
-      initial,
-      displayName: dto.displayName,
-      role: dto.role,
-      authMethod,
-      status: dto.status,
-      statusVariant,
-      createdAtUtc: new Date(dto.createdAtUtc).toISOString().replace('T', ' ').slice(0, 16) + ' UTC',
-    };
+    this.store.load();
   }
 
   readonly columnDefs = computed<ViColDef<OperatorRecord>[]>(() => {
