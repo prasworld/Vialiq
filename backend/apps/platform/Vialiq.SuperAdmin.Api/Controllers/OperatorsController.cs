@@ -24,7 +24,8 @@ public sealed record PlatformOperatorDto(
     bool MfaEnrolled,
     DateTime CreatedAtUtc,
     DateTime UpdatedAtUtc,
-    DateTime? ActivatedAtUtc);
+    DateTime? ActivatedAtUtc,
+    DateTime? LastLoginAtUtc);
 
 public sealed record UpdateOperatorProfileRequest(string DisplayName);
 
@@ -140,5 +141,6 @@ public sealed class OperatorsController : ControllerBase
             o.MfaEnrolled,
             o.CreatedAtUtc,
             o.UpdatedAtUtc,
-            o.ActivatedAtUtc);
+            o.ActivatedAtUtc,
+            o.LastLoginAtUtc);
 }

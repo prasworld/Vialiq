@@ -144,7 +144,11 @@
       "SEED_SUBTEXT": "Opérateur Initial Alpha",
       "SEED_AUTH_METHOD": "Mot de passe (Dev Seed)",
       "STATUS_ACTIVE": "Actif",
-      "LAST_ACTIVE_NOW": "À l'instant"
+      "STATUS_PENDING_ACTIVATION": "En attente d'activation",
+      "STATUS_SUSPENDED": "Suspendu",
+      "STATUS_UNKNOWN": "Inconnu",
+      "LAST_ACTIVE_NOW": "À l'instant",
+      "LAST_ACTIVE_NEVER": "Jamais"
     },
     "AUDIT": {
       "TITLE": "Piste d'Audit de la Plateforme",

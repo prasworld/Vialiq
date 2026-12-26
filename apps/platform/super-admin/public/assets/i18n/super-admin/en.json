@@ -144,7 +144,11 @@
       "SEED_SUBTEXT": "Alpha Bootstrap Operator",
       "SEED_AUTH_METHOD": "Password (Dev Seed)",
       "STATUS_ACTIVE": "Active",
-      "LAST_ACTIVE_NOW": "Just now"
+      "STATUS_PENDING_ACTIVATION": "Pending Activation",
+      "STATUS_SUSPENDED": "Suspended",
+      "STATUS_UNKNOWN": "Unknown",
+      "LAST_ACTIVE_NOW": "Just now",
+      "LAST_ACTIVE_NEVER": "Never"
     },
     "AUDIT": {
       "TITLE": "Platform Audit Trail",

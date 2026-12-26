@@ -134,7 +134,14 @@ export class OperatorsComponent implements OnInit {
     this.store.load();
   }
 
+  private readonly OPERATOR_STATUS_I18N_KEYS: Record<string, string> = {
+    ACTIVE: 'SUPER_ADMIN.OPERATORS.STATUS_ACTIVE',
+    PENDING_ACTIVATION: 'SUPER_ADMIN.OPERATORS.STATUS_PENDING_ACTIVATION',
+    SUSPENDED: 'SUPER_ADMIN.OPERATORS.STATUS_SUSPENDED',
+  };
+
   readonly columnDefs = computed<ViColDef<OperatorRecord>[]>(() => {
+    this.i18n.translations();
     const colOperator = this.i18n.instant('SUPER_ADMIN.OPERATORS.COL_OPERATOR');
     const colRole = this.i18n.instant('SUPER_ADMIN.OPERATORS.COL_ROLE');
     const colAuth = this.i18n.instant('SUPER_ADMIN.OPERATORS.COL_AUTH_METHOD');
@@ -190,17 +197,23 @@ export class OperatorsComponent implements OnInit {
         cellRenderer: litCell<ICellRendererParams<OperatorRecord>>((params) => {
           const op = params.data;
           if (!op) return html``;
+          const statusKey =
+            this.OPERATOR_STATUS_I18N_KEYS[op.status] ??
+            'SUPER_ADMIN.OPERATORS.STATUS_UNKNOWN';
+          const statusLabel = this.i18n.instant(statusKey);
           return html`
-            <vi-badge variant=${op.statusVariant} dot>${op.status}</vi-badge>
+            <vi-badge variant=${op.statusVariant} dot>${statusLabel}</vi-badge>
           `;
         }),
       },
       {
         headerName: colLastActive,
-        field: 'createdAtUtc',
+        field: 'lastLoginAtUtc',
         flex: 1.5,
         minWidth: 160,
         cellClass: 'text-right-cell',
+        valueFormatter: (params) =>
+          params.value ?? this.i18n.instant('SUPER_ADMIN.OPERATORS.LAST_ACTIVE_NEVER'),
       },
     ];
   });

@@ -113,6 +113,7 @@ describe('HealthPingService', () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(service.hasBlockingError()).toBe(true);
     expect(service.failedCriticalEndpoints()).toHaveLength(1);
+    expect(notifier.dismiss).toHaveBeenCalledWith('health-api');
     expect(notifier.notifyError).toHaveBeenCalledTimes(1);
     expect(notifier.notifyError).toHaveBeenCalledWith(
       'Backend Unreachable',

@@ -3,7 +3,6 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   ElementRef,
   computed,
-  effect,
   inject,
   signal,
   viewChild,
@@ -418,11 +417,8 @@ export class TenantsComponent {
     ];
   });
 
-  constructor() {
-    effect(() => {
-      this.contextualPanel.currentContext();
-      this.tenantsGrid()?.nativeElement.gridApi?.redrawRows();
-    });
+  private redrawGridRows(): void {
+    this.tenantsGrid()?.nativeElement.gridApi?.redrawRows();
   }
 
   readonly tenants: TenantRecord[] = [
@@ -509,6 +505,7 @@ export class TenantsComponent {
         status: tenant.status,
       },
     });
+    this.redrawGridRows();
   }
 
   openQueries(tenant: TenantRecord): void {
@@ -526,6 +523,7 @@ export class TenantsComponent {
         slug: tenant.slug,
       },
     });
+    this.redrawGridRows();
   }
 
   openAudit(tenant: TenantRecord): void {
@@ -541,5 +539,6 @@ export class TenantsComponent {
         slug: tenant.slug,
       },
     });
+    this.redrawGridRows();
   }
 }

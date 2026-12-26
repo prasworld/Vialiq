@@ -14,6 +14,7 @@ export interface PlatformOperatorDto {
   createdAtUtc: string;
   updatedAtUtc: string;
   activatedAtUtc: string | null;
+  lastLoginAtUtc: string | null;
 }
 
 export interface ControlPlaneAuditDto {

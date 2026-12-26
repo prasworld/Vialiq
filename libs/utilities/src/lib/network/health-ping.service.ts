@@ -118,15 +118,17 @@ export class HealthPingService {
 
       nextResults[endpoint.key] = result;
 
+      const toastId = `${HEALTH_TOAST_ID_PREFIX}${endpoint.key}`;
       if (result.healthy) {
-        this.notifier?.dismiss?.(`${HEALTH_TOAST_ID_PREFIX}${endpoint.key}`);
+        this.notifier?.dismiss?.(toastId);
       } else {
+        this.notifier?.dismiss?.(toastId);
         this.notifier?.notifyError(
           this.translate(UTILITIES_I18N_KEYS.Health.UnreachableTitle),
           this.translate(UTILITIES_I18N_KEYS.Health.UnreachableMessage, {
             service: endpoint.label,
           }),
-          `${HEALTH_TOAST_ID_PREFIX}${endpoint.key}`,
+          toastId,
         );
       }
     });

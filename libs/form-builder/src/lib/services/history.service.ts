@@ -1,7 +1,9 @@
-import { Injectable, effect, signal, untracked, computed, inject, OnDestroy } from '@angular/core';
+import { Injectable, signal, computed, inject, OnDestroy } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { BUILDER_CONFIG, type BuilderConfig } from '../tokens';
 import { FormSchemaService } from './form-schema.service';
 import type { FormSchema } from '../types';
+
 // Use structuredClone for simple state objects
 const deepClone = <T>(obj: T): T => structuredClone(obj);
 
@@ -13,7 +15,7 @@ export class HistoryService implements OnDestroy {
   private _past = signal<FormSchema[]>([]);
   private _future = signal<FormSchema[]>([]);
   /** True while undo/redo is restoring state — suppresses history recording for that tick */
-  private readonly _isNavigating = signal<boolean>(false);
+  private _isNavigating = false;
   private _debounceTimer: ReturnType<typeof setTimeout> | null = null;
   private _lastSavedState: FormSchema | null = null;
 
@@ -21,12 +23,11 @@ export class HistoryService implements OnDestroy {
   readonly canRedo = computed(() => this._future().length > 0);
 
   constructor() {
-    effect(() => {
-      const currentSchema = this.formSchemaService.schema();
-
-      untracked(() => {
-        if (this._isNavigating()) {
-          this._isNavigating.set(false);
+    toObservable(this.formSchemaService.schema)
+      .pipe(takeUntilDestroyed())
+      .subscribe((currentSchema) => {
+        if (this._isNavigating) {
+          this._isNavigating = false;
           this._lastSavedState = deepClone(currentSchema);
           return;
         }
@@ -39,7 +40,7 @@ export class HistoryService implements OnDestroy {
         this._clearDebounce();
 
         this._debounceTimer = setTimeout(() => {
-          this._past.update(past => {
+          this._past.update((past) => {
             const state = this._lastSavedState;
             if (!state) return past;
             const newPast = [...past, state];
@@ -52,7 +53,6 @@ export class HistoryService implements OnDestroy {
           this._lastSavedState = deepClone(currentSchema);
         }, this.config.historyDebounceMs);
       });
-    });
   }
 
   ngOnDestroy() {
@@ -70,14 +70,14 @@ export class HistoryService implements OnDestroy {
     if (!this.canUndo()) return;
 
     this._clearDebounce();
-    this._isNavigating.set(true);
+    this._isNavigating = true;
 
     const past = this._past();
     const previousState = past[past.length - 1];
     const currentState = deepClone(this.formSchemaService.schema());
 
     this._past.set(past.slice(0, -1));
-    this._future.update(f => [currentState, ...f]);
+    this._future.update((f) => [currentState, ...f]);
 
     this.formSchemaService.load(deepClone(previousState));
   }
@@ -86,14 +86,14 @@ export class HistoryService implements OnDestroy {
     if (!this.canRedo()) return;
 
     this._clearDebounce();
-    this._isNavigating.set(true);
+    this._isNavigating = true;
 
     const future = this._future();
     const nextState = future[0];
     const currentState = deepClone(this.formSchemaService.schema());
 
     this._future.set(future.slice(1));
-    this._past.update(p => [...p, currentState]);
+    this._past.update((p) => [...p, currentState]);
 
     this.formSchemaService.load(deepClone(nextState));
   }

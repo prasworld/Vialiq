@@ -19,6 +19,7 @@ const MOCK_OPERATOR: PlatformOperatorDto = {
   createdAtUtc: '2026-01-15T10:30:00Z',
   updatedAtUtc: '2026-01-15T10:30:00Z',
   activatedAtUtc: '2026-01-15T10:30:00Z',
+  lastLoginAtUtc: '2026-01-20T08:15:00Z',
 };
 
 describe('OperatorsStore', () => {

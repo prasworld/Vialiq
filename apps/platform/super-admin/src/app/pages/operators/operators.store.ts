@@ -22,7 +22,7 @@ export interface OperatorRecord {
   authMethod: string;
   status: string;
   statusVariant: 'success' | 'warning' | 'danger' | 'neutral';
-  createdAtUtc: string;
+  lastLoginAtUtc: string | null;
 }
 
 export interface OperatorsState {
@@ -69,9 +69,10 @@ function toOperatorRecord(dto: PlatformOperatorDto): OperatorRecord {
     authMethod,
     status: dto.status,
     statusVariant,
-    createdAtUtc:
-      new Date(dto.createdAtUtc).toISOString().replace('T', ' ').slice(0, 16) +
-      ' UTC',
+    lastLoginAtUtc: dto.lastLoginAtUtc
+      ? new Date(dto.lastLoginAtUtc).toISOString().replace('T', ' ').slice(0, 16) +
+        ' UTC'
+      : null,
   };
 }
 
