@@ -1,0 +1,26 @@
+<router-outlet></router-outlet>
+
+@if (isChecking()) {
+  <vi-spin [spinning]="true" [fullscreen]="true" [tip]="checkingTip()"></vi-spin>
+}
+
+<vi-modal
+  variant="alert"
+  alert-variant="danger"
+  size="sm"
+  [open]="showBlockingModal()"
+  [persistent]="true"
+  [closable]="false"
+>
+  <span slot="header">{{ blockingTitle() }}</span>
+  <p>{{ blockingMessage() }}</p>
+  <div slot="footer">
+    <vi-button
+      variant="primary"
+      [disabled]="isChecking()"
+      (click)="retryHealthCheck()"
+    >
+      {{ retryLabel() }}
+    </vi-button>
+  </div>
+</vi-modal>

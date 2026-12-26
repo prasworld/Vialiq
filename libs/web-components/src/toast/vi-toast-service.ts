@@ -153,12 +153,10 @@ export class ViToastService {
    */
   public dismiss(id: string) {
     this._containers.forEach((container) => {
-      const toast = Array.from(container.querySelectorAll('vi-toast')).find(
+      const toasts = Array.from(container.querySelectorAll('vi-toast')).filter(
         (t) => (t as ViToast).id === id,
-      ) as ViToast;
-      if (toast) {
-        this.dismissElement(toast);
-      }
+      ) as ViToast[];
+      toasts.forEach((toast) => this.dismissElement(toast));
     });
   }
 

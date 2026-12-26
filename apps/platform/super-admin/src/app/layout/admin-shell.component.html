@@ -1,0 +1,296 @@
+<div class="sa-shell">
+  <!-- Minimal Top Header (Limitless-Grade Polish) -->
+  <header class="sa-header">
+    <div class="sa-header-left">
+      <vi-button
+        variant="ghost"
+        size="sm"
+        class="sa-nav-toggle-btn"
+        (click)="toggleNav()"
+        [attr.aria-label]="'SUPER_ADMIN.HEADER.TOGGLE_NAV' | translate"
+      >
+        <vi-icon name="switch-horizontal" style="--vi-icon-size: 16px"></vi-icon>
+      </vi-button>
+
+      <div class="sa-brand">
+        <div class="sa-brand-mark">
+          <vi-icon name="building" style="--vi-icon-size: 16px; color: #ffffff"></vi-icon>
+        </div>
+        <span class="sa-logo-text">{{ 'SUPER_ADMIN.HEADER.BRAND' | translate }}</span>
+        <vi-tag variant="info" size="sm">{{ 'SUPER_ADMIN.HEADER.TAG' | translate }}</vi-tag>
+      </div>
+    </div>
+
+    <!-- Center Search Bar (Limitless style with vi-input) -->
+    <div class="sa-header-search">
+      <vi-icon name="search" style="--vi-icon-size: 15px; color: var(--vi-text-tertiary)"></vi-icon>
+      <vi-input
+        size="sm"
+        class="sa-search-vi-input"
+        [placeholder]="'SUPER_ADMIN.HEADER.SEARCH_PLACEHOLDER' | translate"
+        [attr.aria-label]="'SUPER_ADMIN.HEADER.SEARCH_PLACEHOLDER' | translate"
+      ></vi-input>
+      <span class="sa-search-kbd">{{ 'SUPER_ADMIN.HEADER.SEARCH_KBD' | translate }}</span>
+    </div>
+
+    <!-- Header Right Actions & User Profile -->
+    <div class="sa-header-right">
+      <vi-badge variant="success" dot>{{ 'SUPER_ADMIN.HEADER.DEV_ENV' | translate }}</vi-badge>
+      @if (currentUser(); as user) {
+        <div class="sa-user-badge">
+          <div class="sa-user-avatar">
+            {{ user.name ? user.name.charAt(0).toUpperCase() : 'A' }}
+          </div>
+          <span class="sa-user-name">{{ user.name }}</span>
+        </div>
+      }
+      <vi-button variant="ghost" size="sm" (click)="handleLogout()">
+        <vi-icon name="x" slot="icon-start" style="--vi-icon-size: 14px"></vi-icon>
+        {{ 'SUPER_ADMIN.HEADER.SIGNOUT' | translate }}
+      </vi-button>
+    </div>
+  </header>
+
+  <!-- Central Sidebar Container (One Nav Menu + Canvas + One Contextual Panel) -->
+  <vi-sidebar-container
+    class="sa-sidebar-container"
+    [showBackdrop]="isTablet() && contextualPanel.isOpen()"
+  >
+    <!-- LEFT RAIL: One Navigation Menu -->
+    <vi-sidebar
+      slot="sidebar"
+      position="start"
+      mode="push"
+      dock="true"
+      [dockedSize]="'60px'"
+      [opened]="!isNavCollapsed()"
+      class="sa-nav-rail"
+      [class.collapsed]="isNavCollapsed()"
+    >
+      <!-- Organization / Fleet Context (hidden when collapsed) -->
+      @if (!isNavCollapsed()) {
+        <div class="sa-fleet-card">
+          <div class="sa-fleet-icon">
+            <vi-icon name="building" style="--vi-icon-size: 16px"></vi-icon>
+          </div>
+          <div class="sa-fleet-text">
+            <span class="sa-fleet-label">{{ 'SUPER_ADMIN.NAV.FLEET_LABEL' | translate }}</span>
+            <span class="sa-fleet-name">{{ 'SUPER_ADMIN.NAV.FLEET_NAME' | translate }}</span>
+          </div>
+          <vi-icon name="chevron-down" style="--vi-icon-size: 12px; margin-left: auto; color: var(--vi-text-tertiary)"></vi-icon>
+        </div>
+      }
+
+      <nav class="sa-nav-scroll" [attr.aria-label]="'SUPER_ADMIN.NAV.PRIMARY' | translate">
+        @if (!isNavCollapsed()) {
+          <div class="sa-nav-category">{{ 'SUPER_ADMIN.NAV.SECTION_OPERATIONS' | translate }}</div>
+        }
+
+        <a routerLink="/dashboard" routerLinkActive="active" class="sa-nav-link" [title]="'SUPER_ADMIN.NAV.DASHBOARD' | translate">
+          <vi-icon name="home" style="--vi-icon-size: 18px"></vi-icon>
+          @if (!isNavCollapsed()) {
+            <span class="sa-nav-label">{{ 'SUPER_ADMIN.NAV.DASHBOARD' | translate }}</span>
+          }
+        </a>
+
+        <a routerLink="/tenants" routerLinkActive="active" class="sa-nav-link" [title]="'SUPER_ADMIN.NAV.TENANTS' | translate">
+          <vi-icon name="building" style="--vi-icon-size: 18px"></vi-icon>
+          @if (!isNavCollapsed()) {
+            <span class="sa-nav-label">{{ 'SUPER_ADMIN.NAV.TENANTS' | translate }}</span>
+            <span class="sa-nav-badge">3</span>
+          }
+        </a>
+
+        <a routerLink="/products" routerLinkActive="active" class="sa-nav-link" [title]="'SUPER_ADMIN.NAV.PRODUCTS' | translate">
+          <vi-icon name="box" style="--vi-icon-size: 18px"></vi-icon>
+          @if (!isNavCollapsed()) {
+            <span class="sa-nav-label">{{ 'SUPER_ADMIN.NAV.PRODUCTS' | translate }}</span>
+            <span class="sa-nav-badge">4</span>
+          }
+        </a>
+
+        <a routerLink="/operators" routerLinkActive="active" class="sa-nav-link" [title]="'SUPER_ADMIN.NAV.OPERATORS' | translate">
+          <vi-icon name="users" style="--vi-icon-size: 18px"></vi-icon>
+          @if (!isNavCollapsed()) {
+            <span class="sa-nav-label">{{ 'SUPER_ADMIN.NAV.OPERATORS' | translate }}</span>
+            <span class="sa-nav-badge">1</span>
+          }
+        </a>
+
+        @if (!isNavCollapsed()) {
+          <div class="sa-nav-category">{{ 'SUPER_ADMIN.NAV.SECTION_COMPLIANCE' | translate }}</div>
+        }
+
+        <a routerLink="/audit" routerLinkActive="active" class="sa-nav-link" [title]="'SUPER_ADMIN.NAV.AUDIT' | translate">
+          <vi-icon name="clock" style="--vi-icon-size: 18px"></vi-icon>
+          @if (!isNavCollapsed()) {
+            <span class="sa-nav-label">{{ 'SUPER_ADMIN.NAV.AUDIT' | translate }}</span>
+            <span class="sa-nav-badge sa-nav-badge-gxp">GxP</span>
+          }
+        </a>
+      </nav>
+
+      <!-- Bottom Compliance Card (hidden when collapsed) -->
+      @if (!isNavCollapsed()) {
+        <div class="sa-compliance-card">
+          <div class="sa-compliance-title">
+            <vi-icon name="lock" style="--vi-icon-size: 13px"></vi-icon>
+            <span>{{ 'SUPER_ADMIN.NAV.CERTIFIED_TITLE' | translate }}</span>
+          </div>
+          <p class="sa-compliance-desc">{{ 'SUPER_ADMIN.NAV.CERTIFIED_DESC' | translate }}</p>
+        </div>
+      }
+    </vi-sidebar>
+
+    <!-- CENTER CANVAS: Main Workspace -->
+    <main slot="content" class="sa-canvas">
+      <router-outlet></router-outlet>
+    </main>
+
+    <!-- RIGHT SIDEBAR: The ONE Contextual Panel -->
+    <vi-sidebar
+      slot="sidebar"
+      position="end"
+      [mode]="isTablet() ? 'over' : 'push'"
+      [opened]="contextualPanel.isOpen()"
+      [closeOnClickBackdrop]="true"
+      [keyClose]="true"
+      (vi-sidebar-close)="contextualPanel.close()"
+      class="sa-contextual-sidebar"
+    >
+      @if (contextualPanel.currentContext(); as ctx) {
+        <div class="sa-panel-drawer">
+          <!-- Fixed Top Header -->
+          <div class="sa-panel-header">
+            <div class="sa-panel-title-stack">
+              <div class="sa-panel-title">
+                <vi-icon name="building" style="--vi-icon-size: 16px"></vi-icon>
+                <span>{{ ctx.title }}</span>
+              </div>
+              @if (ctx.subtitle) {
+                <div class="sa-panel-subtitle">{{ ctx.subtitle }}</div>
+              }
+            </div>
+            <vi-button
+              variant="ghost"
+              size="sm"
+              (click)="contextualPanel.close()"
+              [attr.aria-label]="'SUPER_ADMIN.PANEL.CLOSE' | translate"
+            >
+              <vi-icon name="x" style="--vi-icon-size: 14px"></vi-icon>
+            </vi-button>
+          </div>
+
+          <!-- Mode Switcher Tabs (Design System <vi-tabs>) -->
+          <div class="sa-panel-tabs-bar">
+            <vi-tabs
+              [active]="contextualPanel.activeMode()"
+              (vi-tabs-change)="onModeChange($event)"
+              variant="line"
+              class="sa-panel-tabs"
+            >
+              <vi-tab tab-id="edit">
+                <vi-icon name="pencil" slot="icon" style="--vi-icon-size: 12px"></vi-icon>
+                {{ 'SUPER_ADMIN.PANEL.TAB_EDIT' | translate }}
+              </vi-tab>
+              <vi-tab tab-id="queries">
+                <vi-icon name="query" slot="icon" style="--vi-icon-size: 12px"></vi-icon>
+                {{ 'SUPER_ADMIN.PANEL.TAB_QUERIES' | translate }}
+              </vi-tab>
+              <vi-tab tab-id="audit">
+                <vi-icon name="time-past" slot="icon" style="--vi-icon-size: 12px"></vi-icon>
+                {{ 'SUPER_ADMIN.PANEL.TAB_AUDIT' | translate }}
+              </vi-tab>
+            </vi-tabs>
+          </div>
+
+          <!-- Middle Scrollable Body (Flex: 1 1 auto, min-height: 0, overflow-y: auto) -->
+          <div class="sa-panel-body">
+            @if (contextualPanel.activeMode() === 'edit') {
+              <div class="sa-form-group">
+                <label class="sa-form-label" for="sa-tenant-name">{{ 'SUPER_ADMIN.PANEL.FIELD_NAME' | translate }}</label>
+                <vi-input id="sa-tenant-name" [value]="ctx.data?.['name'] || ''" [placeholder]="'SUPER_ADMIN.PANEL.FIELD_NAME_PLACEHOLDER' | translate"></vi-input>
+              </div>
+
+              <div class="sa-form-group">
+                <label class="sa-form-label" for="sa-tenant-slug">{{ 'SUPER_ADMIN.PANEL.FIELD_SLUG' | translate }}</label>
+                <vi-input id="sa-tenant-slug" [value]="ctx.data?.['slug'] || ''" readonly></vi-input>
+              </div>
+
+              <div class="sa-form-group">
+                <label class="sa-form-label" for="sa-tenant-tier">{{ 'SUPER_ADMIN.PANEL.FIELD_TIER' | translate }}</label>
+                <vi-select id="sa-tenant-tier" [value]="ctx.data?.['tier'] || 'Enterprise Plus'">
+                  <vi-select-option value="Enterprise Plus" [label]="'SUPER_ADMIN.TIERS.ENTERPRISE_PLUS_DESC' | translate"></vi-select-option>
+                  <vi-select-option value="Global Enterprise" [label]="'SUPER_ADMIN.TIERS.GLOBAL_ENTERPRISE' | translate"></vi-select-option>
+                  <vi-select-option value="Standard Dedicated" [label]="'SUPER_ADMIN.TIERS.STANDARD_DEDICATED' | translate"></vi-select-option>
+                </vi-select>
+              </div>
+
+              <div class="sa-gxp-notice">
+                <div class="sa-gxp-notice-header">
+                  <vi-icon name="lock" style="--vi-icon-size: 14px"></vi-icon>
+                  <span>{{ 'SUPER_ADMIN.PANEL.GXP_NOTICE_TITLE' | translate }}</span>
+                </div>
+                <p>{{ 'SUPER_ADMIN.PANEL.GXP_NOTICE_TEXT' | translate }}</p>
+                <div class="sa-gxp-auth-status">
+                  <vi-icon name="check" style="--vi-icon-size: 12px"></vi-icon>
+                  <span>{{ 'SUPER_ADMIN.PANEL.AUTHENTICATED' | translate }}</span>
+                </div>
+              </div>
+            } @else if (contextualPanel.activeMode() === 'queries') {
+              <div class="sa-queries-stream">
+                <div class="sa-query-item">
+                  <div class="sa-query-header">
+                    <vi-tag variant="warning" size="sm">{{ 'SUPER_ADMIN.PANEL.QUERY_DISCREPANCY_TITLE' | translate }}</vi-tag>
+                    <span class="sa-query-time">{{ 'SUPER_ADMIN.PANEL.QUERY_DISCREPANCY_TIME' | translate }}</span>
+                  </div>
+                  <p class="sa-query-text">{{ 'SUPER_ADMIN.PANEL.QUERY_DISCREPANCY_TEXT' | translate }}</p>
+                  <div class="sa-query-meta">{{ 'SUPER_ADMIN.PANEL.QUERY_DISCREPANCY_REPORTER' | translate }}</div>
+                </div>
+                <div class="sa-query-item">
+                  <div class="sa-query-header">
+                    <vi-tag variant="info" size="sm">{{ 'SUPER_ADMIN.PANEL.QUERY_NOTICE_TITLE' | translate }}</vi-tag>
+                    <span class="sa-query-time">{{ 'SUPER_ADMIN.PANEL.QUERY_NOTICE_TIME' | translate }}</span>
+                  </div>
+                  <p class="sa-query-text">{{ 'SUPER_ADMIN.PANEL.QUERY_NOTICE_TEXT' | translate }}</p>
+                  <div class="sa-query-meta">{{ 'SUPER_ADMIN.PANEL.QUERY_NOTICE_REPORTER' | translate }}</div>
+                </div>
+              </div>
+            } @else {
+              <div class="sa-audit-stream">
+                @for (entry of auditEntries(); track entry.hash) {
+                  <div class="sa-audit-card">
+                    <div class="sa-audit-header">
+                      <vi-tag [variant]="entry.variant || 'info'" size="sm">{{ entry.eventType }}</vi-tag>
+                      <span class="sa-audit-timestamp">{{ entry.timestamp }}</span>
+                    </div>
+                    <div class="sa-audit-hash">{{ entry.hash }}</div>
+                    <div class="sa-audit-signer">
+                      <vi-icon name="digital-signature" style="--vi-icon-size: 12px"></vi-icon>
+                      {{ 'SUPER_ADMIN.PANEL.AUDIT_SIGNED_BY' | translate }}: {{ entry.signer }}
+                    </div>
+                  </div>
+                } @empty {
+                  <div class="sa-audit-card">
+                    <span class="sa-audit-timestamp">{{ 'SUPER_ADMIN.PANEL.AUDIT_EMPTY' | translate }}</span>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+
+          <!-- Fixed Bottom Action Footer -->
+          <div class="sa-panel-footer">
+            <vi-button variant="secondary" size="sm" (click)="contextualPanel.close()">
+              {{ 'SUPER_ADMIN.PANEL.CANCEL' | translate }}
+            </vi-button>
+            <vi-button variant="primary" size="sm" [disabled]="true">
+              <vi-icon name="check" slot="icon-start" style="--vi-icon-size: 13px"></vi-icon>
+              {{ 'SUPER_ADMIN.PANEL.SAVE' | translate }}
+            </vi-button>
+          </div>
+        </div>
+      }
+    </vi-sidebar>
+  </vi-sidebar-container>
+</div>

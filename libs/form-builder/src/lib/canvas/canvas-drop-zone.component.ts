@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, AfterViewInit, effect, inject, input, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, OnDestroy, AfterViewInit, inject, input, signal, viewChild } from '@angular/core';
 
 import { dropTargetForElements } from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
 import { BuilderStateService } from '../services/builder-state.service';
@@ -11,12 +11,14 @@ import { BuilderRegistryService } from '../registry/builder-registry.service';
   imports: [],
   templateUrl: './canvas-drop-zone.component.html',
   styleUrl: './canvas-drop-zone.component.scss',
+  host: {
+    '[attr.data-dragging]': 'state.isDragging() ? "" : null',
+  },
 })
 export class CanvasDropZoneComponent implements AfterViewInit, OnDestroy {
-  private readonly state = inject(BuilderStateService);
+  readonly state = inject(BuilderStateService);
   private readonly schemaService = inject(FormSchemaService);
   private readonly registry = inject(BuilderRegistryService);
-  private readonly hostEl = inject(ElementRef<HTMLElement>);
 
   readonly parentId = input<string | null>(null);
   readonly index = input.required<number>();
@@ -30,19 +32,6 @@ export class CanvasDropZoneComponent implements AfterViewInit, OnDestroy {
 
   isDragOver = signal(false);
   private _cleanup: (() => void) | null = null;
-
-  constructor() {
-    // Write drag state directly to the host DOM node via an effect.
-    // This bypasses Angular's template rendering pipeline entirely —
-    // no change detection pass is triggered on any sibling/child components.
-    effect(() => {
-      if (this.state.isDragging()) {
-        this.hostEl.nativeElement.setAttribute('data-dragging', '');
-      } else {
-        this.hostEl.nativeElement.removeAttribute('data-dragging');
-      }
-    });
-  }
 
   ngAfterViewInit() {
     this._cleanup = dropTargetForElements({

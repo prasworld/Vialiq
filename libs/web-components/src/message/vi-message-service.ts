@@ -147,12 +147,10 @@ export class ViMessageService {
    */
   public dismiss(id: string) {
     if (!this._container) return;
-    const message = Array.from(
+    const messages = Array.from(
       this._container.querySelectorAll('vi-message'),
-    ).find((msg) => (msg as ViMessage).id === id) as ViMessage;
-    if (message) {
-      this.dismissElement(message);
-    }
+    ).filter((msg) => (msg as ViMessage).id === id) as ViMessage[];
+    messages.forEach((message) => this.dismissElement(message));
   }
 
   /**
