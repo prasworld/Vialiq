@@ -18,6 +18,7 @@ import {
   isPanelMode,
 } from '../services/contextual-panel.service';
 import { ControlPlaneApiService } from '../services/control-plane-api.service';
+import { OperatorsStore } from '../pages/operators/operators.store';
 import { ViewportService } from '../services/viewport.service';
 
 export interface PanelAuditEntry {
@@ -39,6 +40,7 @@ export interface PanelAuditEntry {
 export class AdminShellComponent {
   private readonly authService = inject(AuthService);
   private readonly api = inject(ControlPlaneApiService);
+  private readonly operatorsStore = inject(OperatorsStore);
   private readonly viewportService = inject(ViewportService);
   readonly contextualPanel = inject(ContextualPanelService);
 
@@ -95,6 +97,8 @@ export class AdminShellComponent {
   }
 
   handleLogout(): void {
+    this.operatorsStore.invalidate();
+    this.contextualPanel.close();
     this.authService.logout('/login');
   }
 

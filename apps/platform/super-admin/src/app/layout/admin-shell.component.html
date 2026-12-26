@@ -153,6 +153,9 @@
       position="end"
       [mode]="isTablet() ? 'over' : 'push'"
       [opened]="contextualPanel.isOpen()"
+      [closeOnClickBackdrop]="true"
+      [keyClose]="true"
+      (vi-sidebar-close)="contextualPanel.close()"
       class="sa-contextual-sidebar"
     >
       @if (contextualPanel.currentContext(); as ctx) {
@@ -281,7 +284,7 @@
             <vi-button variant="secondary" size="sm" (click)="contextualPanel.close()">
               {{ 'SUPER_ADMIN.PANEL.CANCEL' | translate }}
             </vi-button>
-            <vi-button variant="primary" size="sm" (click)="contextualPanel.close()">
+            <vi-button variant="primary" size="sm" [disabled]="true">
               <vi-icon name="check" slot="icon-start" style="--vi-icon-size: 13px"></vi-icon>
               {{ 'SUPER_ADMIN.PANEL.SAVE' | translate }}
             </vi-button>
