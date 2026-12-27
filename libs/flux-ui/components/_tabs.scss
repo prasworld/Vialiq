@@ -194,7 +194,7 @@
   .vi-tabs--line {
     .vi-tabs__tablist {
       border-bottom: 1px solid
-        var(--vi-tabs-border-color, #{tokens.$color-grey-200});
+        var(--vi-tabs-border-color, #{tokens.$border-02});
       background: transparent;
       padding: 0;
       gap: 0;
@@ -225,7 +225,7 @@
 
   .vi-tabs--pill {
     .vi-tabs__tablist {
-      background: var(--vi-tabs-pill-bg, #{tokens.$color-grey-100});
+      background: var(--vi-tabs-pill-bg, #{tokens.$layer-02});
       border: 1px solid var(--vi-tabs-border-color, #{tokens.$color-border});
       border-radius: #{func.to-rem(10px)};
       padding: var(--vi-tabs-spacing-xs, 4px);

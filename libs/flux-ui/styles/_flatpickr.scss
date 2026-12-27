@@ -177,8 +177,8 @@
   &:hover.inRange,
   &.prevMonthDay:hover.inRange,
   &.nextMonthDay:hover.inRange {
-    background: var(--vi-color-blue-100, tokens.$color-blue-100);
-    border-color: var(--vi-color-blue-100, tokens.$color-blue-100);
+    background: var(--vi-date-picker-day-in-range-bg, tokens.$bg-info);
+    border-color: var(--vi-date-picker-day-in-range-bg, tokens.$bg-info);
     border-radius: 0;
     box-shadow: none;
     color: var(--vi-text-primary, tokens.$text-primary);
@@ -354,9 +354,9 @@
 
   // When a week is selected, it adds .week.selected to all 7 days
   &.week.selected {
-    // Middle days look like .inRange (light blue, no radius)
-    background: var(--vi-color-blue-100, tokens.$color-blue-100);
-    border-color: var(--vi-color-blue-100, tokens.$color-blue-100);
+    // Middle days look like .inRange (theme-aware blue tint, no radius)
+    background: var(--vi-date-picker-day-in-range-bg, tokens.$bg-info);
+    border-color: var(--vi-date-picker-day-in-range-bg, tokens.$bg-info);
     color: var(--vi-text-primary, tokens.$text-primary);
     border-radius: 0;
     box-shadow: none;

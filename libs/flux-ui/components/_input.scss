@@ -67,10 +67,9 @@
     // For <input> elements, showing the ring on all focus (keyboard + mouse) is correct.
     &:focus-visible,
     &:focus {
-      outline: #{tokens.$border-width-base} solid
-        var(--vi-input-focus-ring-color, #{tokens.$focus});
-      outline-offset: 0;
-      box-shadow: #{tokens.$focus-ring-shadow};
+      outline: none;
+      border-color: var(--vi-input-focus-ring-color, #{tokens.$focus});
+      box-shadow: var(--vi-input-focus-ring-shadow, #{tokens.$focus-ring-shadow});
     }
 
     &::placeholder {
