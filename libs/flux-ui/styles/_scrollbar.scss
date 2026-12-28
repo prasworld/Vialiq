@@ -52,7 +52,9 @@
 
 /* Global baseline so dark-mode scrollbars remain visible on any scrollable area */
 :root[data-theme='dark'],
-[data-theme='dark'] {
+:root[data-theme='dark'] *,
+[data-theme='dark'],
+[data-theme='dark'] * {
   scrollbar-width: thin;
   scrollbar-color: var(--vi-scrollbar-thumb, #{tokens.$border-03})
     var(--vi-scrollbar-track, transparent);
