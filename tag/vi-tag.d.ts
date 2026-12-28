@@ -60,12 +60,16 @@ export declare class ViTag extends ViElement {
     accessor selected: boolean;
     /** Disable interactions */
     accessor disabled: boolean;
+    private accessor _hasAvatar;
+    private accessor _hasIcon;
     private static _iconsRegistered;
     connectedCallback(): void;
     private _handleTagClick;
     private _handleRemoveClick;
     private _handleKeyDown;
     private _handleSlotChange;
+    private _handleAvatarSlotChange;
+    private _handleIconSlotChange;
     private _fireRemoveEvent;
     private get _removeLabel();
     render(): TemplateResult;

@@ -69,6 +69,8 @@ export declare class ViContentSwitcher extends ViElement {
     disconnectedCallback(): void;
     updated(changedProperties: Map<string, unknown>): void;
     formResetCallback(): void;
+    private accessor _fieldsetDisabled;
+    private get _isDisabled();
     formDisabledCallback(disabled: boolean): void;
     private _onSlotChange;
     private _onItemClick;

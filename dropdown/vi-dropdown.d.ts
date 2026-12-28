@@ -19,8 +19,12 @@ export declare class ViDropdown extends ViElement {
     accessor placement: Placement;
     accessor trigger: 'click' | 'hover' | 'focus' | 'contextmenu';
     accessor open: boolean;
+    accessor strategy: 'absolute' | 'fixed';
+    private _focusEdgeOnOpen;
     connectedCallback(): void;
     disconnectedCallback(): void;
+    private _isFocusInMenu;
+    private _focusMenuEdge;
     private _handleKeyDown;
     private _handleShow;
     private _handleHide;

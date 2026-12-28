@@ -26,6 +26,8 @@ export declare class ViPopover extends ViElement {
     accessor title: string;
     accessor content: string;
     accessor open: boolean;
+    accessor panelRole: string;
+    accessor strategy: 'absolute' | 'fixed';
     accessor popperOptions: Partial<ComputePositionConfig>;
     private accessor _panel;
     private accessor _arrowEl;
@@ -46,6 +48,7 @@ export declare class ViPopover extends ViElement {
     private _handleTriggerKeyDown;
     private _handleContextMenu;
     private _handleDocumentClick;
+    private _handleDocumentFocusIn;
     private _handleKeyDown;
     private _handleMouseEnter;
     private _handleMouseLeave;

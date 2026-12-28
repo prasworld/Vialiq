@@ -70,6 +70,8 @@ export declare class ViUpload extends ViElement {
     updateFileStatus(fileIdOrFile: string | File, updates: Partial<Pick<ViUploadFile, 'status' | 'progress' | 'error'>>): void;
     updated(changedProperties: Map<string, unknown>): void;
     formResetCallback(): void;
+    private accessor _fieldsetDisabled;
+    private get _isDisabled();
     formDisabledCallback(disabled: boolean): void;
     private _updateFormValue;
     private _handleFiles;

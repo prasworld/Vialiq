@@ -53,10 +53,16 @@ export declare class ViButton extends ViButton_base {
     accessor iconOnly: boolean;
     /** Disables the button. */
     accessor disabled: boolean;
+    /** Displays an inline loading spinner and prevents interaction. */
+    accessor loading: boolean;
     /** The button type — 'button', 'submit', or 'reset'. Forwarded to the inner native button. */
     accessor type: 'button' | 'submit' | 'reset';
     /** Accessible label forwarded to the inner native button. */
     accessor ariaLabel: string | null;
+    /** Forwarded to the inner native button for menu/dialog trigger semantics. */
+    accessor ariaHasPopup: string | null;
+    /** Forwarded to the inner native button to announce popup open/closed state. */
+    accessor ariaExpanded: string | null;
     private accessor _hasIcon;
     updated(changed: PropertyValues): void;
     private onIconSlotChange;

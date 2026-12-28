@@ -1,6 +1,6 @@
 import { TemplateResult } from 'lit';
 import { ViElement } from '../base/vi-element.js';
-export type ToastVariant = 'info' | 'success' | 'warning' | 'danger';
+export type ToastVariant = 'info' | 'success' | 'warning' | 'danger' | 'neutral';
 export interface ToastAction {
     label: string;
     action: string;
