@@ -28,6 +28,11 @@
   object-fit: cover;
 }
 
+.tag-avatar[hidden],
+.tag-icon[hidden] {
+  display: none;
+}
+
 /* Visually hidden accessible text for remove button label */
 .sr-only {
   position: absolute;

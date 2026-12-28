@@ -46,7 +46,8 @@ export const Default: Story = {
       underline=${args.underline}
       ?disabled=${args.disabled}
       ?external=${args.external}
-      href="https://example.com"
+      href="#"
+      @click=${(e: Event) => e.preventDefault()}
     >
       Click here to learn more
     </vi-link>

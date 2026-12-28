@@ -240,10 +240,11 @@ High-value components for browsing hierarchies, managing entity cards, and inspe
   - [ ] **Clinical Use Case:** Coding medical dictionaries (MedDRA system organ classes, WHODrug hierarchies) and study site trees.
   - [ ] **Flux UI & Lit Component:** Implement `_tree.scss`, `src/tree/`, and `src/tree-select/`.
 
-- [ ] **10.8 `vi-list`: Structured Entity List & Meta Container**
-  - [ ] **Components:** `<vi-list>`, `<vi-list-item>`, and `<vi-list-item-meta>`.
-  - [ ] **Features:** Grid and vertical layout, header/footer slots, item actions (edit/delete buttons), avatar integration, and load-more pagination support.
-  - [ ] **Flux UI & Lit Component:** Implement `_list.scss` and `src/list/`.
+- [✅] **10.8 `vi-list`: Structured Entity List & Meta Container**
+  - [✅] **Components:** `<vi-list>`, `<vi-list-item>`, and `<vi-list-item-meta>`.
+  - [✅] **Features:** Grid and vertical layout, header/footer slots, item actions (edit/delete buttons), avatar integration, and load-more pagination support (plus infinite scroll config & `itemTemplate`).
+  - [✅] **Enhancements:** Opt-in `@lit-labs/virtualizer` virtualization, single & multiple selection (`vi-list-selection-change`), keyboard navigation (`ArrowDown`/`ArrowUp`/`Home`/`End`/`Enter`/`Space`), ARIA `listbox`/`option` sync (including `@rangeChanged` for virtualized rows), `slot="actions"` click/keydown guards, `MultipleSelection` story, and WDIO unit tests (16/16 non-virtualized passing).
+  - [✅] **Flux UI & Lit Component:** Implement `_list.scss` and `src/list/`.
 
 - [ ] **10.9 `vi-avatar`: User & Entity Avatar Identity**
   - [ ] **Components:** `<vi-avatar>` and `<vi-avatar-group>`.

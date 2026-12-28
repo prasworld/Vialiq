@@ -7,6 +7,7 @@ import {
   shift,
   offset,
   arrow,
+  size,
   autoUpdate,
   type ComputePositionConfig,
   type ReferenceElement,
@@ -55,6 +56,10 @@ export class ViPopover extends ViElement {
   @property({ type: String }) accessor title = '';
   @property({ type: String }) accessor content = '';
   @property({ type: Boolean, reflect: true }) accessor open = false;
+  @property({ type: String, attribute: 'panel-role' })
+  accessor panelRole = 'dialog';
+  @property({ type: String, reflect: true })
+  accessor strategy: 'absolute' | 'fixed' = 'absolute';
 
   @property({
     type: Object,
@@ -87,6 +92,7 @@ export class ViPopover extends ViElement {
     super.connectedCallback();
     document.addEventListener('click', this._handleDocumentClick);
     document.addEventListener('keydown', this._handleKeyDown);
+    document.addEventListener('focusin', this._handleDocumentFocusIn);
   }
 
   override disconnectedCallback() {
@@ -95,6 +101,7 @@ export class ViPopover extends ViElement {
     this._detachTriggerListeners();
     document.removeEventListener('click', this._handleDocumentClick);
     document.removeEventListener('keydown', this._handleKeyDown);
+    document.removeEventListener('focusin', this._handleDocumentFocusIn);
     window.clearTimeout(this._showTimeout);
     window.clearTimeout(this._hideTimeout);
   }
@@ -137,7 +144,8 @@ export class ViPopover extends ViElement {
     } else if (
       this.open &&
       (changedProperties.has('placement') ||
-        changedProperties.has('popperOptions'))
+        changedProperties.has('popperOptions') ||
+        changedProperties.has('strategy'))
     ) {
       this._setupPosition();
     }
@@ -167,7 +175,9 @@ export class ViPopover extends ViElement {
     this._triggerElement = this._getActualTrigger(nodes);
 
     if (this._triggerElement) {
-      this._triggerElement.setAttribute('aria-haspopup', 'dialog');
+      if (!this._triggerElement.hasAttribute('aria-haspopup')) {
+        this._triggerElement.setAttribute('aria-haspopup', 'dialog');
+      }
       this._triggerElement.setAttribute('aria-expanded', String(this.open));
       this._attachTriggerListeners();
 
@@ -263,6 +273,14 @@ export class ViPopover extends ViElement {
     }
   };
 
+  private _handleDocumentFocusIn = (e: FocusEvent) => {
+    if (!this.open || this.trigger !== 'click') return;
+    const path = e.composedPath();
+    if (!path.includes(this)) {
+      this.open = false;
+    }
+  };
+
   private _handleKeyDown = (e: KeyboardEvent) => {
     if (this.open && e.key === 'Escape') {
       this.open = false;
@@ -328,15 +346,27 @@ export class ViPopover extends ViElement {
       referenceElement = virtualEl;
     }
 
+    this._panel.style.position = this.strategy;
+
     this._cleanupFloating = autoUpdate(referenceElement, this._panel, () => {
       if (!this._triggerElement || !this._panel) return;
 
       computePosition(referenceElement, this._panel, {
+        strategy: this.strategy,
         placement: this.placement,
         middleware: [
           offset(8),
-          flip(),
+          flip({ padding: 8 }),
           shift({ padding: 8 }),
+          size({
+            padding: 8,
+            apply({ availableHeight, elements }) {
+              Object.assign(elements.floating.style, {
+                maxHeight: `${Math.max(120, availableHeight)}px`,
+                overflowY: 'auto',
+              });
+            },
+          }),
           ...(this._arrowEl ? [arrow({ element: this._arrowEl })] : []),
         ],
         ...this.popperOptions,
@@ -400,13 +430,17 @@ export class ViPopover extends ViElement {
 
   override render() {
     const hasTitle = this._hasTitle;
+    const role =
+      this.panelRole && this.panelRole !== 'none' ? this.panelRole : nothing;
+
     return html`
       <slot @slotchange=${this._handleSlotChange}></slot>
 
       <div
         class="popover-panel ${this.open ? 'open' : ''}"
-        role="dialog"
+        role=${role}
         part="popover"
+        ?inert=${!this.open}
         aria-labelledby=${hasTitle ? 'popover-title' : nothing}
         aria-label=${!hasTitle && this.accessibleName
           ? this.accessibleName

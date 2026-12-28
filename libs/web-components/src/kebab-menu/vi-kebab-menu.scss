@@ -1,0 +1,17 @@
+@use '@vialiq/flux-ui/styles/variables' as tokens;
+
+:host {
+  display: inline-flex;
+  align-items: center;
+}
+
+:host([open]) vi-button {
+  --vi-button-surface-ghost-background-color: #{tokens.$layer-hover-01};
+}
+
+.kebab-trigger-icon {
+  width: 16px;
+  height: 16px;
+  display: block;
+  fill: currentColor;
+}

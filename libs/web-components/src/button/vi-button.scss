@@ -24,11 +24,8 @@
 }
 
 .button {
-  padding-block: var(
-    --vi-button-spacing-padding-block,
-    #{tokens.$spacing-unit}
-  );
-  height: var(--vi-button-sizing-min-height, #{func.to-rem(32px)});
+  padding-block: var(--vi-button-spacing-padding-block, 0);
+  height: var(--vi-button-sizing-min-height, #{func.to-rem(36px)});
 }
 
 // ============================================================================
@@ -39,23 +36,9 @@
   padding-block: var(--vi-button-spacing-padding-block, 0);
   padding-inline: var(
     --vi-button-spacing-padding-inline,
-    #{tokens.$spacing-unit}
-  );
-  font-size: var(--vi-button-typography-font-size, #{tokens.$font-size-xs});
-  border-radius: var(
-    --vi-button-shape-border-radius,
-    #{tokens.$border-radius-sm}
-  );
-  height: var(--vi-button-sizing-min-height, #{func.to-rem(20px)});
-}
-
-:host([size='sm']) .button {
-  padding-block: var(--vi-button-spacing-padding-block, 0);
-  padding-inline: var(
-    --vi-button-spacing-padding-inline,
     #{tokens.$spacing-xs}
   );
-  font-size: var(--vi-button-typography-font-size, #{tokens.$font-size-base});
+  font-size: var(--vi-button-typography-font-size, #{tokens.$font-size-xs});
   border-radius: var(
     --vi-button-shape-border-radius,
     #{tokens.$border-radius-sm}
@@ -63,11 +46,25 @@
   height: var(--vi-button-sizing-min-height, #{func.to-rem(24px)});
 }
 
-:host([size='lg']) .button {
-  padding-block: var(--vi-button-spacing-padding-block, #{tokens.$spacing-xs});
+:host([size='sm']) .button {
+  padding-block: var(--vi-button-spacing-padding-block, 0);
   padding-inline: var(
     --vi-button-spacing-padding-inline,
-    #{tokens.$spacing-md}
+    #{tokens.$spacing-sm}
+  );
+  font-size: var(--vi-button-typography-font-size, #{tokens.$font-size-sm});
+  border-radius: var(
+    --vi-button-shape-border-radius,
+    #{tokens.$border-radius-sm}
+  );
+  height: var(--vi-button-sizing-min-height, #{func.to-rem(28px)});
+}
+
+:host([size='lg']) .button {
+  padding-block: var(--vi-button-spacing-padding-block, 0);
+  padding-inline: var(
+    --vi-button-spacing-padding-inline,
+    #{tokens.$spacing-lg}
   );
   font-size: var(--vi-button-typography-font-size, #{tokens.$font-size-lg});
   border-radius: var(
@@ -129,13 +126,13 @@
 :host([variant='secondary']) .button {
   background-color: var(
     --vi-button-surface-secondary-background-color,
-    #{tokens.$color-secondary}
+    #{tokens.$layer-02}
   );
   color: var(
     --vi-button-surface-secondary-text-color,
-    #{tokens.$color-foreground}
+    #{tokens.$text-primary}
   );
-  border-color: #{tokens.$color-border};
+  border-color: #{tokens.$border-03};
 }
 
 :host([variant='danger']) .button {
@@ -177,7 +174,7 @@
     --vi-button-surface-ghost-background-color,
     transparent
   );
-  color: var(--vi-button-surface-ghost-text-color, #{tokens.$color-primary});
+  color: var(--vi-button-surface-ghost-text-color, #{tokens.$link-color});
 }
 
 // ============================================================================
@@ -186,72 +183,75 @@
 
 :host([disabled]) .button,
 .button:disabled {
-  opacity: 0.6;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
-// ============================================================================
-// Raised / pressed visual depth
-//
-// Three CSS custom properties let consumers override per-token:
-//   --vi-button-effect-shadow-raised   resting elevation
-//   --vi-button-effect-shadow-hover    hover elevation (lifts further)
-//   --vi-button-effect-shadow-pressed  active / pressed (sinks in)
-// ============================================================================
-
-// Resting raised appearance — three shadow layers:
-//   1. inset top highlight  → simulates a lit top edge
-//   2. drop shadow          → primary depth cue
-//   3. ambient shadow       → soft glow at the base
-.button:not(:disabled) {
-  box-shadow: var(
-    --vi-button-effect-shadow-raised,
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    0 2px 4px rgba(0, 0, 0, 0.18),
-    0 1px 2px rgba(0, 0, 0, 0.08)
-  );
+.button-spinner {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: vi-button-spin 0.7s linear infinite;
 }
 
-// Hover: lift the button upward and deepen the shadow
+@keyframes vi-button-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button-spinner {
+    animation: none;
+  }
+}
+
+// ============================================================================
+// Modern flat interaction states (no vertical bounce or heavy 3D shadows)
+// ============================================================================
+
 .button:hover:not(:disabled) {
-  opacity: 0.92;
-  box-shadow: var(
-    --vi-button-effect-shadow-hover,
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    0 4px 8px rgba(0, 0, 0, 0.22),
-    0 2px 4px rgba(0, 0, 0, 0.1)
-  );
-  transform: translateY(-1px);
+  filter: brightness(0.92);
 }
 
-// Active / pressed: shadow flips inward + sinks down 1 px
 .button:active:not(:disabled) {
-  box-shadow: var(
-    --vi-button-effect-shadow-pressed,
-    inset 0 2px 4px rgba(0, 0, 0, 0.22),
-    0 1px 1px rgba(0, 0, 0, 0.06)
+  filter: brightness(0.86);
+}
+
+:host([variant='secondary']) .button:hover:not(:disabled) {
+  background-color: var(
+    --vi-button-surface-secondary-hover-bg,
+    #{tokens.$layer-hover-02}
   );
-  transform: translateY(1px);
-  opacity: 1;
+  filter: none;
 }
 
-// Ghost hover: background tint + underline provide the affordance instead of
-// opacity dimming. All ghost hover properties are kept in one place.
+:host([variant='secondary']) .button:active:not(:disabled) {
+  background-color: var(
+    --vi-button-surface-secondary-active-bg,
+    #{tokens.$layer-hover-03}
+  );
+  filter: none;
+}
+
 :host([variant='ghost']) .button:hover:not(:disabled) {
-  background-color: rgba(0, 0, 0, 0.04);
-  text-decoration: underline;
-  opacity: 1;
+  background-color: var(
+    --vi-button-surface-ghost-hover-bg,
+    #{tokens.$layer-hover-01}
+  );
+  filter: none;
 }
 
-// Ghost: no raised shadow — the variant is intentionally flat.
-:host([variant='ghost']) .button:not(:disabled) {
-  box-shadow: none;
-}
-
-// Ghost pressed: subtle inset tint only (no drop shadow)
 :host([variant='ghost']) .button:active:not(:disabled) {
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.14);
-  transform: translateY(0);
+  background-color: var(
+    --vi-button-surface-ghost-active-bg,
+    #{tokens.$layer-hover-02}
+  );
+  filter: none;
 }
 
 // ============================================================================

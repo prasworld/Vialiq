@@ -1071,7 +1071,12 @@ export class ViCombobox extends ValidityMixin(FocusableMixin(ViElement)) {
                   class="combobox-input"
                   type="text"
                   autocomplete="off"
-                  .value=${this._query}
+                  .value=${!this.open &&
+                  this.mode === 'single' &&
+                  selectedValues.length > 0 &&
+                  !this._query
+                    ? this._getDisplayLabel()
+                    : this._query}
                   placeholder=${selectedValues.length === 0 ||
                   this.mode === 'multi' ||
                   this.mode === 'tags'

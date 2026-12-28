@@ -1,4 +1,5 @@
 @use '@vialiq/flux-ui/styles/variables' as tokens;
+@use '@vialiq/flux-ui/styles/scrollbar' as scrollbar;
 
 :host {
   display: block;
@@ -32,6 +33,7 @@
   flex: 1;
   min-height: 0; /* flex children have min-height: auto by default, which prevents shrinking below content size and breaks overflow-y scrolling */
   overflow-y: auto;
+  @include scrollbar.vi-scrollbar;
   -webkit-overflow-scrolling: touch;
 }
 

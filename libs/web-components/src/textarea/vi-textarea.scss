@@ -1,5 +1,6 @@
 @use '@vialiq/flux-ui/styles/variables' as tokens;
 @use '@vialiq/flux-ui/styles/functions' as func;
+@use '@vialiq/flux-ui/styles/scrollbar' as scrollbar;
 @use '@vialiq/flux-ui/components/input';
 
 :host {
@@ -52,6 +53,7 @@
   max-height: var(--vi-textarea-max-height, none);
   height: auto;
   overflow-y: auto;
+  @include scrollbar.vi-scrollbar;
 }
 
 // ============================================================================

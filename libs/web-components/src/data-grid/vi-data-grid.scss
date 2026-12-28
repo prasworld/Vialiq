@@ -9,6 +9,7 @@
 @use '@vialiq/flux-ui/styles/variables' as tokens;
 @use '@vialiq/flux-ui/styles/functions' as func;
 @use '@vialiq/flux-ui/styles/theme' as fluxTheme;
+@use '@vialiq/flux-ui/styles/scrollbar' as scrollbar;
 
 :host {
   display: block;
@@ -112,6 +113,7 @@
   min-width: #{func.to-rem(210px)};
   max-height: #{func.to-rem(280px)};
   overflow-y: auto;
+  @include scrollbar.vi-scrollbar;
   padding: #{tokens.$spacing-xs} 0;
 }
 

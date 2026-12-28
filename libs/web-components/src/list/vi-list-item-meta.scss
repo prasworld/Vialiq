@@ -1,0 +1,11 @@
+@use '@vialiq/flux-ui/components/list';
+
+:host {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+[hidden] {
+  display: none !important;
+}

@@ -302,6 +302,21 @@ export default defineConfig({
           'src/menu/vi-menu-item.ts',
         ),
         'menu/index': path.resolve(__dirname, 'src/menu/index.ts'),
+        'kebab-menu/vi-kebab-menu': path.resolve(
+          __dirname,
+          'src/kebab-menu/vi-kebab-menu.ts',
+        ),
+        'kebab-menu/index': path.resolve(__dirname, 'src/kebab-menu/index.ts'),
+        'list/vi-list': path.resolve(__dirname, 'src/list/vi-list.ts'),
+        'list/vi-list-item': path.resolve(
+          __dirname,
+          'src/list/vi-list-item.ts',
+        ),
+        'list/vi-list-item-meta': path.resolve(
+          __dirname,
+          'src/list/vi-list-item-meta.ts',
+        ),
+        'list/index': path.resolve(__dirname, 'src/list/index.ts'),
         'content-switcher/vi-content-switcher': path.resolve(
           __dirname,
           'src/content-switcher/vi-content-switcher.ts',

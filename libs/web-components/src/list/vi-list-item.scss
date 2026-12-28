@@ -1,0 +1,28 @@
+@use '@vialiq/flux-ui/styles/variables' as tokens;
+@use '@vialiq/flux-ui/components/list';
+
+:host {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+:host([split]) {
+  border-bottom: #{tokens.$border-width-thin} solid
+    var(--vi-list-border-color, #{tokens.$border-02});
+}
+
+:host([split]:last-of-type) {
+  border-bottom: none;
+}
+
+:host([bordered]) .vi-list-item {
+  border: #{tokens.$border-width-thin} solid
+    var(--vi-list-border-color, #{tokens.$border-02});
+  border-radius: var(--vi-list-item-border-radius, #{tokens.$border-radius-md});
+  height: 100%;
+}
+
+[hidden] {
+  display: none !important;
+}

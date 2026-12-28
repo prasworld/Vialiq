@@ -140,8 +140,15 @@ export class ViContentSwitcher extends ViElement {
     this._syncItems();
   }
 
+  @state() private accessor _fieldsetDisabled = false;
+
+  private get _isDisabled(): boolean {
+    return this.disabled || this._fieldsetDisabled;
+  }
+
   formDisabledCallback(disabled: boolean): void {
-    this.disabled = disabled;
+    this._fieldsetDisabled = disabled;
+    this._syncItems();
   }
 
   // ── Event handling ─────────────────────────────────────────────────────────
@@ -163,7 +170,7 @@ export class ViContentSwitcher extends ViElement {
   }
 
   private _selectItem(item?: ViSwitcherItem): void {
-    if (!item || item.disabled || this.disabled) return;
+    if (!item || item.disabled || this._isDisabled) return;
 
     const previousValue = this.value;
     if (item.value === previousValue) return;
@@ -191,7 +198,7 @@ export class ViContentSwitcher extends ViElement {
   }
 
   private _onKeyDown = (e: KeyboardEvent): void => {
-    if (this.disabled) return;
+    if (this._isDisabled) return;
     const items = this._items.filter((i) => !i.disabled);
     if (!items.length) return;
 
@@ -257,11 +264,11 @@ export class ViContentSwitcher extends ViElement {
       if (item.active) hasActive = true;
       // preserve item-level disabled (no-op removed)
       // Use internal method to set tabindex so it isn't completely controlled by the item itself
-      item.tabIndex = (item.disabled || this.disabled) ? -1 : item.active ? 0 : -1;
+      item.tabIndex = (item.disabled || this._isDisabled) ? -1 : item.active ? 0 : -1;
     }
 
     // If no item is active, make the first non-disabled item focusable
-    if (!hasActive && !this.disabled) {
+    if (!hasActive && !this._isDisabled) {
       const firstEnabled = this._items.find((i) => !i.disabled);
       if (firstEnabled) firstEnabled.tabIndex = 0;
     }

@@ -47,10 +47,10 @@
 .alert-root[data-variant='info'] {
   background-color: var(--vi-alert-info-bg, #{tokens.$bg-info});
   border-color: var(--vi-alert-info-border, #{tokens.$color-info});
-  color: var(--vi-alert-info-text-color, #{tokens.$text-info});
+  color: var(--vi-alert-info-text-color, #{tokens.$text-primary});
 
   .alert-title {
-    color: var(--vi-alert-info-title-color, #{tokens.$text-info});
+    color: var(--vi-alert-info-title-color, #{tokens.$text-primary});
   }
 
   .alert-icon {
@@ -61,10 +61,10 @@
 .alert-root[data-variant='success'] {
   background-color: var(--vi-alert-success-bg, #{tokens.$bg-success});
   border-color: var(--vi-alert-success-border, #{tokens.$color-success});
-  color: var(--vi-alert-success-text-color, #{tokens.$text-success});
+  color: var(--vi-alert-success-text-color, #{tokens.$text-primary});
 
   .alert-title {
-    color: var(--vi-alert-success-title-color, #{tokens.$text-success});
+    color: var(--vi-alert-success-title-color, #{tokens.$text-primary});
   }
 
   .alert-icon {
@@ -75,10 +75,10 @@
 .alert-root[data-variant='warning'] {
   background-color: var(--vi-alert-warning-bg, #{tokens.$bg-warning});
   border-color: var(--vi-alert-warning-border, #{tokens.$color-warning});
-  color: var(--vi-alert-warning-text-color, #{tokens.$text-warning});
+  color: var(--vi-alert-warning-text-color, #{tokens.$text-primary});
 
   .alert-title {
-    color: var(--vi-alert-warning-title-color, #{tokens.$text-warning});
+    color: var(--vi-alert-warning-title-color, #{tokens.$text-primary});
   }
 
   .alert-icon {
@@ -89,13 +89,10 @@
 .alert-root[data-variant='danger'] {
   background-color: var(--vi-alert-danger-bg, #{tokens.$bg-error});
   border-color: var(--vi-alert-danger-border, #{tokens.$color-error});
-  color: var(--vi-alert-danger-text-color, #{tokens.$text-error});
+  color: var(--vi-alert-danger-text-color, #{tokens.$text-primary});
 
   .alert-title {
-    color: var(
-      --vi-alert-danger-title-color,
-      #{tokens.$text-error}
-    ); // typically darker in tokens, using base here
+    color: var(--vi-alert-danger-title-color, #{tokens.$text-primary});
   }
 
   .alert-icon {

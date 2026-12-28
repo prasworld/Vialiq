@@ -146,8 +146,8 @@ type ComboboxOptionsLoader = (query: string) => Promise<ComboboxOption[]>;
 | `--vi-combobox-listbox-shadow` | `var(--vi-shadow-lg)` | Dropdown shadow |
 | `--vi-combobox-option-height` | `40px` | Option item height |
 | `--vi-combobox-option-hover-bg` | `var(--vi-color-blue-50)` | Option hover |
-| `--vi-combobox-option-selected-bg` | `var(--vi-color-blue-100)` | Selected option bg |
-| `--vi-combobox-option-selected-color` | `var(--vi-color-primary)` | Selected option text |
+| `--vi-combobox-option-selected-bg` | `var(--vi-bg-info)` | Selected option bg |
+| `--vi-combobox-option-selected-color` | `var(--vi-text-primary)` | Selected option text |
 | `--vi-combobox-tag-gap` | `4px` | Gap between tags |
 
 ---

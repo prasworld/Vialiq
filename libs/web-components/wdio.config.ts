@@ -25,7 +25,7 @@ export const config: Options.Testrunner &
       },
       viteConfig: {
         optimizeDeps: {
-          exclude: ['@vialiq/icons'],
+          exclude: ['@vialiq/icons', '@lit-labs/virtualizer'],
         },
         esbuild: false,
         server: {

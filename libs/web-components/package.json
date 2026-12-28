@@ -320,6 +320,30 @@
       "types": "./menu/index.d.ts",
       "default": "./menu/index.js"
     },
+    "./kebab-menu": {
+      "types": "./kebab-menu/index.d.ts",
+      "default": "./kebab-menu/index.js"
+    },
+    "./kebab-menu/vi-kebab-menu": {
+      "types": "./kebab-menu/vi-kebab-menu.d.ts",
+      "default": "./kebab-menu/vi-kebab-menu.js"
+    },
+    "./list": {
+      "types": "./list/index.d.ts",
+      "default": "./list/index.js"
+    },
+    "./list/vi-list": {
+      "types": "./list/vi-list.d.ts",
+      "default": "./list/vi-list.js"
+    },
+    "./list/vi-list-item": {
+      "types": "./list/vi-list-item.d.ts",
+      "default": "./list/vi-list-item.js"
+    },
+    "./list/vi-list-item-meta": {
+      "types": "./list/vi-list-item-meta.d.ts",
+      "default": "./list/vi-list-item-meta.js"
+    },
     "./menu/vi-menu": {
       "types": "./menu/vi-menu.d.ts",
       "default": "./menu/vi-menu.js"
@@ -427,7 +451,8 @@
   },
   "peerDependencies": {
     "@floating-ui/dom": ">=1.0.0",
-    "@vialiq/flux-ui": ">=0.26.0",
+    "@lit-labs/virtualizer": ">=2.1.1",
+    "@vialiq/flux-ui": ">=0.30.0",
     "@vialiq/icons": ">=0.12.0",
     "ag-grid-community": ">=36.0.0",
     "flatpickr": ">=4.6.0",
@@ -483,6 +508,8 @@
     "dropdown/",
     "context-menu/",
     "menu/",
+    "kebab-menu/",
+    "list/",
     "upload/",
     "content-switcher/",
     "masked-input/",

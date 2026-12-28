@@ -191,4 +191,25 @@ describe('vi-popover', () => {
     expect(panel?.getAttribute('aria-labelledby')).toBe('popover-title');
     expect(panel?.hasAttribute('aria-label')).toBe(false);
   });
+
+  it('should clamp panel maxHeight and enable overflowY scrolling via Floating UI size middleware', async () => {
+    render(
+      html`
+        <vi-popover strategy="fixed" ?open=${true}>
+          <button id="trigger">Open</button>
+          <div slot="content" style="height: 2000px;">Very tall content</div>
+        </vi-popover>
+      `,
+      container,
+    );
+    const popover = container.querySelector('vi-popover') as ViPopover;
+    await popover.updateComplete;
+    await new Promise((r) => setTimeout(r, 80));
+
+    const panel = popover.shadowRoot?.querySelector(
+      '.popover-panel',
+    ) as HTMLElement;
+    expect(panel.style.maxHeight).toMatch(/^\d+(\.\d+)?px$/);
+    expect(panel.style.overflowY).toBe('auto');
+  });
 });

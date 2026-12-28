@@ -3047,6 +3047,369 @@ Use `grid-theme` to choose between `alpine` (default) and `material`. Keep `colo
 
 ---
 
+### List ([vi-list](./src/list/vi-list.ts))
+
+Structured entity list supporting vertical & grid layouts, optional header/footer/empty/load-more slots, data-driven `items` + `itemTemplate` rendering, slotted `<vi-list-item>` children, skeleton loading, single & multiple selection, keyboard navigation with roving `tabindex`, configurable infinite scroll, and opt-in `@lit-labs/virtualizer` virtualization for large datasets (e.g., 10,000+ rows).
+
+Components:
+- `<vi-list>` — List container, layout, selection, keyboard navigation, infinite scroll, and virtualization.
+- `<vi-list-item>` — Individual row or grid card (auto-generates a unique `id` if omitted for automation testing; stores record metadata in `.data`).
+- `<vi-list-item-meta>` — Structured avatar, heading, and description layout helper inside a row.
+
+#### Properties & Attributes (`<vi-list>`)
+
+| Attribute | Property | Type | Default | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `layout` | `layout` | `'vertical' \| 'grid'` | `'vertical'` | Switches between stacked rows and responsive card grid. |
+| `size` | `size` | `'sm' \| 'md' \| 'lg'` | `'md'` | Controls row padding density (synced to slotted and `itemTemplate` rows). |
+| `bordered` | `bordered` | `boolean` | `false` | Adds outer border around the list container. |
+| `split` | `split` | `boolean` | `true` | Shows horizontal divider between rows in vertical layout. |
+| `loading` | `loading` | `boolean` | `false` | Renders `<vi-skeleton>` placeholders when there are no items. |
+| `empty-text` | `emptyText` | `string` | `'No items to display'` | Fallback empty-state text when no `empty` slot is provided. |
+| `grid-columns` | `gridColumns` | `number` | `3` | Number of columns when `layout="grid"`. |
+| `max-height` | `maxHeight` | `string` | `''` | Constrains the scroll viewport height (e.g. `'360px'`). |
+| `selected-id` | `selectedId` | `string` | `''` | Selected `<vi-list-item>` `id` in single-select mode (also tracks last toggled item in `multiple` mode). |
+| `multiple` | `multiple` | `boolean` | `false` | Enables multi-selection mode (tracks `selectedIds`). |
+| — | `selectedIds` | `string[]` | `[]` | Array of selected item IDs when `multiple` is enabled. |
+| — | `items` | `readonly T[]` | `undefined` | Data array for template-driven rendering. |
+| — | `itemTemplate` | `(item: T, index: number) => TemplateResult \| unknown` | `undefined` | Custom row template callback when `items` is provided. |
+| — | `infiniteScrollConfig` | `ViListInfiniteScrollConfig` | `undefined` | Infinite scroll behavior configuration object. |
+| `virtualized` | `virtualized` | `boolean` | `false` | Enables opt-in DOM virtualization via `@lit-labs/virtualizer`. |
+
+#### Properties (`<vi-list-item>`)
+
+| Attribute | Property | Type | Default | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `id` | `id` | `string` | auto-generated | Guaranteed row identifier (`vi-list-item-N` if omitted). |
+| `size` | `size` | `'sm' \| 'md' \| 'lg'` | `'md'` | Padding density (synced from `<vi-list>`). |
+| `clickable` | `clickable` | `boolean` | `false` | Enables hover state, pointer cursor, selection, and keyboard navigation. |
+| `selected` | `selected` | `boolean` | `false` | Selected visual state (`tokens.$bg-info` + `tokens.$text-primary`). |
+| `disabled` | `disabled` | `boolean` | `false` | Disables click and keyboard activation. |
+| `split` | `split` | `boolean` | `false` | Shows bottom border divider (synced from `<vi-list>`). |
+| `bordered` | `bordered` | `boolean` | `false` | Card border style used in `grid` layout. |
+| — | `data` | `T` | `undefined` | Arbitrary record payload emitted in click & selection events. |
+
+#### Infinite Scroll Configuration (`ViListInfiniteScrollConfig`)
+
+```ts
+export interface ViListInfiniteScrollConfig {
+  /** Enables infinite scroll detection on the list scroll container. Default: false */
+  enabled?: boolean;
+  /** Distance from top/bottom edge (in px) that triggers vi-list-scroll. Default: 120 */
+  offset?: number;
+  /** Current 1-indexed page number reported in emitted events. Default: 1 */
+  page?: number;
+  /** Number of items per page reported in emitted events. Default: 20 */
+  pageSize?: number;
+  /** Whether more pages are available to load. Suppresses events when false. Default: true */
+  hasMore?: boolean;
+  /** Suppresses duplicate events and shows an inline <vi-spin> loader. Default: false */
+  loading?: boolean;
+  /** Scroll direction(s) that emit vi-list-scroll. Default: 'down' */
+  direction?: 'down' | 'up' | 'both';
+  /** Minimum delay (in ms) between emitted scroll events. Default: 100 */
+  debounceMs?: number;
+}
+```
+
+**Common variations:**
+- **Append-only pagination (most common):** `{ enabled: true, direction: 'down', offset: 120, page: 1, pageSize: 20, hasMore: true, loading: false }`
+- **Prepend older history (chat / audit logs):** `{ enabled: true, direction: 'up', offset: 80, page: 1, pageSize: 50, hasMore: true }`
+- **Bidirectional windowing:** `{ enabled: true, direction: 'both', offset: 120, page: 3, pageSize: 25, debounceMs: 150 }`
+- **Stop loading at end of dataset:** set `hasMore: false` to suppress further `vi-list-scroll` events.
+- **Virtualized + infinite scroll:** combine `virtualized`, `max-height="360px"`, and `infiniteScrollConfig`. The scroll listener automatically binds to the virtualizer scroll container.
+
+#### Slots
+
+- **`<vi-list>`:** default (`<vi-list-item>` children), `header`, `footer`, `empty`, `load-more`. Empty optional slot wrappers are hidden automatically.
+- **`<vi-list-item>`:** default (content / `<vi-list-item-meta>`), `extra` (trailing badge/timestamp), `actions` (buttons / `<vi-kebab-menu>`; clicks and arrow/`Enter`/`Space` keys inside `actions` do not toggle row selection).
+- **`<vi-list-item-meta>`:** `avatar` slot, plus `heading` and `description` attributes.
+
+#### Events
+
+| Event | Detail Type | Description |
+| :--- | :--- | :--- |
+| `vi-list-item-click` | `{ id: string; selected: boolean; data?: T; element: HTMLElement }` | Fired when a clickable `<vi-list-item>` is clicked or activated with `Enter`/`Space`. |
+| `vi-list-selection-change` | `{ selectedIds: string[]; selectedId: string; selected: boolean; data?: T; mode: 'single' \| 'multiple' }` | Fired when selection changes. In `multiple` mode, `selectedIds` is always the full list of selected IDs while `selectedId`, `selected`, and `data` describe the single toggled row. |
+| `vi-list-scroll` | `{ direction: 'up' \| 'down'; page: number; pageSize: number }` | Fired when scroll enters the configured `offset` threshold. |
+
+#### Accessibility & Keyboard Navigation
+
+- Lists with `clickable` items (or `multiple`, `selectedId`, or non-empty `selectedIds`) expose `role="listbox"` (with `aria-multiselectable="true"` in `multiple` mode) and `role="option"` + `aria-selected` from initial render. Read-only lists use `role="list"` / `role="listitem"`.
+- **Roving `tabindex`:** only one option has `tabindex="0"` at a time; all others have `tabindex="-1"`.
+- **Keys:** `ArrowDown` / `ArrowUp` (advances and scrolls in `virtualized` mode), `Home` / `End`, `Enter` / `Space` (select/toggle). Keys originating inside `slot="actions"`, `role="menu"`, `<vi-menu>`, or `<vi-kebab-menu>` are ignored so nested menus keep full keyboard control.
+
+#### Examples
+
+##### Lit
+
+```ts
+import { LitElement, html } from 'lit';
+import { customElement, state } from 'lit/decorators.js';
+import '@vialiq/web-components/list';
+import '@vialiq/web-components/kebab-menu';
+import type {
+  ViListInfiniteScrollConfig,
+  ViListScrollEventDetail,
+  ViListSelectionChangeEventDetail,
+} from '@vialiq/web-components/list';
+
+interface SiteItem {
+  id: string;
+  name: string;
+  region: string;
+}
+
+@customElement('sites-list-demo')
+export class SitesListDemo extends LitElement {
+  @state() private items: SiteItem[] = [
+    { id: 'site-1', name: 'Boston General', region: 'North America' },
+    { id: 'site-2', name: 'Zurich Clinic', region: 'Europe' },
+  ];
+  @state() private selectedIds: string[] = ['site-1'];
+  @state() private scrollConfig: ViListInfiniteScrollConfig = {
+    enabled: true,
+    direction: 'down',
+    offset: 120,
+    page: 1,
+    pageSize: 20,
+    hasMore: true,
+    loading: false,
+  };
+
+  private handleSelectionChange(
+    e: CustomEvent<ViListSelectionChangeEventDetail<SiteItem>>,
+  ) {
+    this.selectedIds = e.detail.selectedIds;
+    console.log('Toggled:', e.detail.selectedId, e.detail.selected, e.detail.data);
+  }
+
+  private async handleLoadMore(e: CustomEvent<ViListScrollEventDetail>) {
+    this.scrollConfig = { ...this.scrollConfig, loading: true };
+    const nextPage = e.detail.page + 1;
+    // Replace with your API call
+    const more: SiteItem[] = [
+      { id: `site-${nextPage}-a`, name: `Site ${nextPage}A`, region: 'APAC' },
+    ];
+    this.items = [...this.items, ...more];
+    this.scrollConfig = {
+      ...this.scrollConfig,
+      page: nextPage,
+      loading: false,
+      hasMore: nextPage < 5,
+    };
+  }
+
+  override render() {
+    return html`
+      <vi-list
+        bordered
+        multiple
+        max-height="360px"
+        .items=${this.items}
+        .selectedIds=${this.selectedIds}
+        .infiniteScrollConfig=${this.scrollConfig}
+        .itemTemplate=${(item: SiteItem) => html`
+          <vi-list-item id=${item.id} .data=${item} clickable>
+            <vi-list-item-meta
+              heading=${item.name}
+              description=${item.region}
+            ></vi-list-item-meta>
+            <vi-kebab-menu
+              slot="actions"
+              aria-label=${`Actions for ${item.name}`}
+              .items=${[
+                { id: 'edit', label: 'Edit' },
+                { id: 'archive', label: 'Archive', danger: true },
+              ]}
+            ></vi-kebab-menu>
+          </vi-list-item>
+        `}
+        @vi-list-selection-change=${this.handleSelectionChange}
+        @vi-list-scroll=${this.handleLoadMore}
+      >
+        <div slot="header">Study Sites</div>
+      </vi-list>
+    `;
+  }
+}
+```
+
+##### React
+
+```tsx
+import { useEffect, useRef, useState } from 'react';
+import '@vialiq/web-components/list';
+import type {
+  ViList,
+  ViListInfiniteScrollConfig,
+  ViListScrollEventDetail,
+  ViListSelectionChangeEventDetail,
+} from '@vialiq/web-components/list';
+
+interface SiteItem {
+  id: string;
+  name: string;
+  region: string;
+}
+
+export function SitesListReact() {
+  const listRef = useRef<ViList<SiteItem>>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>(['site-1']);
+  const [items, setItems] = useState<SiteItem[]>([
+    { id: 'site-1', name: 'Boston General', region: 'North America' },
+    { id: 'site-2', name: 'Zurich Clinic', region: 'Europe' },
+  ]);
+  const [scrollConfig, setScrollConfig] = useState<ViListInfiniteScrollConfig>({
+    enabled: true,
+    direction: 'down',
+    offset: 120,
+    page: 1,
+    pageSize: 20,
+    hasMore: true,
+    loading: false,
+  });
+
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+
+    el.infiniteScrollConfig = scrollConfig;
+
+    const onSelectionChange = (e: Event) => {
+      const detail = (e as CustomEvent<ViListSelectionChangeEventDetail<SiteItem>>).detail;
+      setSelectedIds(detail.selectedIds);
+    };
+    const onScroll = (e: Event) => {
+      const { page } = (e as CustomEvent<ViListScrollEventDetail>).detail;
+      setScrollConfig((prev) => ({ ...prev, loading: true }));
+      const nextPage = page + 1;
+      setItems((prev) => [
+        ...prev,
+        { id: `site-${nextPage}`, name: `Site ${nextPage}`, region: 'Europe' },
+      ]);
+      setScrollConfig((prev) => ({
+        ...prev,
+        page: nextPage,
+        loading: false,
+        hasMore: nextPage < 5,
+      }));
+    };
+
+    el.addEventListener('vi-list-selection-change', onSelectionChange);
+    el.addEventListener('vi-list-scroll', onScroll);
+    return () => {
+      el.removeEventListener('vi-list-selection-change', onSelectionChange);
+      el.removeEventListener('vi-list-scroll', onScroll);
+    };
+  }, [scrollConfig]);
+
+  return (
+    <vi-list ref={listRef} bordered multiple max-height="360px">
+      <div slot="header">Study Sites ({selectedIds.length} selected)</div>
+      {items.map((item) => (
+        <vi-list-item key={item.id} id={item.id} clickable>
+          <vi-list-item-meta
+            heading={item.name}
+            description={item.region}
+          ></vi-list-item-meta>
+        </vi-list-item>
+      ))}
+    </vi-list>
+  );
+}
+```
+
+##### Angular
+
+```ts
+// sites-list.component.ts
+import { Component, CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
+import '@vialiq/web-components/list';
+import type {
+  ViListInfiniteScrollConfig,
+  ViListScrollEventDetail,
+  ViListSelectionChangeEventDetail,
+} from '@vialiq/web-components/list';
+
+interface SiteItem {
+  id: string;
+  name: string;
+  region: string;
+}
+
+@Component({
+  selector: 'app-sites-list',
+  standalone: true,
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  templateUrl: './sites-list.component.html',
+})
+export class SitesListComponent {
+  readonly items = signal<SiteItem[]>([
+    { id: 'site-1', name: 'Boston General', region: 'North America' },
+    { id: 'site-2', name: 'Zurich Clinic', region: 'Europe' },
+  ]);
+  readonly selectedIds = signal<string[]>(['site-1']);
+  readonly scrollConfig = signal<ViListInfiniteScrollConfig>({
+    enabled: true,
+    direction: 'down',
+    offset: 120,
+    page: 1,
+    pageSize: 20,
+    hasMore: true,
+    loading: false,
+  });
+
+  onSelectionChange(event: Event): void {
+    const detail = (
+      event as CustomEvent<ViListSelectionChangeEventDetail<SiteItem>>
+    ).detail;
+    this.selectedIds.set(detail.selectedIds);
+  }
+
+  onScrollLoad(event: Event): void {
+    const { page } = (event as CustomEvent<ViListScrollEventDetail>).detail;
+    const nextPage = page + 1;
+    this.scrollConfig.update((cfg) => ({ ...cfg, loading: true }));
+    this.items.update((list) => [
+      ...list,
+      { id: `site-${nextPage}`, name: `Site ${nextPage}`, region: 'Europe' },
+    ]);
+    this.scrollConfig.update((cfg) => ({
+      ...cfg,
+      page: nextPage,
+      loading: false,
+      hasMore: nextPage < 5,
+    }));
+  }
+}
+```
+
+```html
+<!-- sites-list.component.html -->
+<vi-list
+  bordered
+  multiple
+  max-height="360px"
+  [selectedIds]="selectedIds()"
+  [infiniteScrollConfig]="scrollConfig()"
+  (vi-list-selection-change)="onSelectionChange($event)"
+  (vi-list-scroll)="onScrollLoad($event)"
+>
+  <div slot="header">Study Sites ({{ selectedIds().length }} selected)</div>
+  @for (item of items(); track item.id) {
+    <vi-list-item [id]="item.id" [data]="item" clickable>
+      <vi-list-item-meta
+        [attr.heading]="item.name"
+        [attr.description]="item.region"
+      ></vi-list-item-meta>
+    </vi-list-item>
+  }
+</vi-list>
+```
+
+---
+
 ## Storybook
 
 The project uses **Storybook 10** with the `@storybook/web-components-vite` framework.

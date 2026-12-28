@@ -25,6 +25,21 @@
 // Variants
 // ============================================================================
 
+.toast-root[data-variant='neutral'] {
+  &::before {
+    background-color: var(--vi-toast-neutral-border, #{tokens.$border-04});
+  }
+  .toast-icon {
+    color: var(--vi-toast-neutral-icon, #{tokens.$text-secondary});
+  }
+  .toast-progress-bar {
+    background-color: var(
+      --vi-toast-neutral-progress,
+      #{tokens.$text-secondary}
+    );
+  }
+}
+
 .toast-root[data-variant='info'] {
   &::before {
     background-color: var(--vi-toast-info-border, #{tokens.$color-info});
