@@ -21,14 +21,14 @@
     box-sizing: border-box;
     height: var(
       --vi-time-picker-sizing-min-height,
-      #{func.to-rem(36px)}
+      #{func.to-rem(40px)}
     );
     min-height: var(
       --vi-time-picker-sizing-min-height,
-      #{func.to-rem(36px)}
+      #{func.to-rem(40px)}
     );
     border: var(--vi-time-picker-border-width, #{tokens.$border-width-thin}) solid
-      var(--vi-time-picker-border-color, #{tokens.$border-03});
+      var(--vi-time-picker-border-color, #{tokens.$outline});
     border-radius: var(
       --vi-time-picker-shape-border-radius,
       #{tokens.$border-radius-lg}
@@ -48,14 +48,17 @@
     &:hover:not(:focus-within) {
       border-color: var(
         --vi-time-picker-border-color-hover,
-        #{tokens.$border-04}
+        #{tokens.$text-secondary}
       );
     }
 
     &:focus-within {
+      outline: none;
       border-color: var(--vi-time-picker-focus-ring-color, #{tokens.$focus});
-      box-shadow: 0 0 0 3px
-        var(--vi-time-picker-focus-ring-glow, #{tokens.$color-blue-200});
+      box-shadow: var(
+        --vi-time-picker-focus-ring-shadow,
+        #{tokens.$focus-ring-shadow}
+      );
     }
   }
 

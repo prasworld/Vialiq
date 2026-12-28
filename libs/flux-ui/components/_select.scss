@@ -7,6 +7,7 @@
 
 @use '../styles/variables' as tokens;
 @use '../styles/functions' as func;
+@use '../styles/scrollbar' as scrollbar;
 
 @layer components {
   // -------------------------------------------------------------------------
@@ -170,7 +171,7 @@
   // -------------------------------------------------------------------------
   .select-listbox {
     margin: 0;
-    padding: var(--vi-select-listbox-padding, #{tokens.$spacing-xs} 0);
+    padding: var(--vi-select-listbox-padding, #{tokens.$spacing-unit} 0);
     list-style: none;
     background-color: var(--vi-select-listbox-background, #{tokens.$layer-01});
     border: var(--vi-border-width-base, 1px) solid
@@ -182,6 +183,7 @@
     box-shadow: var(--vi-select-listbox-shadow, #{tokens.$shadow-md});
     max-height: var(--vi-select-listbox-max-height, 300px);
     overflow-y: auto;
+    @include scrollbar.vi-scrollbar;
     z-index: 1000; // Will be managed by OverlayManager when hoisted
     box-sizing: border-box;
     width: 100%;
@@ -201,9 +203,9 @@
   .select-option {
     display: flex;
     align-items: center;
-    gap: #{tokens.$spacing-sm};
-    padding: var(--vi-select-option-padding-block, 10px)
-      var(--vi-select-option-padding-inline, #{tokens.$spacing-md});
+    gap: #{tokens.$spacing-xs};
+    padding: var(--vi-select-option-padding-block, #{tokens.$spacing-xs})
+      var(--vi-select-option-padding-inline, #{tokens.$spacing-sm});
     cursor: pointer;
     font-family: inherit;
     font-size: var(--vi-font-size-base, #{tokens.$font-size-base});
@@ -230,8 +232,9 @@
       font-weight: var(--vi-font-weight-medium, 500);
       background-color: var(
         --vi-select-option-selected-bg,
-        #{tokens.$layer-02}
+        #{tokens.$bg-info}
       );
+      color: var(--vi-select-option-selected-color, #{tokens.$text-primary});
     }
 
     &.is-disabled {

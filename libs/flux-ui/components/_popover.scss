@@ -3,7 +3,7 @@
 .popover-panel {
   display: flex;
   flex-direction: column;
-  position: absolute;
+  position: var(--vi-popover-position, absolute);
   top: 0;
   left: 0;
   width: max-content;
@@ -14,16 +14,23 @@
   box-shadow: var(--vi-popover-shadow, #{tokens.$shadow-lg});
   z-index: var(--vi-popover-z-index, #{tokens.$z-index-popover});
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
   transform: scale(0.95);
   transition:
     opacity 0.15s ease,
-    transform 0.15s ease;
+    transform 0.15s ease,
+    visibility 0s linear 0.15s;
 
   &.open {
     opacity: 1;
+    visibility: visible;
     pointer-events: auto;
     transform: scale(1);
+    transition:
+      opacity 0.15s ease,
+      transform 0.15s ease,
+      visibility 0s linear 0s;
   }
 
   .popover-header {

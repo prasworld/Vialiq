@@ -74,6 +74,10 @@ $vi-theme--light: (
   'border-inverse-03': $color-grey-600,
   'border-inverse-04': $color-grey-500,
 
+  // Scrollbar colors
+  'scrollbar-thumb': $color-grey-400,
+  'scrollbar-thumb-hover': $color-grey-600,
+
   // Focus/interaction & overlays
   'focus-ring': $color-blue-500,
   'focus-ring-color': $color-blue-200,
@@ -104,7 +108,10 @@ $vi-theme--light: (
   'color-background': $color-white,
   'color-foreground': $color-grey-900,
   'color-border': $color-grey-200,
+  'color-primary': $color-blue-700,
   'color-secondary': $color-slate-100,
+  'color-success': $color-green-600,
+  'color-error': $color-red-600,
 
   'card-bg': $color-white,
   'card-border': $color-grey-200
@@ -120,8 +127,8 @@ $vi-theme--dark: map.merge(
   (
     // Text colors — inverted
     'text-primary': $color-grey-100,
-    'text-secondary': $color-grey-300,
-    'text-tertiary': $color-grey-400,
+    'text-secondary': $color-grey-400,
+    'text-tertiary': $color-grey-500,
     'text-inverse': $color-grey-900,
 
     // Background colors — dark
@@ -143,6 +150,8 @@ $vi-theme--dark: map.merge(
     'layer-hover-04': $color-grey-500,
     'layer-disabled': $color-grey-800,
     'layer-active': $color-grey-700,
+    'layer-inverse': $color-grey-100,
+    'layer-inverse-hover': $color-grey-200,
 
     // Border colors — lighter for contrast
     'border-default': $color-grey-700,
@@ -153,11 +162,19 @@ $vi-theme--dark: map.merge(
     'border-03': $color-grey-600,
     'border-04': $color-grey-500,
 
+    // Scrollbar colors
+    'scrollbar-thumb': $color-grey-600,
+    'scrollbar-thumb-hover': $color-grey-500,
+
     // Functional semantic aliases
     'color-background': $color-grey-900,
     'color-foreground': $color-grey-100,
     'color-border': $color-grey-700,
-    'color-secondary': $color-grey-700,
+    'color-primary': $color-blue-500,
+    'color-secondary': $color-grey-800,
+    'color-success': $color-green-500,
+    'color-error': $color-red-500,
+    'color-info': $color-blue-500,
 
     // Focus/interaction & overlays — adapted
     'focus-ring': $color-blue-400,
@@ -188,13 +205,22 @@ $vi-theme--dark: map.merge(
 
     // Status colors - dark theme overrides
     'text-success': $color-green-300,
-    'bg-success': $color-green-900,
+    'bg-success': color-mix(in srgb, #{$color-green-500} 16%, #{$color-grey-900}),
     'text-warning': $color-yellow-300,
-    'bg-warning': $color-yellow-900,
+    'bg-warning': color-mix(in srgb, #{$color-yellow-500} 16%, #{$color-grey-900}),
     'text-error': $color-red-300,
-    'bg-error': $color-red-900,
+    'bg-error': color-mix(in srgb, #{$color-red-500} 16%, #{$color-grey-900}),
     'text-info': $color-blue-300,
-    'bg-info': $color-blue-900
+    'bg-info': color-mix(in srgb, #{$color-blue-500} 16%, #{$color-grey-900}),
+
+    // Link colors - dark theme overrides
+    'link-color': $color-blue-400,
+    'link-color-hover': $color-blue-200,
+    'link-color-active': $color-blue-100,
+    'link-color-visited': $color-purple-300,
+    'link-color-disabled': $color-grey-600,
+    'link-color-secondary': $color-grey-300,
+    'link-color-muted': $color-grey-400
   )
 );
 

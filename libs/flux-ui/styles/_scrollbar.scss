@@ -1,0 +1,61 @@
+/**
+ * Theme-Aware Custom Scrollbar
+ * ============================
+ * Provides standard `scrollbar-width` / `scrollbar-color` styling with
+ * `::-webkit-scrollbar` fallback using Flux UI tokens, plus `color-scheme`
+ * hints so native scrollbars stay visible in both light and dark modes.
+ */
+
+@use './variables' as tokens;
+
+@mixin vi-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--vi-scrollbar-thumb, #{tokens.$color-grey-400})
+    var(--vi-scrollbar-track, transparent);
+
+  &::-webkit-scrollbar {
+    width: var(--vi-scrollbar-size, 8px);
+    height: var(--vi-scrollbar-size, 8px);
+  }
+
+  &::-webkit-scrollbar-track {
+    background: var(--vi-scrollbar-track, transparent);
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background-color: var(--vi-scrollbar-thumb, #{tokens.$color-grey-400});
+    border-radius: var(--vi-border-radius-full, #{tokens.$border-radius-full});
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background-color: var(--vi-scrollbar-thumb-hover, #{tokens.$color-grey-600});
+  }
+}
+
+:root[data-theme='light'],
+[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'],
+[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+@layer utilities {
+  .vi-scrollbar {
+    @include vi-scrollbar;
+  }
+}
+
+/* Global baseline so dark-mode scrollbars remain visible on any scrollable area */
+:root[data-theme='dark'],
+:root[data-theme='dark'] *,
+[data-theme='dark'],
+[data-theme='dark'] * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--vi-scrollbar-thumb, #{tokens.$border-03})
+    var(--vi-scrollbar-track, transparent);
+}

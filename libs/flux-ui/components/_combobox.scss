@@ -7,6 +7,7 @@
  */
 
 @use '../styles/variables' as tokens;
+@use '../styles/scrollbar' as scrollbar;
 
 @layer components {
   // -------------------------------------------------------------------------
@@ -211,6 +212,7 @@
     height: var(--vi-combobox-listbox-height, auto);
     max-height: var(--vi-combobox-listbox-max-height, 280px);
     overflow-y: auto;
+    @include scrollbar.vi-scrollbar;
     background-color: var(
       --vi-combobox-listbox-background,
       #{tokens.$layer-01}
@@ -284,9 +286,9 @@
     &.is-selected {
       background-color: var(
         --vi-combobox-option-selected-bg,
-        #{tokens.$layer-02}
+        #{tokens.$bg-info}
       );
-      color: var(--vi-combobox-option-selected-color, #{tokens.$color-primary});
+      color: var(--vi-combobox-option-selected-color, #{tokens.$text-primary});
       font-weight: #{tokens.$font-weight-semibold};
     }
 
