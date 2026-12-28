@@ -89,6 +89,9 @@ export class ViButton extends FocusableMixin(ViElement) {
   /** Disables the button. */
   @property({ type: Boolean, reflect: true }) accessor disabled = false;
 
+  /** Displays an inline loading spinner and prevents interaction. */
+  @property({ type: Boolean, reflect: true }) accessor loading = false;
+
   /** The button type — 'button', 'submit', or 'reset'. Forwarded to the inner native button. */
   @property({ type: String, reflect: true }) accessor type:
     | 'button'
@@ -97,6 +100,16 @@ export class ViButton extends FocusableMixin(ViElement) {
 
   /** Accessible label forwarded to the inner native button. */
   @property({ attribute: 'aria-label' }) override accessor ariaLabel:
+    | string
+    | null = null;
+
+  /** Forwarded to the inner native button for menu/dialog trigger semantics. */
+  @property({ attribute: 'aria-haspopup' }) accessor ariaHasPopup:
+    | string
+    | null = null;
+
+  /** Forwarded to the inner native button to announce popup open/closed state. */
+  @property({ attribute: 'aria-expanded' }) accessor ariaExpanded:
     | string
     | null = null;
 
@@ -123,7 +136,7 @@ export class ViButton extends FocusableMixin(ViElement) {
   }
 
   private onClick(event: MouseEvent): void {
-    if (this.disabled) {
+    if (this.disabled || this.loading) {
       event.preventDefault();
       event.stopImmediatePropagation();
       return;
@@ -150,7 +163,8 @@ export class ViButton extends FocusableMixin(ViElement) {
   }
 
   override render(): TemplateResult {
-    const { _hasIcon, disabled, onClick, onIconSlotChange } = this;
+    const { _hasIcon, disabled, loading, onClick, onIconSlotChange } = this;
+    const isDisabled = disabled || loading;
 
     return html`
       <button
@@ -158,15 +172,25 @@ export class ViButton extends FocusableMixin(ViElement) {
         part="button"
         type=${this.type}
         tabindex="0"
-        ?disabled=${disabled}
+        ?disabled=${isDisabled}
+        aria-busy=${loading ? 'true' : nothing}
         aria-label=${this.ariaLabel ?? nothing}
+        aria-haspopup=${this.ariaHasPopup ?? nothing}
+        aria-expanded=${this.ariaExpanded ?? nothing}
         @click=${onClick}
       >
+        ${loading
+          ? html`<span
+              class="button-spinner"
+              part="spinner"
+              aria-hidden="true"
+            ></span>`
+          : nothing}
         <slot
           name="icon"
           class="icon"
           part="icon"
-          ?hidden=${!_hasIcon}
+          ?hidden=${!_hasIcon || loading}
           @slotchange=${onIconSlotChange}
         ></slot>
         <span part="label" class="label"><slot></slot></span>

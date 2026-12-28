@@ -3,6 +3,7 @@ import { customElement, property } from 'lit/decorators.js';
 import { ViElement } from '../base/vi-element.js';
 import dropdownStyles from './vi-dropdown.scss?inline';
 import type { Placement } from '@floating-ui/dom';
+import type { ViMenu } from '../menu/vi-menu.js';
 import '../popover/index.js';
 
 /**
@@ -31,6 +32,10 @@ export class ViDropdown extends ViElement {
     | 'focus'
     | 'contextmenu' = 'click';
   @property({ type: Boolean, reflect: true }) accessor open = false;
+  @property({ type: String, reflect: true })
+  accessor strategy: 'absolute' | 'fixed' = 'fixed';
+
+  private _focusEdgeOnOpen: 'first' | 'last' | null = null;
 
   override connectedCallback() {
     super.connectedCallback();
@@ -42,27 +47,60 @@ export class ViDropdown extends ViElement {
     this.removeEventListener('keydown', this._handleKeyDown);
   }
 
+  private _isFocusInMenu(e: KeyboardEvent): boolean {
+    return e
+      .composedPath()
+      .some(
+        (node) => node instanceof HTMLElement && node.tagName === 'VI-MENU',
+      );
+  }
+
+  private _focusMenuEdge(edge: 'first' | 'last'): void {
+    const menu = this.querySelector('vi-menu') as ViMenu | null;
+    if (!menu) return;
+    if (edge === 'last' && typeof menu.focusLastItem === 'function') {
+      menu.focusLastItem();
+    } else if (typeof menu.focusFirstItem === 'function') {
+      menu.focusFirstItem();
+    } else {
+      const selector = 'vi-menu-item:not([disabled])';
+      const items = menu.querySelectorAll(selector);
+      const target = (
+        edge === 'last' ? items[items.length - 1] : items[0]
+      ) as HTMLElement | undefined;
+      target?.focus();
+    }
+  }
+
   private _handleKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'ArrowDown') {
-      // If focus is already inside the menu, let the menu handle it
-      if (document.activeElement?.closest('vi-menu')) return;
+    if (this._isFocusInMenu(e)) return;
 
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
-      if (!this.open) this.open = true;
+      const edge: 'first' | 'last' = e.key === 'ArrowUp' ? 'last' : 'first';
+      if (this.open) {
+        this._focusMenuEdge(edge);
+      } else {
+        this._focusEdgeOnOpen = edge;
+        this.open = true;
+      }
+      return;
+    }
 
-      // Wait for popover and menu to render/display
-      setTimeout(() => {
-        const menu = this.querySelector('vi-menu');
-        const firstItem = menu?.querySelector(
-          'vi-menu-item:not([disabled])',
-        ) as HTMLElement;
-        firstItem?.focus();
-      }, 10);
+    if ((e.key === 'Enter' || e.key === ' ') && !this.open) {
+      this._focusEdgeOnOpen = 'first';
     }
   };
 
   private _handleShow = () => {
     this.open = true;
+    const edge = this._focusEdgeOnOpen;
+    this._focusEdgeOnOpen = null;
+    if (edge) {
+      requestAnimationFrame(() => {
+        if (this.open) this._focusMenuEdge(edge);
+      });
+    }
     this.dispatchEvent(
       new CustomEvent('vi-dropdown-open-change', {
         detail: { open: true },
@@ -73,6 +111,7 @@ export class ViDropdown extends ViElement {
   };
 
   private _handleHide = () => {
+    this._focusEdgeOnOpen = null;
     this.open = false;
     this.dispatchEvent(
       new CustomEvent('vi-dropdown-open-change', {
@@ -91,6 +130,8 @@ export class ViDropdown extends ViElement {
     return html`
       <vi-popover
         class="vi-dropdown-popover"
+        panel-role=""
+        .strategy=${this.strategy}
         .placement=${this.placement}
         .trigger=${this.trigger}
         ?open=${this.open}

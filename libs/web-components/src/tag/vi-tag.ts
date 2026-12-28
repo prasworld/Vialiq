@@ -1,5 +1,5 @@
 import { css, html, nothing, unsafeCSS, type TemplateResult } from 'lit';
-import { customElement, property } from 'lit/decorators.js';
+import { customElement, property, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { ViElement } from '../base/vi-element.js';
 import tagStyles from './vi-tag.scss?inline';
@@ -93,6 +93,9 @@ export class ViTag extends ViElement {
   /** Disable interactions */
   @property({ type: Boolean, reflect: true }) accessor disabled = false;
 
+  @state() private accessor _hasAvatar = false;
+  @state() private accessor _hasIcon = false;
+
   private static _iconsRegistered = false;
 
   override connectedCallback(): void {
@@ -139,6 +142,16 @@ export class ViTag extends ViElement {
 
   private _handleSlotChange(): void {
     this.requestUpdate();
+  }
+
+  private _handleAvatarSlotChange(e: Event): void {
+    const slot = e.target as HTMLSlotElement;
+    this._hasAvatar = slot.assignedNodes({ flatten: true }).length > 0;
+  }
+
+  private _handleIconSlotChange(e: Event): void {
+    const slot = e.target as HTMLSlotElement;
+    this._hasIcon = slot.assignedNodes({ flatten: true }).length > 0;
   }
 
   private _fireRemoveEvent(): void {
@@ -198,11 +211,14 @@ export class ViTag extends ViElement {
                 </span>
               `
             : ''}
-          <span part="avatar" class="tag-avatar">
-            <slot name="avatar"></slot>
+          <span part="avatar" class="tag-avatar" ?hidden=${!this._hasAvatar}>
+            <slot
+              name="avatar"
+              @slotchange=${this._handleAvatarSlotChange}
+            ></slot>
           </span>
-          <span part="icon" class="tag-icon">
-            <slot name="icon"></slot>
+          <span part="icon" class="tag-icon" ?hidden=${!this._hasIcon}>
+            <slot name="icon" @slotchange=${this._handleIconSlotChange}></slot>
           </span>
           <span part="label" class="tag-label">
             <slot @slotchange=${this._handleSlotChange}></slot>

@@ -1,0 +1,26 @@
+@use '@vialiq/flux-ui/components/list';
+
+:host {
+  display: block;
+  width: 100%;
+  height: var(--vi-list-height, auto);
+  box-sizing: border-box;
+}
+
+:host([hidden]) {
+  display: none !important;
+}
+
+.vi-list {
+  height: 100%;
+}
+
+.vi-list__items {
+  position: relative;
+  width: 100%;
+  flex-shrink: 0;
+}
+
+[hidden] {
+  display: none !important;
+}

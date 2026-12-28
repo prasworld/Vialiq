@@ -30,6 +30,9 @@ const meta: Meta = {
     disabled: {
       control: 'boolean',
     },
+    loading: {
+      control: 'boolean',
+    },
     iconOnly: {
       name: 'icon-only',
       control: 'boolean',
@@ -52,6 +55,7 @@ export const Button: Story = {
     size: 'md',
     iconPlacement: 'none',
     disabled: false,
+    loading: false,
     iconOnly: false,
     fullWidth: false,
     label: 'Action',
@@ -66,6 +70,7 @@ export const Button: Story = {
         size=${args.size}
         icon-placement=${placement === 'none' ? 'start' : placement}
         ?disabled=${args.disabled}
+        ?loading=${args.loading}
         ?icon-only=${args.iconOnly}
         ?full-width=${args.fullWidth}
       >
@@ -84,6 +89,7 @@ export const IconOnly: Story = {
     variant: 'primary',
     size: 'md',
     disabled: false,
+    loading: false,
     label: 'Confirm', // used as aria-label on the host
   },
   argTypes: {
