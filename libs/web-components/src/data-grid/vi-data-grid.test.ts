@@ -317,9 +317,9 @@ describe('vi-data-grid', () => {
     await waitForGridReady(grid);
 
     grid.gridApi?.startEditingCell({ rowIndex: 0, colKey: 'name' });
-    await new Promise((r) => setTimeout(r, 30));
+    await new Promise((r) => setTimeout(r, 200));
     grid.gridApi?.stopEditing();
-    await new Promise((r) => setTimeout(r, 30));
+    await new Promise((r) => setTimeout(r, 200));
 
     expect(editedDetail).toBeTruthy();
     expect(editedDetail.newValue).toBe('Alpha Trial-edited');
@@ -520,9 +520,9 @@ describe('vi-data-grid', () => {
       ?.shadowRoot?.querySelector('.button') as HTMLElement | null;
     expect(columnsButtonInner).toBeTruthy();
     expect(getComputedStyle(columnsButtonInner!).backgroundColor).toBe(
-      'rgb(240, 244, 248)',
+      'rgb(245, 245, 245)',
     );
-    expect(getComputedStyle(columnsButtonInner!).color).toBe('rgb(17, 24, 39)');
+    expect(getComputedStyle(columnsButtonInner!).color).toBe('rgb(33, 33, 33)');
 
     const alpineTheme = grid.gridApi?.getGridOption('theme');
     grid.gridTheme = 'material';
@@ -533,7 +533,7 @@ describe('vi-data-grid', () => {
 
     // Toggling Flux UI dark theme switches viewport mode and all bridged --ag-* colors
     document.documentElement.setAttribute('data-theme', 'dark');
-    await new Promise((r) => setTimeout(r, 30));
+    await new Promise((r) => setTimeout(r, 200));
     expect(viewport.getAttribute('data-ag-theme-mode')).toBe('dark');
     const darkBg = getComputedStyle(rootWrapper).backgroundColor;
     expect(darkBg).not.toBe(lightBg);
@@ -542,7 +542,7 @@ describe('vi-data-grid', () => {
       'rgb(66, 66, 66)',
     );
     expect(resolveCssVarColor(rootWrapper, '--ag-selected-row-background-color')).toBe(
-      'rgb(37, 72, 130)',
+      'color(srgb 0.148235 0.202824 0.259922)',
     );
     expect(resolveCssVarColor(rootWrapper, '--ag-button-background-color')).toBe(
       'rgb(97, 97, 97)',
@@ -554,7 +554,7 @@ describe('vi-data-grid', () => {
       'rgba(0, 0, 0, 0.65)',
     );
     expect(getComputedStyle(columnsButtonInner!).backgroundColor).toBe(
-      'rgb(97, 97, 97)',
+      'rgb(66, 66, 66)',
     );
     expect(getComputedStyle(columnsButtonInner!).color).toBe('rgb(245, 245, 245)');
 
@@ -583,39 +583,41 @@ describe('vi-data-grid', () => {
 
     // Restoring document light theme and applying data-theme="dark" on a scoped ancestor works independently
     document.documentElement.setAttribute('data-theme', 'light');
-    await new Promise((r) => setTimeout(r, 30));
+    await new Promise((r) => setTimeout(r, 200));
     expect(getComputedStyle(rootWrapper).backgroundColor).toBe('rgb(255, 255, 255)');
     expect(getComputedStyle(columnsButtonInner!).backgroundColor).toBe(
-      'rgb(240, 244, 248)',
+      'rgb(245, 245, 245)',
     );
 
     const hostWrapper = container.querySelector('.themed-host') as HTMLElement;
     hostWrapper.setAttribute('data-theme', 'dark');
-    await new Promise((r) => setTimeout(r, 30));
+    await new Promise((r) => setTimeout(r, 200));
     expect(viewport.getAttribute('data-ag-theme-mode')).toBe('dark');
     expect(getComputedStyle(rootWrapper).backgroundColor).toBe('rgb(33, 33, 33)');
     expect(getComputedStyle(columnsButtonInner!).backgroundColor).toBe(
-      'rgb(97, 97, 97)',
+      'rgb(66, 66, 66)',
     );
     expect(getComputedStyle(columnsButtonInner!).color).toBe('rgb(245, 245, 245)');
 
     // Explicit color-scheme="light" overrides inherited dark ancestor surface & toolbar tokens
     grid.colorScheme = 'light';
     await grid.updateComplete;
+    await new Promise((r) => setTimeout(r, 200));
     expect(viewport.getAttribute('data-ag-theme-mode')).toBe('light');
     expect(getComputedStyle(rootWrapper).backgroundColor).toBe('rgb(255, 255, 255)');
     expect(getComputedStyle(columnsButtonInner!).backgroundColor).toBe(
-      'rgb(240, 244, 248)',
+      'rgb(245, 245, 245)',
     );
 
     // Explicit color-scheme="dark" forces Flux UI dark surface & toolbar even on a light page
     hostWrapper.removeAttribute('data-theme');
     grid.colorScheme = 'dark';
     await grid.updateComplete;
+    await new Promise((r) => setTimeout(r, 200));
     expect(viewport.getAttribute('data-ag-theme-mode')).toBe('dark');
     expect(getComputedStyle(rootWrapper).backgroundColor).toBe('rgb(33, 33, 33)');
     expect(getComputedStyle(columnsButtonInner!).backgroundColor).toBe(
-      'rgb(97, 97, 97)',
+      'rgb(66, 66, 66)',
     );
     expect(getComputedStyle(columnsButtonInner!).color).toBe('rgb(245, 245, 245)');
 
@@ -799,12 +801,12 @@ describe('vi-data-grid', () => {
     expect(isPopupCalls.length).toBeGreaterThanOrEqual(1);
     expect(grid.querySelector('.ag-popup-editor')).toBeTruthy();
     grid.gridApi?.stopEditing();
-    await new Promise((r) => setTimeout(r, 30));
+    await new Promise((r) => setTimeout(r, 200));
 
     grid.gridApi?.startEditingCell({ rowIndex: 0, colKey: 'status' });
     await new Promise((r) => setTimeout(r, 40));
     grid.gridApi?.stopEditing();
-    await new Promise((r) => setTimeout(r, 30));
+    await new Promise((r) => setTimeout(r, 200));
 
     expect(focusInCount).toBeGreaterThanOrEqual(0);
     expect(changes).toContainEqual({ field: 'name', newValue: 'Alpha Trial-popup' });

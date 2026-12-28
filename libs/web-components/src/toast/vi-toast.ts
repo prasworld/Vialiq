@@ -21,7 +21,7 @@ registerIcons([
   xIcon,
 ]);
 
-export type ToastVariant = 'info' | 'success' | 'warning' | 'danger';
+export type ToastVariant = 'info' | 'success' | 'warning' | 'danger' | 'neutral';
 
 export interface ToastAction {
   label: string;

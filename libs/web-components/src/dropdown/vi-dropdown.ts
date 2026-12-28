@@ -94,7 +94,8 @@ export class ViDropdown extends ViElement {
 
   private _handleShow = () => {
     this.open = true;
-    const edge = this._focusEdgeOnOpen;
+    const edge =
+      this._focusEdgeOnOpen ?? (this.trigger === 'hover' ? null : 'first');
     this._focusEdgeOnOpen = null;
     if (edge) {
       requestAnimationFrame(() => {

@@ -30,6 +30,8 @@ export class ViListItem extends ViElement {
   @property({ type: Boolean, reflect: true }) accessor disabled = false;
   @property({ type: Boolean, reflect: true }) accessor split = false;
   @property({ type: Boolean, reflect: true }) accessor bordered = false;
+  /** Controlled tab stop for roving tabindex inside a `<vi-list>` listbox. */
+  @property({ attribute: false }) accessor tabStop: number | undefined;
   /** Record object / arbitrary metadata emitted in `vi-list-item-click` detail. */
   @property({ attribute: false }) accessor data: unknown;
 
@@ -139,7 +141,9 @@ export class ViListItem extends ViElement {
       <div
         class=${classMap(classes)}
         part="item"
-        tabindex=${this.clickable && !this.disabled ? '0' : nothing}
+        tabindex=${this.clickable && !this.disabled
+          ? String(this.tabStop ?? 0)
+          : nothing}
         aria-disabled=${this.disabled ? 'true' : nothing}
         @click=${this._handleClick}
         @keydown=${this._handleKeyDown}

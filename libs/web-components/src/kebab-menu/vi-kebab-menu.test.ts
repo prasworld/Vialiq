@@ -124,6 +124,34 @@ describe('vi-kebab-menu', () => {
     expect(el.open).toBe(false);
   });
 
+  it('should emit vi-kebab-menu-open-change with { open: false } when an item is selected', async () => {
+    const openChanges: boolean[] = [];
+    render(
+      html`
+        <vi-kebab-menu
+          aria-label="Tenant actions"
+          .items=${SAMPLE_ITEMS}
+          ?open=${true}
+          @vi-kebab-menu-open-change=${(e: CustomEvent<{ open: boolean }>) => {
+            openChanges.push(e.detail.open);
+          }}
+        ></vi-kebab-menu>
+      `,
+      container,
+    );
+
+    const el = container.querySelector('vi-kebab-menu') as ViKebabMenu;
+    await waitForTree(el);
+
+    const firstItem = el.shadowRoot?.querySelector('vi-menu-item') as HTMLElement;
+    const li = firstItem.shadowRoot?.querySelector('li');
+    li?.click();
+    await el.updateComplete;
+
+    expect(el.open).toBe(false);
+    expect(openChanges).toContain(false);
+  });
+
   it('should open with ArrowDown, navigate with arrows inside Shadow DOM, and close with Escape', async () => {
     render(
       html`

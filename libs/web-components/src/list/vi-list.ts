@@ -84,9 +84,11 @@ export class ViList<T = unknown> extends ViElement {
   @state() private accessor _hasFooter = false;
   @state() private accessor _hasLoadMore = false;
   @state() private accessor _hasSlottedItems = false;
+  @state() private accessor _hasClickableItems = false;
 
   private _lastScrollTop = 0;
   private _lastEmitTimestamp = 0;
+  private _activeItemId = '';
 
   private get _scrollConfig(): Required<ViListInfiniteScrollConfig> {
     return {
@@ -118,7 +120,12 @@ export class ViList<T = unknown> extends ViElement {
   }
 
   private get _isSelectionActive(): boolean {
-    return this.multiple || Boolean(this.selectedId) || this.selectedIds.length > 0;
+    return (
+      this._hasClickableItems ||
+      this.multiple ||
+      Boolean(this.selectedId) ||
+      this.selectedIds.length > 0
+    );
   }
 
   private _isItemSelected(id: string): boolean {
@@ -128,8 +135,48 @@ export class ViList<T = unknown> extends ViElement {
       : id === this.selectedId;
   }
 
+  private _syncRovingTabIndex(
+    elements: Array<
+      HTMLElement & {
+        clickable?: boolean;
+        disabled?: boolean;
+        tabStop?: number;
+      }
+    >,
+  ): void {
+    const focusable = elements.filter((el) => el.clickable && !el.disabled);
+    if (!focusable.length) return;
+    if (!this._isSelectionActive) {
+      for (const el of focusable) {
+        el.tabStop = undefined;
+      }
+      return;
+    }
+    const activeId = focusable.some((el) => el.id === this._activeItemId)
+      ? this._activeItemId
+      : focusable.some((el) => el.id === this.selectedId)
+        ? this.selectedId
+        : focusable[0].id;
+    this._activeItemId = activeId;
+    for (const el of focusable) {
+      el.tabStop = el.id === activeId ? 0 : -1;
+    }
+  }
+
   private _syncSlottedItems(elements: Element[]): void {
     const selectionActive = this._isSelectionActive;
+    const listItems: Array<
+      HTMLElement & {
+        size?: ListSize;
+        split?: boolean;
+        bordered?: boolean;
+        selected?: boolean;
+        selectable?: boolean;
+        clickable?: boolean;
+        disabled?: boolean;
+        tabStop?: number;
+      }
+    > = [];
     for (const el of elements) {
       if (el.tagName === 'VI-LIST-ITEM') {
         const item = el as HTMLElement & {
@@ -138,6 +185,9 @@ export class ViList<T = unknown> extends ViElement {
           bordered?: boolean;
           selected?: boolean;
           selectable?: boolean;
+          clickable?: boolean;
+          disabled?: boolean;
+          tabStop?: number;
         };
         if (this.layout === 'grid') {
           item.split = false;
@@ -149,8 +199,14 @@ export class ViList<T = unknown> extends ViElement {
         item.size = this.size;
         item.selectable = selectionActive;
         item.selected = this._isItemSelected(item.id);
+        listItems.push(item);
       }
     }
+    const hasClickable = listItems.some((item) => Boolean(item.clickable));
+    if (hasClickable !== this._hasClickableItems) {
+      this._hasClickableItems = hasClickable;
+    }
+    this._syncRovingTabIndex(listItems);
   }
 
   private _syncShadowItems(): void {
@@ -158,11 +214,35 @@ export class ViList<T = unknown> extends ViElement {
     const selectionActive = this._isSelectionActive;
     const shadowItems = Array.from(
       this.shadowRoot.querySelectorAll('vi-list-item'),
-    ) as Array<HTMLElement & { selected?: boolean; selectable?: boolean }>;
+    ) as Array<
+      HTMLElement & {
+        size?: ListSize;
+        split?: boolean;
+        bordered?: boolean;
+        selected?: boolean;
+        selectable?: boolean;
+        clickable?: boolean;
+        disabled?: boolean;
+        tabStop?: number;
+      }
+    >;
+    const hasClickable = shadowItems.some((item) => Boolean(item.clickable));
+    if (hasClickable !== this._hasClickableItems) {
+      this._hasClickableItems = hasClickable;
+    }
     for (const item of shadowItems) {
-      item.selectable = selectionActive;
+      if (this.layout === 'grid') {
+        item.split = false;
+        item.bordered = true;
+      } else {
+        item.split = this.split;
+        item.bordered = false;
+      }
+      item.size = this.size;
+      item.selectable = selectionActive || hasClickable;
       item.selected = this._isItemSelected(item.id);
     }
+    this._syncRovingTabIndex(shadowItems);
   }
 
   private _handleRangeChanged = (): void => {
@@ -290,7 +370,22 @@ export class ViList<T = unknown> extends ViElement {
   }
 
   private _handleListKeyDown = (e: KeyboardEvent): void => {
+    if (e.defaultPrevented) return;
     if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+    if (
+      e
+        .composedPath()
+        .some(
+          (node) =>
+            node instanceof HTMLElement &&
+            (node.getAttribute('slot') === 'actions' ||
+              node.getAttribute('role') === 'menu' ||
+              node.tagName === 'VI-MENU' ||
+              node.tagName === 'VI-KEBAB-MENU'),
+        )
+    ) {
+      return;
+    }
     const items = this._getFocusableItems();
     if (!items.length) return;
 
@@ -328,8 +423,56 @@ export class ViList<T = unknown> extends ViElement {
 
     let targetIndex = 0;
     if (e.key === 'ArrowDown') {
+      if (this.virtualized && currentIndex === items.length - 1) {
+        const scroller = this.scrollContainer;
+        const rowHeight = currentItem?.getBoundingClientRect().height || 64;
+        if (scroller && scroller.scrollTop + scroller.clientHeight < scroller.scrollHeight) {
+          scroller.scrollTop += rowHeight;
+          scroller.dispatchEvent(new Event('scroll'));
+          requestAnimationFrame(() => {
+            const mounted = this._getFocusableItems();
+            const currentPos = currentItem ? mounted.indexOf(currentItem) : -1;
+            const next =
+              currentPos >= 0 && currentPos < mounted.length - 1
+                ? mounted[currentPos + 1]
+                : mounted[mounted.length - 1];
+            if (next) {
+              this._activeItemId = next.id;
+              this._syncRovingTabIndex(mounted);
+              const inner = next.shadowRoot?.querySelector(
+                '.vi-list-item',
+              ) as HTMLElement | null;
+              (inner ?? next).focus();
+            }
+          });
+          return;
+        }
+      }
       targetIndex = currentIndex < items.length - 1 ? currentIndex + 1 : 0;
     } else if (e.key === 'ArrowUp') {
+      if (this.virtualized && currentIndex === 0) {
+        const scroller = this.scrollContainer;
+        const rowHeight = currentItem?.getBoundingClientRect().height || 64;
+        if (scroller && scroller.scrollTop > 0) {
+          scroller.scrollTop = Math.max(0, scroller.scrollTop - rowHeight);
+          scroller.dispatchEvent(new Event('scroll'));
+          requestAnimationFrame(() => {
+            const mounted = this._getFocusableItems();
+            const currentPos = currentItem ? mounted.indexOf(currentItem) : -1;
+            const prev =
+              currentPos > 0 ? mounted[currentPos - 1] : mounted[0];
+            if (prev) {
+              this._activeItemId = prev.id;
+              this._syncRovingTabIndex(mounted);
+              const inner = prev.shadowRoot?.querySelector(
+                '.vi-list-item',
+              ) as HTMLElement | null;
+              (inner ?? prev).focus();
+            }
+          });
+          return;
+        }
+      }
       targetIndex = currentIndex > 0 ? currentIndex - 1 : items.length - 1;
     } else if (e.key === 'Home') {
       targetIndex = 0;
@@ -338,6 +481,10 @@ export class ViList<T = unknown> extends ViElement {
     }
 
     const target = items[targetIndex];
+    if (target) {
+      this._activeItemId = target.id;
+      this._syncRovingTabIndex(items);
+    }
     const inner = target?.shadowRoot?.querySelector(
       '.vi-list-item',
     ) as HTMLElement | null;
@@ -367,23 +514,34 @@ export class ViList<T = unknown> extends ViElement {
     }
 
     if (isDataMode && this.items!.length > 0) {
-      const renderItem = (item: T, index: number) =>
-        this.itemTemplate
-          ? this.itemTemplate(item, index)
-          : html`
-              <vi-list-item
-                size=${this.size}
-                ?split=${this.layout === 'vertical' && this.split}
-                ?bordered=${this.layout === 'grid'}
-              >
-                ${String(item)}
-              </vi-list-item>
-            `;
+      const renderItem = (item: T, index: number) => {
+        if (this.itemTemplate) {
+          return this.itemTemplate(item, index);
+        }
+        const itemId =
+          item && typeof item === 'object' && 'id' in item
+            ? String((item as { id: unknown }).id)
+            : `vi-list-item-${index}`;
+        return html`
+          <vi-list-item
+            id=${itemId}
+            .data=${item}
+            size=${this.size}
+            ?clickable=${this._isSelectionActive}
+            ?split=${this.layout === 'vertical' && this.split}
+            ?bordered=${this.layout === 'grid'}
+          >
+            ${String(item)}
+          </vi-list-item>
+        `;
+      };
 
       return html`
         <div
           class="vi-list__items"
           role=${this._isSelectionActive ? 'listbox' : 'list'}
+          aria-label=${this.ariaLabel || this.getAttribute('aria-label') || nothing}
+          aria-labelledby=${this.getAttribute('aria-labelledby') || nothing}
           aria-multiselectable=${this._isSelectionActive && this.multiple
             ? 'true'
             : nothing}
@@ -413,6 +571,8 @@ export class ViList<T = unknown> extends ViElement {
       <div
         class="vi-list__items"
         role=${this._isSelectionActive ? 'listbox' : 'list'}
+        aria-label=${this.ariaLabel || this.getAttribute('aria-label') || nothing}
+        aria-labelledby=${this.getAttribute('aria-labelledby') || nothing}
         aria-multiselectable=${this._isSelectionActive && this.multiple
           ? 'true'
           : nothing}
@@ -447,11 +607,7 @@ export class ViList<T = unknown> extends ViElement {
 
     return html`
       <div class=${classMap(classes)} style=${styleMap(hostStyle)} part="list">
-        <div
-          class="vi-list__header"
-          part="header"
-          ?hidden=${!this._hasHeader}
-        >
+        <div class="vi-list__header" part="header" ?hidden=${!this._hasHeader}>
           <slot
             name="header"
             @slotchange=${this._handleHeaderSlotChange}
@@ -467,7 +623,6 @@ export class ViList<T = unknown> extends ViElement {
           @vi-list-item-click=${this._handleItemClick}
         >
           ${this._renderBodyContent()}
-
           ${cfg.enabled && cfg.loading
             ? html`
                 <div class="vi-list__loading-inline" part="loading-more">
@@ -489,11 +644,7 @@ export class ViList<T = unknown> extends ViElement {
           </div>
         </div>
 
-        <div
-          class="vi-list__footer"
-          part="footer"
-          ?hidden=${!this._hasFooter}
-        >
+        <div class="vi-list__footer" part="footer" ?hidden=${!this._hasFooter}>
           <slot
             name="footer"
             @slotchange=${this._handleFooterSlotChange}

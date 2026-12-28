@@ -100,7 +100,19 @@ export class ViKebabMenu extends ViElement {
     // Restore focus before emitting selection so if a consumer opens a modal
     // or drawer and moves focus there, the consumer's focus wins.
     this._restoreTriggerFocusIfInsideMenu();
-    this.open = false;
+    if (this.open) {
+      this.open = false;
+      this.dispatchEvent(
+        new CustomEvent<ViKebabMenuOpenChangeDetail>(
+          'vi-kebab-menu-open-change',
+          {
+            detail: { open: false },
+            bubbles: true,
+            composed: true,
+          },
+        ),
+      );
+    }
     this.dispatchEvent(
       new CustomEvent<ViKebabMenuSelectDetail>('vi-kebab-menu-select', {
         detail: { id, item },

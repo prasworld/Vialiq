@@ -117,13 +117,17 @@ export class ViButton extends FocusableMixin(ViElement) {
 
   override updated(changed: PropertyValues): void {
     super.updated(changed);
-    if (changed.has('disabled')) {
-      if (this.disabled) {
-        // Becoming disabled — always remove from tab order.
+    if (changed.has('disabled') || changed.has('loading')) {
+      const isInert = this.disabled || this.loading;
+      const hadRealPrev =
+        (changed.has('disabled') && changed.get('disabled') !== undefined) ||
+        (changed.has('loading') && changed.get('loading') !== undefined);
+      if (isInert) {
+        // Becoming disabled or loading — always remove from tab order.
         this._setHostFocusable(false);
-      } else if (changed.get('disabled') !== undefined) {
-        // Transitioning from a real disabled state back to enabled.
-        // Skip when old value is `undefined` (first render) — connectedCallback
+      } else if (hadRealPrev) {
+        // Transitioning back from disabled/loading to enabled.
+        // Skip when old values are `undefined` (first render) — connectedCallback
         // already set the correct tabIndex, respecting any consumer tabindex attr.
         this._setHostFocusable(true);
       }

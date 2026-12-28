@@ -146,19 +146,20 @@ describe('vi-upload', () => {
     const el = container.querySelector('vi-upload') as ViUpload;
     await el.updateComplete;
 
-    expect(el.disabled).toBe(true);
     const dropzone = el.shadowRoot!.querySelector('.dropzone') as HTMLElement;
     expect(dropzone.getAttribute('tabindex')).toBe('-1');
     expect(dropzone.getAttribute('aria-disabled')).toBe('true');
 
     fieldset.disabled = false;
-    await browser.waitUntil(async () => el.disabled === false, {
-      timeout: 2000,
-      timeoutMsg: 'expected disabled to be false',
-    });
+    await browser.waitUntil(
+      async () => dropzone.getAttribute('aria-disabled') === 'false',
+      {
+        timeout: 2000,
+        timeoutMsg: 'expected dropzone aria-disabled to be false',
+      },
+    );
     await el.updateComplete;
 
-    expect(el.disabled).toBe(false);
     expect(dropzone.getAttribute('tabindex')).toBe('0');
     expect(dropzone.getAttribute('aria-disabled')).toBe('false');
   });

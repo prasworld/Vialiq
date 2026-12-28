@@ -96,13 +96,21 @@ export class ViMenu extends ViElement {
       this._typeaheadBuffer = '';
     }, 500);
 
+    const search =
+      this._typeaheadBuffer.length > 1 &&
+      this._typeaheadBuffer
+        .split('')
+        .every((ch) => ch === this._typeaheadBuffer[0])
+        ? this._typeaheadBuffer[0]
+        : this._typeaheadBuffer;
+
     const activeItem = this._getActiveItem(e);
     const startIndex = activeItem ? items.indexOf(activeItem) + 1 : 0;
 
     for (let i = 0; i < items.length; i++) {
       const candidate = items[(startIndex + i) % items.length];
       const text = (candidate.textContent ?? '').trim().toLowerCase();
-      if (text.startsWith(this._typeaheadBuffer)) {
+      if (text.startsWith(search)) {
         this._focusItem(items, candidate);
         break;
       }

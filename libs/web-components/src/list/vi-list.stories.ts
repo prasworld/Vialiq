@@ -351,3 +351,67 @@ export const MultipleSelection: Story = {
     `;
   },
 };
+
+export const CustomItemTemplateKeyboard: Story = {
+  name: 'Custom Item Template (Keyboard & Actions)',
+  render: () => {
+    const items = makePageItems(1, 5);
+    const menuItems = [
+      { id: 'view', label: 'View details' },
+      { id: 'edit', label: 'Edit site' },
+      { id: 'assign', label: 'Assign investigators' },
+      { id: 'export', label: 'Export subjects' },
+      { id: 'audit', label: 'View audit log' },
+      { id: 'lock', label: 'Lock site', disabled: true },
+      { id: 'divider-1', label: '', divider: true },
+      { id: 'archive', label: 'Archive', danger: true },
+    ];
+    return html`
+      <div style="max-width: 640px; display: grid; gap: 12px;">
+        <div
+          id="custom-template-kb-output"
+          style="font-size: 13px; color: var(--vi-text-secondary); padding: 8px 12px; border: 1px solid var(--vi-border-02); border-radius: 6px;"
+        >
+          Use ArrowUp/ArrowDown/Home/End/Enter/Space on rows, or open a row's kebab menu to verify arrows stay inside the menu.
+        </div>
+        <vi-list
+          bordered
+          .items=${items}
+          .itemTemplate=${(item: SiteItem) => html`
+            <vi-list-item id=${item.id} .data=${item} clickable>
+              <vi-list-item-meta
+                heading=${item.name}
+                description=${`${item.region} · ${item.subjects} subjects`}
+              ></vi-list-item-meta>
+              <vi-kebab-menu
+                slot="actions"
+                aria-label=${`Actions for ${item.name}`}
+                .items=${menuItems}
+                @vi-kebab-menu-select=${(
+                  e: CustomEvent<{ id: string }>,
+                ) => {
+                  const output = document.getElementById(
+                    'custom-template-kb-output',
+                  );
+                  if (output) {
+                    output.textContent = `Action "${e.detail.id}" triggered on ${item.name}`;
+                  }
+                }}
+              ></vi-kebab-menu>
+            </vi-list-item>
+          `}
+          @vi-list-selection-change=${(
+            e: CustomEvent<{ selectedId: string; data?: SiteItem }>,
+          ) => {
+            const output = document.getElementById(
+              'custom-template-kb-output',
+            );
+            if (output) {
+              output.textContent = `Selected row: ${e.detail.data?.name ?? e.detail.selectedId}`;
+            }
+          }}
+        ></vi-list>
+      </div>
+    `;
+  },
+};

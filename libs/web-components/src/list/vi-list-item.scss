@@ -5,8 +5,6 @@
   display: block;
   width: 100%;
   box-sizing: border-box;
-  content-visibility: auto;
-  contain-intrinsic-size: auto var(--vi-list-item-intrinsic-height, 64px);
 }
 
 :host([split]) {

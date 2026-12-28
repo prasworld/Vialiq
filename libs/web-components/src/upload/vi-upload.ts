@@ -153,8 +153,14 @@ export class ViUpload extends ViElement {
     this._updateFormValue();
   }
 
+  @state() private accessor _fieldsetDisabled = false;
+
+  private get _isDisabled(): boolean {
+    return this.disabled || this._fieldsetDisabled;
+  }
+
   formDisabledCallback(disabled: boolean): void {
-    this.disabled = disabled;
+    this._fieldsetDisabled = disabled;
   }
 
   private _updateFormValue(): void {
@@ -368,13 +374,13 @@ export class ViUpload extends ViElement {
         part="dropzone"
         role="button"
         class="${classMap(dropzoneClasses)}"
-        tabindex="${this.disabled ? -1 : 0}"
+        tabindex="${this._isDisabled ? -1 : 0}"
         @click="${this._onDropzoneClick}"
         @keydown="${this._onKeyDown}"
         @dragover="${this._onDragOver}"
         @dragleave="${this._onDragLeave}"
         @drop="${this._onDrop}"
-        aria-disabled="${this.disabled}"
+        aria-disabled="${this._isDisabled}"
         aria-label="${this._i18n.dropzoneText}"
       >
         <div class="icon-container">

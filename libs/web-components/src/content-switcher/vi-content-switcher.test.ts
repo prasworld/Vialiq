@@ -349,18 +349,16 @@ describe('vi-content-switcher', () => {
       ) as ViContentSwitcher;
       await host.updateComplete;
 
-      expect(host.disabled).toBe(true);
       const firstItem = document.getElementById('first') as ViSwitcherItem;
       expect(firstItem.tabIndex).toBe(-1);
 
       fieldset.disabled = false;
-      await browser.waitUntil(async () => host.disabled === false, {
+      await browser.waitUntil(async () => firstItem.tabIndex === 0, {
         timeout: 2000,
-        timeoutMsg: 'expected disabled to be false',
+        timeoutMsg: 'expected firstItem.tabIndex to be 0',
       });
       await host.updateComplete;
 
-      expect(host.disabled).toBe(false);
       expect(firstItem.tabIndex).toBe(0);
     });
   });

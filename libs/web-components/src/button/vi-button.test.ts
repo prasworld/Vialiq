@@ -415,6 +415,29 @@ describe('vi-button', () => {
       expect(activeId).toBe('after');
     });
 
+    it('should remove host from tab order when loading and restore consumer tabindex', async () => {
+      render(
+        html`<vi-button tabindex="3">Save</vi-button>`,
+        container,
+      );
+      const el = document.querySelector('vi-button') as ViButton;
+      await el.updateComplete;
+      expect(el.tabIndex).toBe(3);
+
+      el.loading = true;
+      await el.updateComplete;
+      expect(el.tabIndex).toBe(-1);
+
+      el.disabled = true;
+      el.loading = false;
+      await el.updateComplete;
+      expect(el.tabIndex).toBe(-1);
+
+      el.disabled = false;
+      await el.updateComplete;
+      expect(el.tabIndex).toBe(3);
+    });
+
     it('should apply aria-label to the host element for accessibility', async () => {
       render(
         html`<vi-button icon-only aria-label="Settings"></vi-button>`,

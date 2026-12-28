@@ -7,6 +7,7 @@ import {
   shift,
   offset,
   arrow,
+  size,
   autoUpdate,
   type ComputePositionConfig,
   type ReferenceElement,
@@ -355,8 +356,17 @@ export class ViPopover extends ViElement {
         placement: this.placement,
         middleware: [
           offset(8),
-          flip(),
+          flip({ padding: 8 }),
           shift({ padding: 8 }),
+          size({
+            padding: 8,
+            apply({ availableHeight, elements }) {
+              Object.assign(elements.floating.style, {
+                maxHeight: `${Math.max(120, availableHeight)}px`,
+                overflowY: 'auto',
+              });
+            },
+          }),
           ...(this._arrowEl ? [arrow({ element: this._arrowEl })] : []),
         ],
         ...this.popperOptions,
