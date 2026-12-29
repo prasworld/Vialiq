@@ -3137,6 +3137,9 @@ export interface ViListInfiniteScrollConfig {
 
 - Lists with `clickable` items (or `multiple`, `selectedId`, or non-empty `selectedIds`) expose `role="listbox"` (with `aria-multiselectable="true"` in `multiple` mode) and `role="option"` + `aria-selected` from initial render. Read-only lists use `role="list"` / `role="listitem"`.
 - **Roving `tabindex`:** only one option has `tabindex="0"` at a time; all others have `tabindex="-1"`.
+- **Action controls (`slot="actions"`):** `<vi-list>` automatically manages roving `tabindex` on `[slot="actions"]` controls so only the active row's actions are in the `Tab` order. Pressing `Tab` from the active row enters its action control(s), and pressing `Tab` past the last action exits the entire list without cycling into other rows.
+  - Built-in `<vi-kebab-menu>` and `<vi-button>` support this out of the box (including propagating `tabindex="-1"` to inner Shadow DOM `<button>` elements).
+  - If you place a **custom Shadow DOM component** inside `slot="actions"`, forward the standard HTML `tabindex` attribute to its inner focusable element (otherwise setting `tabIndex` on the host alone will not remove inner Shadow DOM elements from the `Tab` order).
 - **Keys:** `ArrowDown` / `ArrowUp` (advances and scrolls in `virtualized` mode), `Home` / `End`, `Enter` / `Space` (select/toggle). Keys originating inside `slot="actions"`, `role="menu"`, `<vi-menu>`, or `<vi-kebab-menu>` are ignored so nested menus keep full keyboard control.
 
 #### Examples
@@ -3406,6 +3409,92 @@ export class SitesListComponent {
     </vi-list-item>
   }
 </vi-list>
+```
+
+---
+
+### Tree ([vi-tree](./src/tree/vi-tree.ts))
+
+Hierarchical tree view (`<vi-tree>`) supporting expand/collapse, single & multiple selection, cascading checkboxes via `<vi-checkbox>` (with indeterminate state), `searchQuery` / `filterFn` filtering, `loadChildren` async lazy loading, `showLines` connector lines, `expandOnClick`, drag-and-drop reordering (`draggable-nodes` / `vi-tree-drop`), opt-in `@lit-labs/virtualizer` virtualization, and WAI-ARIA TreeView keyboard navigation.
+
+#### Properties & Attributes
+
+| Attribute | Property | Type | Default | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| — | `nodes` | `readonly ViTreeNode<T>[]` | `[]` | Hierarchical tree data (`id`, `label`, `children`, `hasChildren`, `disabled`, `selectable`, `checkable`, `icon`, `data`). |
+| — | `expandedIds` | `string[]` | `[]` | Currently expanded node IDs. |
+| `default-expand-all` | `defaultExpandAll` | `boolean` | `false` | Expands all branch nodes on initial data load. |
+| `selectable` | `selectable` | `boolean` | `true` | Enables node selection. |
+| `multiple` | `multiple` | `boolean` | `false` | Enables multi-node selection. |
+| `selected-id` | `selectedId` | `string` | `''` | Active selected node ID (single-select mode). |
+| — | `selectedIds` | `string[]` | `[]` | Selected node IDs (multi-select mode). |
+| `checkable` | `checkable` | `boolean` | `false` | Renders `<vi-checkbox>` per node (label slotted inside `<vi-checkbox>`). |
+| — | `checkedIds` | `string[]` | `[]` | Checked node IDs. |
+| `check-strictly` | `checkStrictly` | `boolean` | `false` | Disables parent/child cascading and indeterminate state. |
+| `show-icons` | `showIcons` | `boolean` | `false` | Renders `node.icon` via `<vi-icon>`. |
+| `show-lines` | `showLines` | `boolean` | `false` | Renders hierarchical connector lines (`level > 1`). |
+| `expand-on-click` | `expandOnClick` | `boolean` | `false` | When `true`, clicking a non-checkable branch row also toggles expand/collapse. |
+| `draggable-nodes` | `draggableNodes` | `boolean` | `false` | Enables HTML5 drag-and-drop reordering (`vi-tree-drop`). |
+| `virtualized` | `virtualized` | `boolean` | `false` | Opt-in virtualization using `@lit-labs/virtualizer`. |
+| `search-query` | `searchQuery` | `string` | `''` | Filters visible nodes, auto-expands matching ancestor paths, and highlights matches. |
+| — | `filterFn` | `(node, query) => boolean` | `undefined` | Custom filter predicate overriding default substring matching. |
+| — | `loadChildren` | `(node) => Promise<ViTreeNode<T>[]>` | `undefined` | Async lazy loader triggered on first expand of nodes with `hasChildren: true`. |
+| `accessible-name` | `accessibleName` | `string` | `''` | Forwarded as `aria-label` on the inner `role="tree"` container (avoids `aria-prohibited-attr` on host). |
+| `empty-text` | `emptyText` | `string` | `'No items'` | Message shown when there are no visible nodes. |
+
+#### Events
+
+- `vi-tree-expand-change`: `{ expandedIds, nodeId, expanded, data }`
+- `vi-tree-selection-change`: `{ selectedIds, selectedId, selected, data, mode }`
+- `vi-tree-check-change`: `{ checkedIds, halfCheckedIds, nodeId, checked, data }`
+- `vi-tree-drop`: `{ draggedId, targetId, position: 'before' | 'inside' | 'after', draggedData, targetData }`
+- `vi-tree-load-error`: `{ nodeId, error, data }`
+
+#### CSS Parts
+
+| Part | Description |
+| :--- | :--- |
+| `tree` | The inner `role="tree"` container (present in both populated and empty states). |
+| `node` | Each `role="treeitem"` row element. |
+
+#### CSS Custom Properties
+
+| Property | Default | Description |
+| :--- | :--- | :--- |
+| `--vi-tree-padding` | `tokens.$spacing-xs` | Padding around the tree container. |
+| `--vi-tree-bg` | `tokens.$layer-01` | Background color of the tree container. |
+| `--vi-tree-color` | `tokens.$text-primary` | Default text color. |
+| `--vi-tree-font-family` | `tokens.$font-family-base` | Font family. |
+| `--vi-tree-font-size` | `tokens.$font-size-sm` | Font size. |
+| `--vi-tree-line-color` | `tokens.$border-02` | Connector line color when `show-lines` is enabled. |
+| `--vi-tree-highlight-bg` | `tokens.$typeahead-highlight-bg` | Search match highlight background (matches `<vi-combobox>`). |
+| `--vi-tree-highlight-color` | `tokens.$typeahead-highlight-color` | Search match highlight text color (matches `<vi-combobox>`). |
+| `--vi-tree-node-min-height` | `func.to-rem(32px)` | Minimum height of each tree row. |
+| `--vi-tree-node-padding` | `func.to-rem(4px) tokens.$spacing-sm` | Padding inside each tree row. |
+| `--vi-tree-node-radius` | `tokens.$border-radius-sm` | Border radius of each tree row. |
+| `--vi-tree-node-color` | `tokens.$text-primary` | Row text color. |
+| `--vi-tree-node-hover-bg` | `tokens.$layer-hover-01` | Row hover background color. |
+| `--vi-tree-node-selected-bg` | `tokens.$bg-info` | Selected row background color. |
+| `--vi-tree-drop-color` | `tokens.$focus` | Drag-and-drop indicator line/outline color. |
+| `--vi-tree-drop-bg` | `tokens.$bg-info` | Drag-and-drop `inside` target background color. |
+
+#### Accessibility & Gotchas
+
+- **Naming the tree:** Use `accessible-name="..."` (not `aria-label="..."` directly on the `<vi-tree>` host) so the label is forwarded to the inner `role="tree"` container and avoids axe `aria-prohibited-attr` warnings. `aria-labelledby` is also forwarded in both populated and empty states.
+- **Roving `tabindex`:** Arrow keys (`ArrowDown`/`ArrowUp`/`ArrowRight`/`ArrowLeft`), `Home`/`End`, `*` (expand siblings), `Enter`/`Space`, and printable type-ahead navigate visible rows. Inner `<vi-checkbox>` instances receive `tabindex="-1"` so they do not add extra Tab stops.
+- **Controlled drag-and-drop:** `<vi-tree>` emits `vi-tree-drop` without mutating `nodes`; consumers must reorder `nodes` in response to the event. Use `draggable-nodes` (not native `draggable` on the host element).
+- **Async lazy loading:** `loadChildren` results are cached per node until `nodes` is replaced (which clears the cache and cancels stale in-flight responses). Empty array results (`[]`) are cached as loaded so branches are not re-fetched on re-expand. Failures emit `vi-tree-load-error`.
+
+#### Usage Example
+
+```html
+<vi-tree
+  accessible-name="MedDRA hierarchy"
+  default-expand-all
+  show-lines
+  checkable
+  .nodes=${nodes}
+></vi-tree>
 ```
 
 ---

@@ -166,6 +166,30 @@ export class ViButton extends FocusableMixin(ViElement) {
     }
   }
 
+  static override get observedAttributes(): string[] {
+    return [...super.observedAttributes, 'tabindex'];
+  }
+
+  private _resolveInnerTabIndex(raw: string | null): string {
+    if (raw === null) return '0';
+    const trimmed = raw.trim();
+    return /^-?\d+$/.test(trimmed) ? trimmed : '0';
+  }
+
+  override attributeChangedCallback(
+    name: string,
+    oldVal: string | null,
+    newVal: string | null,
+  ): void {
+    super.attributeChangedCallback(name, oldVal, newVal);
+    if (name === 'tabindex' && oldVal !== newVal) {
+      const inner = this.shadowRoot?.querySelector('button');
+      if (inner) {
+        inner.setAttribute('tabindex', this._resolveInnerTabIndex(newVal));
+      }
+    }
+  }
+
   override render(): TemplateResult {
     const { _hasIcon, disabled, loading, onClick, onIconSlotChange } = this;
     const isDisabled = disabled || loading;
@@ -175,7 +199,7 @@ export class ViButton extends FocusableMixin(ViElement) {
         class="button"
         part="button"
         type=${this.type}
-        tabindex="0"
+        tabindex=${this._resolveInnerTabIndex(this.getAttribute('tabindex'))}
         ?disabled=${isDisabled}
         aria-busy=${loading ? 'true' : nothing}
         aria-label=${this.ariaLabel ?? nothing}

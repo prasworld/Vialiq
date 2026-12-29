@@ -332,6 +332,14 @@
       "types": "./list/index.d.ts",
       "default": "./list/index.js"
     },
+    "./tree": {
+      "types": "./tree/index.d.ts",
+      "default": "./tree/index.js"
+    },
+    "./tree/vi-tree": {
+      "types": "./tree/vi-tree.d.ts",
+      "default": "./tree/vi-tree.js"
+    },
     "./list/vi-list": {
       "types": "./list/vi-list.d.ts",
       "default": "./list/vi-list.js"
@@ -452,7 +460,7 @@
   "peerDependencies": {
     "@floating-ui/dom": ">=1.0.0",
     "@lit-labs/virtualizer": ">=2.1.1",
-    "@vialiq/flux-ui": ">=0.30.0",
+    "@vialiq/flux-ui": ">=0.31.0",
     "@vialiq/icons": ">=0.12.0",
     "ag-grid-community": ">=36.0.0",
     "flatpickr": ">=4.6.0",
@@ -510,6 +518,7 @@
     "menu/",
     "kebab-menu/",
     "list/",
+    "tree/",
     "upload/",
     "content-switcher/",
     "masked-input/",

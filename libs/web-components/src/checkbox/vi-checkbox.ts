@@ -124,6 +124,30 @@ export class ViCheckbox extends ValidityMixin(FocusableMixin(ViElement)) {
     }
   }
 
+  static override get observedAttributes(): string[] {
+    return [...super.observedAttributes, 'tabindex'];
+  }
+
+  private _resolveInnerTabIndex(raw: string | null): string {
+    if (raw === null) return '0';
+    const trimmed = raw.trim();
+    return /^-?\d+$/.test(trimmed) ? trimmed : '0';
+  }
+
+  override attributeChangedCallback(
+    name: string,
+    old: string | null,
+    value: string | null,
+  ): void {
+    super.attributeChangedCallback(name, old, value);
+    if (name === 'tabindex') {
+      const input = this._focusableElement;
+      if (input) {
+        input.tabIndex = Number(this._resolveInnerTabIndex(value));
+      }
+    }
+  }
+
   /** Resets value and validation state when the associated form resets. */
   formResetCallback(): void {
     this.checked = this._initialChecked;
@@ -179,9 +203,10 @@ export class ViCheckbox extends ValidityMixin(FocusableMixin(ViElement)) {
         <input
           type="checkbox"
           class=${inputClasses}
+          tabindex=${this._resolveInnerTabIndex(this.getAttribute('tabindex'))}
           .name=${this.name}
           .value=${this.value}
-          ?checked=${this.checked}
+          .checked=${this.checked}
           .indeterminate=${this.indeterminate}
           ?disabled=${isValDisabled}
           ?required=${this.required}

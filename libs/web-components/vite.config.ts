@@ -317,6 +317,8 @@ export default defineConfig({
           'src/list/vi-list-item-meta.ts',
         ),
         'list/index': path.resolve(__dirname, 'src/list/index.ts'),
+        'tree/vi-tree': path.resolve(__dirname, 'src/tree/vi-tree.ts'),
+        'tree/index': path.resolve(__dirname, 'src/tree/index.ts'),
         'content-switcher/vi-content-switcher': path.resolve(
           __dirname,
           'src/content-switcher/vi-content-switcher.ts',

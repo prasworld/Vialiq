@@ -52,6 +52,11 @@ export interface ViKebabMenuOpenChangeDetail {
  */
 @customElement('vi-kebab-menu')
 export class ViKebabMenu extends ViElement {
+  static override shadowRootOptions: ShadowRootInit = {
+    ...ViElement.shadowRootOptions,
+    delegatesFocus: true,
+  };
+
   static override styles: CSSResultGroup = css`
     ${unsafeCSS(kebabMenuStyles)}
   `;
@@ -160,6 +165,30 @@ export class ViKebabMenu extends ViElement {
     );
   }
 
+  static override get observedAttributes(): string[] {
+    return [...super.observedAttributes, 'tabindex'];
+  }
+
+  private _resolveInnerTabIndex(raw: string | null): string {
+    if (raw === null) return '0';
+    const trimmed = raw.trim();
+    return /^-?\d+$/.test(trimmed) ? trimmed : '0';
+  }
+
+  override attributeChangedCallback(
+    name: string,
+    oldVal: string | null,
+    newVal: string | null,
+  ): void {
+    super.attributeChangedCallback(name, oldVal, newVal);
+    if (name === 'tabindex' && oldVal !== newVal) {
+      const btn = this.shadowRoot?.querySelector('vi-button') as HTMLElement | null;
+      if (btn) {
+        btn.setAttribute('tabindex', this._resolveInnerTabIndex(newVal));
+      }
+    }
+  }
+
   override render() {
     const hasDataItems = Array.isArray(this.items) && this.items.length > 0;
 
@@ -175,6 +204,7 @@ export class ViKebabMenu extends ViElement {
           icon-only
           .size=${this.size}
           ?disabled=${this.disabled}
+          tabindex=${this._resolveInnerTabIndex(this.getAttribute('tabindex'))}
           aria-label=${this.ariaLabel}
           aria-haspopup="menu"
           aria-expanded=${this.open ? 'true' : 'false'}
