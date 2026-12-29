@@ -63,6 +63,9 @@ export declare class ViList<T = unknown> extends ViElement {
     private _syncSlottedItems;
     private _syncShadowItems;
     private _handleRangeChanged;
+    private _handleActionsChange;
+    connectedCallback(): void;
+    disconnectedCallback(): void;
     updated(changed: Map<PropertyKey, unknown>): void;
     private _handleItemClick;
     private _handleScroll;

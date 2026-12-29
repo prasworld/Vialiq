@@ -50,6 +50,9 @@ export declare class ViCheckbox extends ViCheckbox_base {
     protected _testValidity(): Partial<ValidityStateFlags>;
     connectedCallback(): void;
     updated(changed: PropertyValues): void;
+    static get observedAttributes(): string[];
+    private _resolveInnerTabIndex;
+    attributeChangedCallback(name: string, old: string | null, value: string | null): void;
     /** Resets value and validation state when the associated form resets. */
     formResetCallback(): void;
     /** Keeps disabled in sync when a containing fieldset or form is disabled. */

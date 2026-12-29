@@ -37,6 +37,7 @@ export interface ViKebabMenuOpenChangeDetail {
  * @fires vi-kebab-menu-open-change - Fired when menu open state changes
  */
 export declare class ViKebabMenu extends ViElement {
+    static shadowRootOptions: ShadowRootInit;
     static styles: CSSResultGroup;
     accessor placement: Placement;
     accessor size: KebabMenuSize;
@@ -49,6 +50,9 @@ export declare class ViKebabMenu extends ViElement {
     private _handleItemClick;
     private _renderTriggerIcon;
     private _renderDataItems;
+    static get observedAttributes(): string[];
+    private _resolveInnerTabIndex;
+    attributeChangedCallback(name: string, oldVal: string | null, newVal: string | null): void;
     render(): import('lit-html').TemplateResult<1>;
 }
 declare global {

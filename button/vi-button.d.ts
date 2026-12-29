@@ -67,6 +67,9 @@ export declare class ViButton extends ViButton_base {
     updated(changed: PropertyValues): void;
     private onIconSlotChange;
     private onClick;
+    static get observedAttributes(): string[];
+    private _resolveInnerTabIndex;
+    attributeChangedCallback(name: string, oldVal: string | null, newVal: string | null): void;
     render(): TemplateResult;
 }
 declare global {
