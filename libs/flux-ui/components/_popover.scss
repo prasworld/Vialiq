@@ -1,4 +1,5 @@
 @use '../styles/variables' as tokens;
+@use '../styles/functions' as func;
 
 .popover-panel {
   display: flex;
@@ -7,7 +8,7 @@
   top: 0;
   left: 0;
   width: max-content;
-  max-width: var(--vi-popover-max-width, 320px);
+  max-width: var(--vi-popover-max-width, #{func.to-rem(320px)});
   background-color: var(--vi-popover-bg, #{tokens.$color-background});
   border: 1px solid var(--vi-popover-border-color, #{tokens.$border-02});
   border-radius: var(--vi-popover-radius, #{tokens.$border-radius-md});
@@ -53,8 +54,8 @@
 
   .popover-arrow {
     position: absolute;
-    width: var(--vi-popover-arrow-size, 8px);
-    height: var(--vi-popover-arrow-size, 8px);
+    width: var(--vi-popover-arrow-size, #{func.to-rem(8px)});
+    height: var(--vi-popover-arrow-size, #{func.to-rem(8px)});
     background-color: var(--vi-popover-bg, #{tokens.$color-background});
     border: 1px solid var(--vi-popover-border-color, #{tokens.$border-02});
     transform: rotate(45deg);

@@ -15,10 +15,10 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    width: var(--vi-float-button-size, 48px);
-    height: var(--vi-float-button-size, 48px);
-    min-width: var(--vi-float-button-size, 48px);
-    min-height: var(--vi-float-button-size, 48px);
+    width: var(--vi-float-button-size, #{func.to-rem(48px)});
+    height: var(--vi-float-button-size, #{func.to-rem(48px)});
+    min-width: var(--vi-float-button-size, #{func.to-rem(48px)});
+    min-height: var(--vi-float-button-size, #{func.to-rem(48px)});
     padding: #{tokens.$spacing-unit};
     border-radius: var(
       --vi-float-button-border-radius,
@@ -98,11 +98,11 @@
 
     // Sizes
     &--sm {
-      width: var(--vi-float-button-size-sm, 40px);
-      height: var(--vi-float-button-size-sm, 40px);
-      min-width: var(--vi-float-button-size-sm, 40px);
-      min-height: var(--vi-float-button-size-sm, 40px);
-      padding: 2px;
+      width: var(--vi-float-button-size-sm, #{func.to-rem(40px)});
+      height: var(--vi-float-button-size-sm, #{func.to-rem(40px)});
+      min-width: var(--vi-float-button-size-sm, #{func.to-rem(40px)});
+      min-height: var(--vi-float-button-size-sm, #{func.to-rem(40px)});
+      padding: #{func.to-rem(2px)};
     }
 
     // Types

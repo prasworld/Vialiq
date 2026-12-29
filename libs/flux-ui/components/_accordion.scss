@@ -1,4 +1,5 @@
 @use '../styles/variables' as tokens;
+@use '../styles/functions' as func;
 
 // ============================================================================
 // Accordion variables following three-level cascade strategy
@@ -176,7 +177,7 @@ $accordion-item-chevron-color: var(
 
 // Card variant: each item is a card with shadow and gap
 .accordion--card {
-  --vi-accordion-gap: 8px;
+  --vi-accordion-gap: #{func.to-rem(8px)};
 }
 
 .accordion-item--card {
@@ -206,8 +207,8 @@ $accordion-item-chevron-color: var(
 
 .accordion--md,
 .accordion-item--md {
-  --vi-accordion-item-header-padding: 14px 16px;
-  --vi-accordion-item-body-padding: 0 16px 16px;
+  --vi-accordion-item-header-padding: #{func.to-rem(14px)} #{func.to-rem(16px)};
+  --vi-accordion-item-body-padding: 0 #{func.to-rem(16px)} #{func.to-rem(16px)};
   --vi-accordion-item-header-font-size: #{tokens.$font-size-base};
 }
 
