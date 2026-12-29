@@ -336,6 +336,10 @@
       "types": "./tree/index.d.ts",
       "default": "./tree/index.js"
     },
+    "./tree/vi-tree": {
+      "types": "./tree/vi-tree.d.ts",
+      "default": "./tree/vi-tree.js"
+    },
     "./list/vi-list": {
       "types": "./list/vi-list.d.ts",
       "default": "./list/vi-list.js"

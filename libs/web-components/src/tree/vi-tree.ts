@@ -70,9 +70,13 @@ export class ViTree<T = unknown> extends ViElement {
   @property({ type: String, attribute: 'search-query' })
   accessor searchQuery = '';
   @property({ attribute: false })
-  accessor filterFn: ((node: ViTreeNode<T>, query: string) => boolean) | undefined = undefined;
+  accessor filterFn:
+    | ((node: ViTreeNode<T>, query: string) => boolean)
+    | undefined = undefined;
   @property({ attribute: false })
-  accessor loadChildren: ((node: ViTreeNode<T>) => Promise<ViTreeNode<T>[]>) | undefined = undefined;
+  accessor loadChildren:
+    | ((node: ViTreeNode<T>) => Promise<ViTreeNode<T>[]>)
+    | undefined = undefined;
   @property({ type: Boolean, attribute: 'show-lines', reflect: true })
   accessor showLines = false;
   @property({ type: Boolean, attribute: 'expand-on-click' })
@@ -292,7 +296,8 @@ export class ViTree<T = unknown> extends ViElement {
         return checked.has(node.id) ? 'all' : 'none';
       }
       visited.add(node.id);
-      const children = this._getChildren(node)?.filter((c) => !c.disabled) ?? [];
+      const children =
+        this._getChildren(node)?.filter((c) => !c.disabled) ?? [];
       if (children.length === 0) {
         return checked.has(node.id) ? 'all' : 'none';
       }
@@ -566,7 +571,7 @@ export class ViTree<T = unknown> extends ViElement {
       }
     } else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      if (this.checkable && e.key === ' ') {
+      if (this.checkable && current.node.checkable !== false && e.key === ' ') {
         this._toggleCheck(current.node);
       } else if (this.selectable) {
         this._toggleSelect(current.node);
@@ -667,7 +672,12 @@ export class ViTree<T = unknown> extends ViElement {
   };
 
   private _handleDragOver = (e: DragEvent, node: ViTreeNode<T>): void => {
-    if (!this.draggableNodes || !this._draggedId || this._draggedId === node.id) {
+    if (
+      !this.draggableNodes ||
+      !this._draggedId ||
+      this._draggedId === node.id ||
+      node.disabled
+    ) {
       return;
     }
     const draggedNode = this._nodeMap.get(this._draggedId);
@@ -695,9 +705,19 @@ export class ViTree<T = unknown> extends ViElement {
     const position = this._dropPosition ?? 'inside';
     this._resetDragState();
 
-    if (!this.draggableNodes || !draggedId || draggedId === target.id) return;
+    if (
+      !this.draggableNodes ||
+      !draggedId ||
+      draggedId === target.id ||
+      target.disabled
+    ) {
+      return;
+    }
     const draggedNode = this._nodeMap.get(draggedId);
-    if (draggedNode && this._getDescendantIds(draggedNode).includes(target.id)) {
+    if (
+      draggedNode &&
+      this._getDescendantIds(draggedNode).includes(target.id)
+    ) {
       return;
     }
 
@@ -804,25 +824,23 @@ export class ViTree<T = unknown> extends ViElement {
               )
             : nothing}
         </span>
-        <button
-          type="button"
+        <span
           class=${classMap({
             'vi-tree-node__switcher': true,
             'vi-tree-node__switcher--expanded': expanded && !isLoading,
             'vi-tree-node__switcher--leaf': !hasChildren,
           })}
-          tabindex="-1"
           aria-hidden="true"
-          ?disabled=${Boolean(node.disabled) || isLoading}
           @click=${(e: Event) => {
             e.stopPropagation();
+            if (node.disabled || isLoading) return;
             this._toggleExpand(node);
           }}
         >
           ${isLoading
             ? html`<vi-spin size="sm"></vi-spin>`
             : this._renderSwitcherIcon()}
-        </button>
+        </span>
         ${this.checkable && node.checkable !== false
           ? html`
               <vi-checkbox
@@ -878,7 +896,6 @@ export class ViTree<T = unknown> extends ViElement {
           role="tree"
           part="tree"
           aria-label=${this.accessibleName ||
-          this.ariaLabel ||
           this.getAttribute('aria-label') ||
           nothing}
           aria-labelledby=${this.getAttribute('aria-labelledby') || nothing}
@@ -905,7 +922,6 @@ export class ViTree<T = unknown> extends ViElement {
         role="tree"
         part="tree"
         aria-label=${this.accessibleName ||
-        this.ariaLabel ||
         this.getAttribute('aria-label') ||
         nothing}
         aria-labelledby=${this.getAttribute('aria-labelledby') || nothing}
@@ -921,6 +937,7 @@ export class ViTree<T = unknown> extends ViElement {
       >
         ${this.virtualized
           ? virtualize({
+              scroller: true,
               items: rows,
               renderItem: (row) =>
                 this._renderRow(row, checked, halfChecked, activeId),

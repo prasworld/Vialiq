@@ -124,6 +124,10 @@ export class ViCheckbox extends ValidityMixin(FocusableMixin(ViElement)) {
     }
   }
 
+  static override get observedAttributes(): string[] {
+    return [...super.observedAttributes, 'tabindex'];
+  }
+
   private _resolveInnerTabIndex(raw: string | null): string {
     if (raw === null) return '0';
     const trimmed = raw.trim();
