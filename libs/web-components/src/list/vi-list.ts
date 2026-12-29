@@ -159,7 +159,14 @@ export class ViList<T = unknown> extends ViElement {
         : focusable[0].id;
     this._activeItemId = activeId;
     for (const el of focusable) {
-      el.tabStop = el.id === activeId ? 0 : -1;
+      const isActive = el.id === activeId;
+      el.tabStop = isActive ? 0 : -1;
+      const actions = el.querySelectorAll<HTMLElement>('[slot="actions"]');
+      for (const action of actions) {
+        if (!action.hasAttribute('disabled')) {
+          action.tabIndex = isActive ? 0 : -1;
+        }
+      }
     }
   }
 
@@ -248,6 +255,26 @@ export class ViList<T = unknown> extends ViElement {
   private _handleRangeChanged = (): void => {
     queueMicrotask(() => this._syncShadowItems());
   };
+
+  private _handleActionsChange = (): void => {
+    this._syncRovingTabIndex(this._getFocusableItems());
+  };
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.addEventListener(
+      'vi-list-item-actions-change',
+      this._handleActionsChange,
+    );
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.removeEventListener(
+      'vi-list-item-actions-change',
+      this._handleActionsChange,
+    );
+  }
 
   override updated(changed: Map<PropertyKey, unknown>): void {
     super.updated(changed);

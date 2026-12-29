@@ -1,4 +1,5 @@
 @use '@vialiq/flux-ui/styles/variables' as tokens;
+@use '@vialiq/flux-ui/styles/functions' as func;
 
 :host {
   display: inline-flex;
@@ -10,8 +11,8 @@
 }
 
 .kebab-trigger-icon {
-  width: 16px;
-  height: 16px;
+  width: #{func.to-rem(16px)};
+  height: #{func.to-rem(16px)};
   display: block;
   fill: currentColor;
 }

@@ -361,10 +361,13 @@ export class ViPopover extends ViElement {
           size({
             padding: 8,
             apply({ availableHeight, elements }) {
-              Object.assign(elements.floating.style, {
-                maxHeight: `${Math.max(120, availableHeight)}px`,
-                overflowY: 'auto',
-              });
+              const nextMaxHeight = `${Math.max(120, Math.floor(availableHeight))}px`;
+              if (elements.floating.style.maxHeight !== nextMaxHeight) {
+                elements.floating.style.maxHeight = nextMaxHeight;
+              }
+              if (elements.floating.style.overflowY !== 'auto') {
+                elements.floating.style.overflowY = 'auto';
+              }
             },
           }),
           ...(this._arrowEl ? [arrow({ element: this._arrowEl })] : []),

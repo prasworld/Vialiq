@@ -234,11 +234,11 @@ These components form the essential backbone for data-dense clinical, laboratory
 ### Phase 2: Tier 2 — Complex Hierarchies, Lists & Entity Displays
 High-value components for browsing hierarchies, managing entity cards, and inspecting data records.
 
-- [ ] **10.7 `vi-tree` & `vi-tree-select`: Hierarchical Tree & Tree Dropdown**
-  - [ ] **Features:** Expand/collapse nodes, checkable mode with cascading checkboxes, search filtering, async lazy loading, and drag-and-drop ordering.
-  - [ ] **TreeSelect:** Dropdown integrating tree navigation with input field and tags for multiple selections.
-  - [ ] **Clinical Use Case:** Coding medical dictionaries (MedDRA system organ classes, WHODrug hierarchies) and study site trees.
-  - [ ] **Flux UI & Lit Component:** Implement `_tree.scss`, `src/tree/`, and `src/tree-select/`.
+- [✅] **10.7 `vi-tree` & `vi-tree-select`: Hierarchical Tree & Tree Dropdown**
+  - [✅] **Features:** Expand/collapse nodes, checkable mode with cascading `<vi-checkbox>` (indeterminate state), `searchQuery`/`filterFn` filtering with `<vi-combobox>`-matched highlighting, `loadChildren` async lazy loading (`<vi-spin size="sm">`), `showLines` connector lines, `expandOnClick`, opt-in `virtualized` mode, and drag-and-drop ordering (`draggable-nodes` / `vi-tree-drop`).
+  - [ ] **TreeSelect:** Dropdown integrating tree navigation with input field and tags for multiple selections (`src/tree-select/`).
+  - [✅] **Clinical Use Case:** Coding medical dictionaries (MedDRA system organ classes, WHODrug hierarchies) and study site trees.
+  - [✅] **Flux UI & Lit Component:** Implemented `_tree.scss` and `src/tree/` (9/9 non-virtualized WDIO tests passing; 1 skipped due to `@wdio/browser-runner` `ResizeObserver` preload bug). `src/tree-select/` pending.
 
 - [✅] **10.8 `vi-list`: Structured Entity List & Meta Container**
   - [✅] **Components:** `<vi-list>`, `<vi-list-item>`, and `<vi-list-item-meta>`.

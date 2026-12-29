@@ -90,6 +90,12 @@ export class ViListItem extends ViElement {
   private _handleActionsSlotChange(e: Event): void {
     const slot = e.target as HTMLSlotElement;
     this._hasActions = slot.assignedNodes({ flatten: true }).length > 0;
+    this.dispatchEvent(
+      new CustomEvent('vi-list-item-actions-change', {
+        bubbles: true,
+        composed: true,
+      }),
+    );
   }
 
   private _emitClick(): void {
