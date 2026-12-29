@@ -7,6 +7,7 @@
  */
 
 @use '../styles/variables' as tokens;
+@use '../styles/functions' as func;
 @use '../styles/scrollbar' as scrollbar;
 
 @layer components {
@@ -31,7 +32,7 @@
     gap: var(--vi-combobox-tag-gap, #{tokens.$spacing-xs});
     box-sizing: border-box;
     width: 100%;
-    min-height: var(--vi-combobox-min-height, 40px);
+    min-height: var(--vi-combobox-min-height, #{func.to-rem(40px)});
     padding: var(--vi-combobox-padding-block, #{tokens.$spacing-xs})
       var(--vi-combobox-padding-inline, #{tokens.$spacing-sm});
     background-color: var(
@@ -96,7 +97,7 @@
     appearance: none;
     -webkit-appearance: none;
     flex: 1 1 60px;
-    min-width: 60px;
+    min-width: #{func.to-rem(60px)};
     border: none;
     outline: none;
     background: transparent;
@@ -122,8 +123,8 @@
     transform-origin: center center;
     pointer-events: auto;
     cursor: pointer;
-    width: 18px;
-    height: 18px;
+    width: #{func.to-rem(18px)};
+    height: #{func.to-rem(18px)};
   }
 
   .combobox-control.is-open .combobox-chevron {
@@ -136,7 +137,7 @@
     -webkit-appearance: none;
     background: transparent;
     border: none;
-    padding: 2px;
+    padding: #{func.to-rem(2px)};
     margin: 0;
     display: inline-flex;
     align-items: center;
@@ -147,8 +148,8 @@
     transition:
       color 150ms ease,
       background-color 150ms ease;
-    width: 20px;
-    height: 20px;
+    width: #{func.to-rem(20px)};
+    height: #{func.to-rem(20px)};
     flex-shrink: 0;
 
     &:hover {
@@ -210,7 +211,7 @@
     left: 0;
     z-index: var(--vi-combobox-listbox-z-index, 1000);
     height: var(--vi-combobox-listbox-height, auto);
-    max-height: var(--vi-combobox-listbox-max-height, 280px);
+    max-height: var(--vi-combobox-listbox-max-height, #{func.to-rem(280px)});
     overflow-y: auto;
     @include scrollbar.vi-scrollbar;
     background-color: var(

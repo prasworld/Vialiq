@@ -7,6 +7,7 @@
  */
 
 @use '../styles/variables' as tokens;
+@use '../styles/functions' as func;
 @use '../styles/scrollbar' as scrollbar;
 
 @layer components {
@@ -217,7 +218,7 @@
   .vi-list-item-meta__content {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: #{func.to-rem(2px)};
     flex: 1 1 auto;
     min-width: 0;
   }

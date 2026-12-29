@@ -7,6 +7,7 @@
  */
 
 @use '../styles/variables' as tokens;
+@use '../styles/functions' as func;
 
 @layer components {
   .badge {
@@ -17,7 +18,7 @@
     box-sizing: border-box;
 
     // 20px = standard badge height (not on the spacing scale); kept explicit
-    height: var(--vi-badge-height, 20px);
+    height: var(--vi-badge-height, #{func.to-rem(20px)});
     font-size: var(--vi-badge-font-size, #{tokens.$font-size-xs});
     font-weight: var(--vi-badge-font-weight, #{tokens.$font-weight-semibold});
     padding: var(--vi-badge-padding, 0 #{tokens.$spacing-xs});

@@ -131,8 +131,8 @@
   }
 
   .select-chevron {
-    width: 18px;
-    height: 18px;
+    width: #{func.to-rem(18px)};
+    height: #{func.to-rem(18px)};
     pointer-events: none; // Let clicks pass through to native select
   }
 
@@ -141,7 +141,7 @@
     -webkit-appearance: none;
     background: transparent;
     border: none;
-    padding: 2px;
+    padding: #{func.to-rem(2px)};
     margin: 0;
     display: inline-flex;
     align-items: center;
@@ -152,8 +152,8 @@
     transition:
       color 150ms ease,
       background-color 150ms ease;
-    width: 20px;
-    height: 20px;
+    width: #{func.to-rem(20px)};
+    height: #{func.to-rem(20px)};
     flex-shrink: 0;
 
     &:hover {
@@ -181,7 +181,7 @@
       #{tokens.$border-radius-lg}
     );
     box-shadow: var(--vi-select-listbox-shadow, #{tokens.$shadow-md});
-    max-height: var(--vi-select-listbox-max-height, 300px);
+    max-height: var(--vi-select-listbox-max-height, #{func.to-rem(300px)});
     overflow-y: auto;
     @include scrollbar.vi-scrollbar;
     z-index: 1000; // Will be managed by OverlayManager when hoisted
@@ -247,15 +247,15 @@
   .select-option-icon {
     flex-shrink: 0;
     color: var(--vi-select-option-icon-color, #{tokens.$text-secondary});
-    width: 18px;
-    height: 18px;
+    width: #{func.to-rem(18px)};
+    height: #{func.to-rem(18px)};
   }
 
   .select-option-check {
     flex-shrink: 0;
     color: var(--vi-select-option-check-color, #{tokens.$color-primary});
-    width: 16px;
-    height: 16px;
+    width: #{func.to-rem(16px)};
+    height: #{func.to-rem(16px)};
     margin-left: auto;
   }
 

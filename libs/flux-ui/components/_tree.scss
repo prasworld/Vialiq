@@ -1,0 +1,236 @@
+/**
+ * Tree component base styles.
+ *
+ * Host-agnostic foundation for hierarchical tree views (`vi-tree`).
+ * Uses Flux UI tokens exclusively for light/dark parity.
+ */
+
+@use '../styles/variables' as tokens;
+@use '../styles/functions' as func;
+@use '../styles/scrollbar' as scrollbar;
+
+@layer components {
+  .vi-tree {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    padding: var(--vi-tree-padding, #{tokens.$spacing-xs});
+    background-color: var(--vi-tree-bg, #{tokens.$layer-01});
+    color: var(--vi-tree-color, #{tokens.$text-primary});
+    font-family: var(--vi-tree-font-family, #{tokens.$font-family-base});
+    font-size: var(--vi-tree-font-size, #{tokens.$font-size-sm});
+    line-height: #{tokens.$line-height-normal};
+    overflow-y: auto;
+    @include scrollbar.vi-scrollbar;
+
+    &--lines {
+      .vi-tree-node {
+        gap: 0;
+      }
+
+      .vi-tree-node__switcher {
+        margin-right: #{tokens.$spacing-xs};
+      }
+
+      .vi-tree-node__indent {
+        display: inline-flex;
+        align-self: stretch;
+        flex-shrink: 0;
+        margin-top: calc(#{func.to-rem(4px)} * -1);
+        margin-bottom: calc(#{func.to-rem(4px)} * -1);
+      }
+
+      .vi-tree-node__line {
+        position: relative;
+        display: inline-block;
+        width: #{func.to-rem(18px)};
+        height: 100%;
+        flex-shrink: 0;
+
+        &::before {
+          content: '';
+          position: absolute;
+          top: calc(#{func.to-rem(6px)} * -1);
+          bottom: 0;
+          left: #{func.to-rem(10px)};
+          width: 1px;
+          background-color: var(--vi-tree-line-color, #{tokens.$border-02});
+        }
+
+        // Ancestor column whose node was the last sibling: no vertical line continues below it.
+        &--last:not(.vi-tree-node__line--current)::before {
+          display: none;
+        }
+
+        // Current node's own column when it is the last sibling: stop vertical line at the elbow.
+        &--current.vi-tree-node__line--last::before {
+          bottom: 50%;
+        }
+
+        &--current::after {
+          content: '';
+          position: absolute;
+          top: 50%;
+          left: #{func.to-rem(10px)};
+          width: #{func.to-rem(8px)};
+          height: 1px;
+          background-color: var(--vi-tree-line-color, #{tokens.$border-02});
+        }
+      }
+
+      // Leaf nodes have a hidden switcher slot; extend the horizontal connector into it.
+      .vi-tree-node:has(.vi-tree-node__switcher--leaf)
+        .vi-tree-node__line--current::after {
+        width: #{func.to-rem(24px)};
+      }
+    }
+  }
+
+  .vi-tree__empty {
+    padding: #{tokens.$spacing-md};
+    color: #{tokens.$text-secondary};
+    text-align: center;
+    font-size: #{tokens.$font-size-sm};
+  }
+
+  .vi-tree-node__highlight {
+    background-color: var(
+      --vi-tree-highlight-bg,
+      #{tokens.$typeahead-highlight-bg}
+    );
+    color: var(--vi-tree-highlight-color, #{tokens.$typeahead-highlight-color});
+    border-radius: #{tokens.$border-radius-sm};
+    padding: 0 #{func.to-rem(1px)};
+  }
+
+  .vi-tree-node {
+    display: flex;
+    align-items: center;
+    gap: #{tokens.$spacing-xs};
+    min-height: var(--vi-tree-node-min-height, #{func.to-rem(32px)});
+    padding: var(
+      --vi-tree-node-padding,
+      #{func.to-rem(4px)} #{tokens.$spacing-sm}
+    );
+    border-radius: var(--vi-tree-node-radius, #{tokens.$border-radius-sm});
+    cursor: pointer;
+    user-select: none;
+    color: var(--vi-tree-node-color, #{tokens.$text-primary});
+    transition: background-color 120ms ease;
+
+    &:hover:not(.vi-tree-node--disabled) {
+      background-color: var(
+        --vi-tree-node-hover-bg,
+        #{tokens.$layer-hover-01}
+      );
+    }
+
+    &:focus-visible {
+      outline: #{tokens.$border-width-base} solid
+        var(--vi-focus, #{tokens.$focus});
+      outline-offset: -2px;
+    }
+
+    &--selected {
+      background-color: var(--vi-tree-node-selected-bg, #{tokens.$bg-info});
+
+      &:hover:not(.vi-tree-node--disabled) {
+        background-color: var(--vi-tree-node-selected-bg, #{tokens.$bg-info});
+        filter: brightness(0.96);
+      }
+    }
+
+    &--disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    &--dragging {
+      opacity: 0.5;
+    }
+
+    &--drop-before {
+      box-shadow: inset 0 2px 0 0 var(--vi-tree-drop-color, #{tokens.$focus});
+    }
+
+    &--drop-after {
+      box-shadow: inset 0 -2px 0 0 var(--vi-tree-drop-color, #{tokens.$focus});
+    }
+
+    &--drop-inside {
+      outline: #{tokens.$border-width-base} solid
+        var(--vi-tree-drop-color, #{tokens.$focus});
+      outline-offset: -2px;
+      background-color: var(--vi-tree-drop-bg, #{tokens.$bg-info});
+    }
+  }
+
+  .vi-tree-node__indent {
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  .vi-tree-node__switcher {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: #{func.to-rem(20px)};
+    height: #{func.to-rem(20px)};
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: #{tokens.$text-secondary};
+    cursor: pointer;
+    flex-shrink: 0;
+    border-radius: #{tokens.$border-radius-sm};
+    transition: transform 150ms ease;
+
+    &:hover:not(:disabled) {
+      color: #{tokens.$text-primary};
+      background-color: #{tokens.$layer-hover-02};
+    }
+
+    &--expanded svg {
+      transform: rotate(90deg);
+    }
+
+    &--leaf {
+      visibility: hidden;
+      pointer-events: none;
+    }
+  }
+
+  .vi-tree-node__checkbox {
+    width: #{func.to-rem(16px)};
+    height: #{func.to-rem(16px)};
+    margin: 0;
+    accent-color: var(--vi-color-primary, #{tokens.$color-primary});
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .vi-tree-node__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #{tokens.$text-secondary};
+    flex-shrink: 0;
+  }
+
+  .vi-tree-node__label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .vi-tree-node,
+    .vi-tree-node__switcher {
+      transition: none;
+    }
+  }
+}
