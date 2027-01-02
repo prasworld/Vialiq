@@ -119,6 +119,8 @@ export * from './menu/index.js';
 export * from './kebab-menu/index.js';
 export * from './list/index.js';
 export * from './tree/index.js';
+export * from './number-input/index.js';
+export * from './decimal-input/index.js';
 export * from './dropdown/index.js';
 export * from './upload/vi-upload.js';
 export * from './context-menu/index.js';

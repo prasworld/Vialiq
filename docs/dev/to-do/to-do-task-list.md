@@ -5,7 +5,8 @@ This document serves as the master backlog for all pending implementation work a
 ---
 
 ## 1. Renderer Base (`@vialiq/form-renderer`)
-*Area: `libs/form-renderer`*
+
+_Area: `libs/form-renderer`_
 
 - [ ] **Library Scaffolding**
   - [ ] Set up `@vialiq/form-renderer` Nx library project (`package.json`, `project.json`).
@@ -21,7 +22,8 @@ This document serves as the master backlog for all pending implementation work a
 ---
 
 ## 2. Codelist & Enterprise Terminology
-*Area: `libs/form-renderer` / Codelist Layer*
+
+_Area: `libs/form-renderer` / Codelist Layer_
 
 > **Critical Miss from initial phase — Mandatory for release**
 
@@ -30,7 +32,7 @@ This document serves as the master backlog for all pending implementation work a
   - [ ] Build `CodelistService` with `prefetchAll(names: string[])` and synchronous `getItems(name)`.
 - [ ] **Parallel Pre-fetching Strategy**
   - [ ] Implement scanner in `FormRendererComponent.ngOnInit()` to extract all unique `optionSource.name` references.
-  - [ ] Execute parallel HTTP GET requests to fetch codelists *before* form rendering starts.
+  - [ ] Execute parallel HTTP GET requests to fetch codelists _before_ form rendering starts.
 - [ ] **Renderer Integration**
   - [ ] Update `vi-renderer-select`, `vi-renderer-combobox`, `vi-renderer-radio-group`, and `vi-renderer-checkbox-group` to pull items from the `CodelistService` cache.
 - [ ] **Advanced Features (Design Required)**
@@ -41,7 +43,8 @@ This document serves as the master backlog for all pending implementation work a
 ---
 
 ## 3. Payload Serialization & Hydration
-*Area: `libs/form-renderer` / Data Integration*
+
+_Area: `libs/form-renderer` / Data Integration_
 
 - [ ] **Data Flattening for API (`serializePayload`)**
   - [ ] Implement a serializer that traverses the hierarchical component tree (including Tabs, Columns, nested Panels) and extracts field values into a flat key-value payload map.
@@ -52,7 +55,8 @@ This document serves as the master backlog for all pending implementation work a
 ---
 
 ## 4. Validation Engine Integration
-*Area: `libs/form-renderer` & `@vialiq/form-validator-sdk`*
+
+_Area: `libs/form-renderer` & `@vialiq/form-validator-sdk`_
 
 - [ ] **Validation Evaluators**
   - [ ] Wire up the `ValidationEngine` to execute upon `(valueChange)` and `(blur)` events based on field-level `validateOn` settings.
@@ -64,7 +68,8 @@ This document serves as the master backlog for all pending implementation work a
 ---
 
 ## 5. Advanced Property Editors (`@vialiq/form-builder`)
-*Area: `libs/form-builder/src/lib/properties`*
+
+_Area: `libs/form-builder/src/lib/properties`_
 
 - [ ] **Missing Settings Field Types**
   - [ ] Implement property editors for `vi-masked-input`, `vi-date-picker`, and `vi-combobox` inside `settings-field.component.html`.
@@ -73,7 +78,8 @@ This document serves as the master backlog for all pending implementation work a
 ---
 
 ## 6. Compliance & Extensible Runtime (Platform Phase 3)
-*Area: Host Application / Microfrontend Integration*
+
+_Area: Host Application / Microfrontend Integration_
 
 > **Mandatory architecture design required before implementation**
 
@@ -92,7 +98,8 @@ This document serves as the master backlog for all pending implementation work a
 ---
 
 ## 7. Form Versioning & Scale (Platform Phase 4)
-*Area: System Architecture*
+
+_Area: System Architecture_
 
 - [ ] **P4.1 Form / Study Versioning**
   - [ ] Build migration tools (`MigrationRegistry`) to upgrade forms mid-study.
@@ -104,7 +111,8 @@ This document serves as the master backlog for all pending implementation work a
 ---
 
 ## 8. Multilingual / Internationalization (i18n)
-*Area: `libs/form-builder` & Platform*
+
+_Area: `libs/form-builder` & Platform_
 
 - [ ] **Form Builder i18n Support**
   - [ ] Implement translation key generation and binding for form labels and descriptions in the builder.
@@ -113,7 +121,8 @@ This document serves as the master backlog for all pending implementation work a
 ---
 
 ## 9. Web Components & Clinical Field Controls (`@vialiq/web-components`)
-*Area: `libs/web-components/src/date-picker`, `libs/form-renderer`, `libs/form-builder`*
+
+_Area: `libs/web-components/src/date-picker`, `libs/form-renderer`, `libs/form-builder`_
 
 - [ ] **`vi-date-picker`: Clinical EDC Partial & Unknown Date Support (`allow-unknown`)**
   - [ ] **Component Architecture & Properties (`vi-date-picker.ts`)**
@@ -178,19 +187,22 @@ This document serves as the master backlog for all pending implementation work a
     - [x] Comprehensive documentation in `libs/web-components/README.md` and `libs/web-components/docs/components/vi-time-picker.md`.
 
 - [ ] **[DEFERRED] `vi-time-range-picker`: Coordinated Time Range Picker**
-  - *Status*: Deferred per design decision in favor of core clinical time picker capabilities.
-  - *Future Scope*: Coordinated start/end time dual input with duration calculation, overnight crossover validation, and synchronized disabled time bounds.
+  - _Status_: Deferred per design decision in favor of core clinical time picker capabilities.
+  - _Future Scope_: Coordinated start/end time dual input with duration calculation, overnight crossover validation, and synchronized disabled time bounds.
 
 ---
 
 ## 10. Ant Design Component Parity & Expansion Roadmap (`@vialiq/web-components`)
-*Area: `libs/web-components`, `libs/flux-ui`, Storybook*
+
+_Area: `libs/web-components`, `libs/flux-ui`, Storybook_
 
 Based on the comprehensive component audit against the [Ant Design Component System](https://ant.design/components/overview):
+
 - **Current Coverage:** 34 mapped components (+ 4 unique Vialiq specialized components: `vi-masked-input`, `vi-animation`, `vi-chip`, `vi-context-menu`).
 - **Parity Gap:** 38 components missing across General, Layout, Navigation, Data Entry, Data Display, and Feedback.
 
 ### Phase 1: Tier 1 — Mission-Critical Enterprise & Clinical Core (Highest Priority)
+
 These components form the essential backbone for data-dense clinical, laboratory, and enterprise management applications.
 
 - [ ] **10.1 `vi-table`: Enterprise Data Grid & Table**
@@ -200,6 +212,13 @@ These components form the essential backbone for data-dense clinical, laboratory
   - [ ] **Row Expansion & Nested Tables:** Support expandable row sub-templates (`expandedRowRender`) for hierarchical records.
   - [ ] **Flux UI & Lit Component:** Implement `libs/flux-ui/components/_table.scss` and `libs/web-components/src/table/vi-table.ts`.
   - [ ] **Integration & Testing:** Wire with `<vi-pagination>`, write WDIO tests, and author Storybook examples.
+- [✅] **10.1 `vi-table`: Enterprise Data Grid & Table** _(Covered by `<vi-data-grid>` / AG Grid)_
+  - [✅] **Architecture & Schema:** Covered by AG Grid integration in `<vi-data-grid>` (`src/data-grid/`).
+  - [✅] **Virtualization & Performance:** Handled by AG Grid row/column virtualization.
+  - [✅] **Sticky Headers & Fixed Columns:** Handled by AG Grid pinned columns and sticky headers.
+  - [✅] **Row Expansion & Nested Tables:** Handled by AG Grid.
+  - [✅] **Flux UI & Lit Component:** Implemented in `src/data-grid/`.
+  - [✅] **Integration & Testing:** WDIO tests passing in `vi-data-grid.test.ts`.
 
 - [ ] **10.2 `vi-pagination`: Data Pagination & Paging Bar**
   - [ ] **Properties & Attributes:** `current`, `pageSize`, `total`, `pageSizeOptions` (`[10, 20, 50, 100]`), `showQuickJumper`, `showSizeChanger`, `showTotal`.
@@ -232,6 +251,7 @@ These components form the essential backbone for data-dense clinical, laboratory
 ---
 
 ### Phase 2: Tier 2 — Complex Hierarchies, Lists & Entity Displays
+
 High-value components for browsing hierarchies, managing entity cards, and inspecting data records.
 
 - [✅] **10.7 `vi-tree` & `vi-tree-select`: Hierarchical Tree & Tree Dropdown**
@@ -275,6 +295,7 @@ High-value components for browsing hierarchies, managing entity cards, and inspe
 ---
 
 ### Phase 3: Tier 3 — Structural Layout & Typography Foundation
+
 Components that establish page shells, typography consistency, and standard navigation dividers.
 
 - [x] **10.14 `vi-divider`: Visual Separator Rule**
@@ -308,6 +329,7 @@ Components that establish page shells, typography consistency, and standard navi
 ---
 
 ### Phase 4: Tier 4 — Specialized, Interactive & Polish Enhancements
+
 Niche enterprise utilities, interactive guides, and visual accents.
 
 - [ ] **10.20 `vi-tour`: Interactive Product Onboarding Walkthrough**
@@ -361,10 +383,12 @@ Niche enterprise utilities, interactive guides, and visual accents.
 ---
 
 ## 11. Database Architecture, Storage Scaling & Data Pipeline
-*Area: `backend/api`, `Vialiq.Infrastructure`, `Vialiq.Core`, MongoDB & SQL Server*
+
+_Area: `backend/api`, `Vialiq.Infrastructure`, `Vialiq.Core`, MongoDB & SQL Server_
 
 ### 11.1 Codelists & Enterprise Medical Reference Dictionaries
-*Area: `Vialiq.Core`, `Vialiq.Infrastructure`, `vialiq_reference_data`*
+
+_Area: `Vialiq.Core`, `Vialiq.Infrastructure`, `vialiq_reference_data`_
 
 - [ ] **Hierarchical & Cascading Codelists Engine**
   - [ ] Implement declarative parent-child codelist dependencies (e.g. Country &rarr; State &rarr; Hospital Site, or Organ System &rarr; Symptom &rarr; Severity).
@@ -380,7 +404,8 @@ Niche enterprise utilities, interactive guides, and visual accents.
   - [ ] Design search pipeline matching brand names, generic formulations, and active ingredients to standard Drug Record Numbers (DrugRecNo).
 
 ### 11.2 Core Domain BSON Schemas, Serialization Maps & .NET 9 Entities
-*Area: `backend/api/src/Vialiq.Core/Entities`, `backend/api/src/Vialiq.Infrastructure/Data`*
+
+_Area: `backend/api/src/Vialiq.Core/Entities`, `backend/api/src/Vialiq.Infrastructure/Data`_
 
 - [ ] **Clinical Data Document (`crf_entries`)**
   - [ ] Implement C# `CrfEntryEntity` supporting hierarchical layouts, nested repeating groups, and dynamic field dictionaries (`Dictionary<string, object?>`).
@@ -399,7 +424,8 @@ Niche enterprise utilities, interactive guides, and visual accents.
   - [ ] Bind cryptographic SHA-256 document hash (`TargetDocumentHash`) to prevent signature repudiation or retroactive tampering.
 
 ### 11.3 Liquibase Database Migration & Automated Study Provisioning Pipeline
-*Area: `backend/api`, `tools/liquibase`, DevOps*
+
+_Area: `backend/api`, `tools/liquibase`, DevOps_
 
 - [ ] **Liquibase MongoDB Engine Integration**
   - [ ] Configure `liquibase-mongodb` extension and master changelog runner (`db.changelog-master.xml` / JSON).
@@ -412,7 +438,8 @@ Niche enterprise utilities, interactive guides, and visual accents.
   - [ ] Establish zero-downtime forward migration patterns for live studies without exclusive database locks.
 
 ### 11.4 CDC Pipeline & Normalized SQL Server Reporting Warehouse (SDTM/SAS)
-*Area: `backend/cdc` (`Vialiq.CdcWorker`), SQL Server 2022+*
+
+_Area: `backend/cdc` (`Vialiq.CdcWorker`), SQL Server 2022+_
 
 - [ ] **`.NET 9 Vialiq.CdcWorker` Native Change-Stream Pipeline (ADR 004)**
   - [ ] Configure MongoDB Change Streams (`readConcern: "majority"`) to tail replica set Oplogs for all active study clusters with zero intermediate Kafka/Debezium brokers.
@@ -430,7 +457,8 @@ Niche enterprise utilities, interactive guides, and visual accents.
   - [ ] Upsert (`MERGE` / `SqlBulkCopy`) sanitized CDC batches directly into SQL Server columnstore tables for real-time SAS / R statistical analysis.
 
 ### 11.5 Operational Resilience, Backup SLAs & 25-Year FDA Archival Engine
-*Area: SRE, Cloud Infrastructure, Disaster Recovery*
+
+_Area: SRE, Cloud Infrastructure, Disaster Recovery_
 
 - [ ] **Continuous Point-In-Time Recovery (PITR)**
   - [ ] Configure automated MongoDB continuous Oplog streaming to immutable cloud storage (AWS S3 / Azure Blob).
@@ -446,7 +474,8 @@ Niche enterprise utilities, interactive guides, and visual accents.
     - [ ] Execute verified `db.dropDatabase()` to reclaim high-cost NVMe disk space.
 
 ### 11.6 Multi-Cluster Farm & Dynamic Site-Group Storage Engine (Scale 005 / 005-A)
-*Area: `Vialiq.Infrastructure.Data`, `Vialiq.Core.Interfaces`*
+
+_Area: `Vialiq.Infrastructure.Data`, `Vialiq.Core.Interfaces`_
 
 - [ ] **Polymorphic Storage Topology Contracts**
   - [ ] Implement `StorageTopologyManifest`, `StorageZoneConfig`, and `SiteRoutingRule` models in `Vialiq.Core`.
@@ -458,10 +487,12 @@ Niche enterprise utilities, interactive guides, and visual accents.
 ---
 
 ## 12. Web & API Enterprise Deployment Framework (Linux/K8s & Windows Server/IIS)
-*Area: `apps/shell`, `backend/api`, `tools/docker`, DevOps & SRE*
-*Specification:* [`docs/deployment/001-web-and-api-enterprise-deployment-framework.md`](../deployment/001-web-and-api-enterprise-deployment-framework.md) (`VIALIQ-DEPLOY-001`)
+
+_Area: `apps/shell`, `backend/api`, `tools/docker`, DevOps & SRE_
+_Specification:_ [`docs/deployment/001-web-and-api-enterprise-deployment-framework.md`](../deployment/001-web-and-api-enterprise-deployment-framework.md) (`VIALIQ-DEPLOY-001`)
 
 ### 12.1 Frontend Web Deployment (Angular Shell & Module Federation)
+
 - [ ] **GAMP 5 "Build Once, Deploy Everywhere" Manifest**
   - [ ] Implement dynamic runtime environment schema (`assets/env.json`) and loader in `apps/shell/src/main.ts` using `loadManifest()`.
   - [ ] Configure cache-control policies: immutable 1-year cache for hashed assets, `no-cache` for entrypoints (`index.html`, `remoteEntry.js`, `env.json`).
@@ -470,6 +501,7 @@ Niche enterprise utilities, interactive guides, and visual accents.
   - [ ] Create enterprise Windows Server IIS configuration (`dist/apps/shell/web.config`) with URL Rewrite rules, modern MIME mappings (`.woff2`, `.mjs`, `.json`), and Part 11 security headers.
 
 ### 12.2 Backend API Deployment (ASP.NET Core .NET 9 LTS)
+
 - [ ] **Linux Chiseled Non-Root Container Image**
   - [ ] Implement multi-stage Dockerfile (`backend/api/Dockerfile`) using `mcr.microsoft.com/dotnet/aspnet:9.0-noble-chiseled` (non-root UID 1654, zero shell, ~110 MB).
   - [ ] Configure Kubernetes liveness (`/healthz/live`), readiness (`/healthz/ready`), and startup (`/healthz/startup`) probes.
@@ -479,12 +511,15 @@ Niche enterprise utilities, interactive guides, and visual accents.
   - [ ] Add optional `Microsoft.Extensions.Hosting.WindowsServices` support for air-gapped standalone Windows Service deployments.
 
 ### 12.3 Full-Stack Local Development Orchestrator
+
 - [ ] **Unified Developer Compose Stack (`tools/docker/docker-compose.fullstack.yml`)**
   - [ ] Orchestrate Mongo 3-layer replica sets, Redis 7.2 Sentinel HA, .NET 9 Web API, and Nginx Web Shell with a single command.
   - [ ] Support developer host-native mode (`dotnet watch` and `nx serve`) alongside containerized services.
 
 ### 12.4 Enterprise Load Balancer, Ingress & Traffic Routing
-*Specification:* [`docs/deployment/002-load-balancer-ingress-and-traffic-routing-guide.md`](../deployment/002-load-balancer-ingress-and-traffic-routing-guide.md) (`VIALIQ-DEPLOY-002`)
+
+_Specification:_ [`docs/deployment/002-load-balancer-ingress-and-traffic-routing-guide.md`](../deployment/002-load-balancer-ingress-and-traffic-routing-guide.md) (`VIALIQ-DEPLOY-002`)
+
 - [ ] **Kubernetes Ingress Manifest (`k8s/vialiq-ingress.yaml`)**
   - [ ] Configure single ingress hostname with path-based routing (`/*`, `/api/*`, `/hubs/*`).
   - [ ] Implement EWMA (Exponentially Weighted Moving Average) least-connections balancing to prevent CDISC export calculation herd effects.
@@ -498,34 +533,30 @@ Niche enterprise utilities, interactive guides, and visual accents.
 ---
 
 ## 13. Deferred Review Comments & Non-Blocking Technical Enhancements
-*Policy: If a review comment or edge-case finding is technically sound but addressing it immediately creates scope bloat or blocks immediate deliverables, record it here rather than halting active work.*
+
+_Policy: If a review comment or edge-case finding is technically sound but addressing it immediately creates scope bloat or blocks immediate deliverables, record it here rather than halting active work._
 
 - [ ] **Redis Sentinel Entrypoint Script Extraction (Local Dev)**
-  - *Context:* `tools/docker/docker-compose.redis-ha.yml` currently uses in-container environment variables and inline `x-sentinel-bootstrap` anchor with `printf`/`sed`.
-  - *Enhancement:* Extract bootstrap logic into an external script (`tools/docker/sentinel-entrypoint.sh`) if Docker Compose YAML anchor complexity ever becomes cumbersome across additional environments.
-  - *Why Deferred:* Inline anchor is self-contained, eliminates Windows CRLF mount hazards, and passes 24/24 tests.
+  - _Context:_ `tools/docker/docker-compose.redis-ha.yml` currently uses in-container environment variables and inline `x-sentinel-bootstrap` anchor with `printf`/`sed`.
+  - _Enhancement:_ Extract bootstrap logic into an external script (`tools/docker/sentinel-entrypoint.sh`) if Docker Compose YAML anchor complexity ever becomes cumbersome across additional environments.
+  - _Why Deferred:_ Inline anchor is self-contained, eliminates Windows CRLF mount hazards, and passes 24/24 tests.
 - [ ] **Docker Compose Project Name Unification**
-  - *Context:* `docker-compose.3layer.yml` currently runs under default project name `docker` to preserve backward compatibility with existing developer containers.
-  - *Enhancement:* Consolidate project names via top-level `name: vialiq-infra` during a coordinated team volume reset.
-  - *Why Deferred:* Changing project names without scheduled team coordination causes container/volume duplication.
+  - _Context:_ `docker-compose.3layer.yml` currently runs under default project name `docker` to preserve backward compatibility with existing developer containers.
+  - _Enhancement:_ Consolidate project names via top-level `name: vialiq-infra` during a coordinated team volume reset.
+  - _Why Deferred:_ Changing project names without scheduled team coordination causes container/volume duplication.
 - [ ] **Multi-Tab Inactivity Synchronization (BroadcastChannel)**
-  - *Context:* `libs/platform-auth` includes a 15-minute session inactivity timer per FDA 21 CFR Part 11 § 11.10(a).
-  - *Enhancement:* Synchronize user activity timestamps across all open browser tabs for the same origin using a browser `BroadcastChannel('vialiq:session')`, so active work in one product tab (e.g. EDC) resets the idle timer in other open tabs (e.g. CTMS) before locking.
-  - *Why Deferred:* Initial single-tab timer is fully functional and compliant; multi-tab synchronization is an ergonomic enhancement to be added during post-baseline UI polish.
+  - _Context:_ `libs/platform-auth` includes a 15-minute session inactivity timer per FDA 21 CFR Part 11 § 11.10(a).
+  - _Enhancement:_ Synchronize user activity timestamps across all open browser tabs for the same origin using a browser `BroadcastChannel('vialiq:session')`, so active work in one product tab (e.g. EDC) resets the idle timer in other open tabs (e.g. CTMS) before locking.
+  - _Why Deferred:_ Initial single-tab timer is fully functional and compliant; multi-tab synchronization is an ergonomic enhancement to be added during post-baseline UI polish.
 - [ ] **GxP Reason-for-Change (HTTP 428) Challenge Granularity (Super Admin)**
-  - *Context:* FTS-004 defines HTTP 428 Precondition Required challenges for destructive actions (e.g. suspending a tenant, revoking admins, resetting MFA).
-  - *Enhancement:* Determine exact boundary between actions requiring a mandatory reason justification prompt (min 10 chars) versus non-destructive metadata patches (e.g. editing tenant display name).
-  - *Why Deferred:* Can be fine-tuned during Super Admin UI action polish; base HTTP 428 filter pattern is established.
+  - _Context:_ FTS-004 defines HTTP 428 Precondition Required challenges for destructive actions (e.g. suspending a tenant, revoking admins, resetting MFA).
+  - _Enhancement:_ Determine exact boundary between actions requiring a mandatory reason justification prompt (min 10 chars) versus non-destructive metadata patches (e.g. editing tenant display name).
+  - _Why Deferred:_ Can be fine-tuned during Super Admin UI action polish; base HTTP 428 filter pattern is established.
 - [ ] **Centralized Platform Logging & Observability Architecture (Audit, System, Error, Network)**
-  - *Context:* Enterprise SaaS generates diverse log streams (GxP compliance audit, application events, error telemetry, NGINX/WAF network access logs, distributed tracing).
-  - *Enhancement:* Conduct dedicated platform-wide architecture session covering unified log aggregation (OpenTelemetry, Serilog, Seq/Loki/CloudWatch), SIEM integration, retention policies, and centralized log querying.
-  - *Why Deferred:* Scoped out of Super Admin Phase 1 to prevent scope bloat. For Phase 1, applications write structured JSON to stdout and record GxP compliance events into `control_plane_audit`.
+  - _Context:_ Enterprise SaaS generates diverse log streams (GxP compliance audit, application events, error telemetry, NGINX/WAF network access logs, distributed tracing).
+  - _Enhancement:_ Conduct dedicated platform-wide architecture session covering unified log aggregation (OpenTelemetry, Serilog, Seq/Loki/CloudWatch), SIEM integration, retention policies, and centralized log querying.
+  - _Why Deferred:_ Scoped out of Super Admin Phase 1 to prevent scope bloat. For Phase 1, applications write structured JSON to stdout and record GxP compliance events into `control_plane_audit`.
 - [ ] **Session Inactivity Timeout, Access/Refresh Token Rotation & Re-Auth Experience**
-  - *Context:* User session expiration, JWT access token silent renewal, refresh token rotation (RTR), and idle timeout handling per FDA 21 CFR Part 11 § 11.10(a).
-  - *Enhancement:* Architect the exact re-authentication UX: in-place modal unlock overlay (freezing the background and preserving unsaved clinical form state) vs full route redirect to `/login?returnUrl=...`, along with token refresh buffer thresholds.
-  - *Why Deferred:* Deferred per user instruction so initial login wireframes, UI components, and authentication baseline can proceed without blocking on session lifecycle details.
-
-
-
-
-
+  - _Context:_ User session expiration, JWT access token silent renewal, refresh token rotation (RTR), and idle timeout handling per FDA 21 CFR Part 11 § 11.10(a).
+  - _Enhancement:_ Architect the exact re-authentication UX: in-place modal unlock overlay (freezing the background and preserving unsaved clinical form state) vs full route redirect to `/login?returnUrl=...`, along with token refresh buffer thresholds.
+  - _Why Deferred:_ Deferred per user instruction so initial login wireframes, UI components, and authentication baseline can proceed without blocking on session lifecycle details.
