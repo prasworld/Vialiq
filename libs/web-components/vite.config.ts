@@ -319,6 +319,22 @@ export default defineConfig({
         'list/index': path.resolve(__dirname, 'src/list/index.ts'),
         'tree/vi-tree': path.resolve(__dirname, 'src/tree/vi-tree.ts'),
         'tree/index': path.resolve(__dirname, 'src/tree/index.ts'),
+        'number-input/vi-number-input': path.resolve(
+          __dirname,
+          'src/number-input/vi-number-input.ts',
+        ),
+        'number-input/index': path.resolve(
+          __dirname,
+          'src/number-input/index.ts',
+        ),
+        'decimal-input/vi-decimal-input': path.resolve(
+          __dirname,
+          'src/decimal-input/vi-decimal-input.ts',
+        ),
+        'decimal-input/index': path.resolve(
+          __dirname,
+          'src/decimal-input/index.ts',
+        ),
         'content-switcher/vi-content-switcher': path.resolve(
           __dirname,
           'src/content-switcher/vi-content-switcher.ts',

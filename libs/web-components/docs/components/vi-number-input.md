@@ -2,8 +2,8 @@
 
 **Package:** `@vialiq/web-components/number-input`  
 **Element:** `<vi-number-input>`  
-**Status:** 🔲 Planned — Phase 2  
-**Flux UI base:** `libs/flux-ui/components/_input.scss` (shared base)
+**Status:** 🔲 Planned — Phase 1 (Roadmap item **10.3** in `docs/dev/to-do/to-do-task-list.md`)  
+**Flux UI base:** `libs/flux-ui/components/_number-input.scss` (forwarded in `_index.scss`, aligned with `_input.scss`)
 
 ---
 
@@ -68,9 +68,9 @@ Use `vi-number-input` instead of `vi-input type="number"` for all numeric clinic
 
 | Event | Type | Bubbles | Composed | Fires when |
 |-------|------|---------|---------|-----------|
-| `vialiq-input` | `CustomEvent<{value: number \| null}>` | ✅ | ✅ | Every keystroke |
-| `vialiq-change` | `CustomEvent<{value: number \| null}>` | ✅ | ✅ | Committed value |
-| `vialiq-step` | `CustomEvent<{direction: 'up' \| 'down'; value: number \| null}>` | ✅ | ✅ | Stepper button pressed |
+| `vi-number-input-input` | `CustomEvent<{value: number \| null}>` | ✅ | ✅ | Every keystroke |
+| `vi-number-input-change` | `CustomEvent<{value: number \| null}>` | ✅ | ✅ | Committed value |
+| `vi-number-input-step` | `CustomEvent<{direction: 'up' \| 'down'; value: number \| null}>` | ✅ | ✅ | Stepper button pressed |
 | `invalid` | `Event` (cancelable) | ❌ | — | `checkValidity()` fails |
 
 ---
@@ -108,13 +108,13 @@ Use `vi-number-input` instead of `vi-input type="number"` for all numeric clinic
 
 | Property | Default | Description |
 |----------|---------|-------------|
-| `--vi-number-input-unit-color` | `var(--vi-color-grey-500)` | Unit label colour |
-| `--vi-number-input-unit-font-size` | `13px` | Unit font size |
-| `--vi-number-input-stepper-size` | `28px` | Stepper button width |
-| `--vi-number-input-stepper-color` | `var(--vi-color-grey-600)` | Stepper icon colour |
-| `--vi-number-input-stepper-hover-bg` | `var(--vi-color-grey-100)` | Stepper hover background |
+| `--vi-number-input-unit-color` | `tokens.$text-secondary` | Unit label colour |
+| `--vi-number-input-unit-font-size` | `func.to-rem(13px)` | Unit font size |
+| `--vi-number-input-stepper-size` | `func.to-rem(28px)` | Stepper button width |
+| `--vi-number-input-stepper-color` | `tokens.$text-secondary` | Stepper icon colour |
+| `--vi-number-input-stepper-hover-bg` | `tokens.$layer-hover-01` | Stepper hover background |
 
-Plus all `--vi-input-*` tokens for the base input styling.
+Plus all `--vi-input-*` tokens for the base input styling. (Use `func.to-rem(...)` and semantic tokens per `.agents/rules/flux-ui-styling.md` and `.agents/rules/semantic-colors.md`.)
 
 ---
 
@@ -224,6 +224,21 @@ Default error messages (override via `validityMessage`):
   placeholder="0–10"
 ></vi-number-input>
 ```
+
+---
+
+## Implementation Plan
+
+1. **Flux UI styles:** Create `libs/flux-ui/components/_number-input.scss` (forwarded in `libs/flux-ui/components/_index.scss`) using `func.to-rem(...)` and semantic tokens wrapped in `--vi-number-input-*` CSS custom properties.
+2. **Web Component (`libs/web-components/src/number-input/`):**
+   - `vi-number-input.ts`: Extend `ValidityMixin(FocusableMixin(ViElement))`, track parent `<fieldset disabled>` via separate `@state() _fieldsetDisabled`, reuse `<vi-icon>` for steppers, emit `vi-number-input-input` / `vi-number-input-change` / `vi-number-input-step`, support `stepUp(n?)` / `stepDown(n?)` and keyboard shortcuts (`ArrowUp`/`ArrowDown`, `PageUp`/`PageDown`, `Home`/`End`).
+   - `vi-number-input.scss`: Import/wrap Flux UI base styles.
+   - `index.ts`: Export `ViNumberInput` and public types.
+3. **Exports:** Wire `./number-input` and `./number-input/vi-number-input` in `libs/web-components/src/index.ts`, `libs/web-components/vite.config.ts`, and `libs/web-components/package.json`.
+4. **Tests & Stories:**
+   - `vi-number-input.stories.ts`: Weight, BP, Lab precision, Disabled, Read-only, Validation, No Steppers.
+   - `vi-number-input.test.ts`: Defaults, precision formatting, min/max validation & clamping, steppers, keyboard nav, form reset, fieldset disabled, events, and axe a11y.
+5. **Docs:** Update `docs/dev/to-do/to-do-task-list.md` (`10.3`) and `libs/web-components/README.md` once verified.
 
 ---
 

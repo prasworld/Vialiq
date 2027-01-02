@@ -3499,6 +3499,86 @@ Hierarchical tree view (`<vi-tree>`) supporting expand/collapse, single & multip
 
 ---
 
+### Number Input ([vi-number-input](./src/number-input/vi-number-input.ts))
+
+Form-associated numeric stepper input (`<vi-number-input>`) with `ElementInternals` support, inline unit display, precision rounding, range validation, cursor-aware `decimal-step` stepping, keyboard shortcuts, and WAI-ARIA spinbutton semantics.
+
+#### Properties & Attributes
+
+| Attribute | Property | Type | Default | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `value` | `value` | `number \| null` | `null` | Current numeric value. |
+| `name` | `name` | `string` | `''` | Form field name submitted via `ElementInternals`. |
+| `min` | `min` | `number \| undefined` | `undefined` | Minimum allowed value. |
+| `max` | `max` | `number \| undefined` | `undefined` | Maximum allowed value. |
+| `step` | `step` | `number` | `1` | Step increment/decrement (integer part when `decimal-step` is set). |
+| `decimal-step` | `decimalStep` | `number \| undefined` | `undefined` | Optional step increment/decrement when cursor is on the fractional part (after `.`). |
+| `precision` | `precision` | `number` | `0` | Decimal places displayed and rounded to. |
+| `unit` | `unit` | `string` | `''` | Inline unit label (e.g. `kg`, `mmHg`, `mg`). |
+| `placeholder` | `placeholder` | `string` | `''` | Input placeholder text. |
+| `disabled` | `disabled` | `boolean` | `false` | Disables the control (also inherits from `<fieldset disabled>`). |
+| `required` | `required` | `boolean` | `false` | Marks the field as required. |
+| `readonly` | `readonly` | `boolean` | `false` | Makes the control read-only. |
+| `show-steppers` | `showSteppers` | `boolean` | `true` | Shows increment/decrement stepper buttons. |
+| `status` | `status` | `ControlStatus` | `'default'` | Validation state (`'default' \| 'valid' \| 'invalid'`). |
+| `validity-message` | `validityMessage` | `string` | `''` | Validation message text. |
+| `accessible-name` | `accessibleName` | `string` | `''` | Label forwarded to the inner input (unit is appended automatically). |
+
+#### Events
+
+- `vi-number-input-input`: `{ value: number | null }` (every keystroke)
+- `vi-number-input-change`: `{ value: number | null }` (committed value or step)
+- `vi-number-input-step`: `{ direction: 'up' | 'down'; value: number | null }` (stepper button or step key)
+
+#### Slots
+
+- `prefix`: Content before the numeric input.
+- `suffix`: Content after the numeric input (before the unit).
+- `helper`: Persistent helper text linked via `aria-describedby`.
+
+#### CSS Parts
+
+`field`, `prefix`, `input`, `unit`, `suffix`, `stepper-up`, `stepper-down`, `helper`, `validation`
+
+#### CSS Custom Properties
+
+| Property | Default | Description |
+| :--- | :--- | :--- |
+| `--vi-number-input-unit-color` | `tokens.$text-secondary` | Unit label text color. |
+| `--vi-number-input-unit-font-size` | `func.to-rem(13px)` | Unit label font size. |
+| `--vi-number-input-stepper-size` | `func.to-rem(28px)` | Width of stepper buttons. |
+| `--vi-number-input-stepper-color` | `tokens.$text-secondary` | Stepper icon color. |
+| `--vi-number-input-stepper-hover-bg` | `tokens.$layer-hover-01` | Stepper hover background color. |
+
+Plus `--vi-input-*` base tokens (`--vi-input-height`, `--vi-input-bg`, `--vi-input-border-color`, `--vi-input-radius`, `--vi-input-color`, `--vi-input-font-size`, etc.).
+
+#### Accessibility & Gotchas
+
+- **Spinbutton semantics:** Exposes `aria-valuemin`, `aria-valuemax`, `aria-valuenow`, `aria-required`, `aria-invalid`, and `aria-describedby` (linking helper/validation). Unit span is `aria-hidden="true"` while the unit is included in the input's `aria-label`.
+- **Keyboard shortcuts:** `ArrowUp`/`ArrowDown` (±1 step), `PageUp`/`PageDown` (±10 steps), `Home`/`End` (`min`/`max`). Stepper buttons use `tabindex="-1"` with `aria-label="Increase value"` / `"Decrease value"`.
+- **Cursor-aware `decimal-step`:** When `decimal-step` is set, the inner input switches to `type="text" inputmode="decimal" role="spinbutton"` so `selectionStart` works reliably across browsers, and cursor position is preserved after stepping.
+- **Form support:** Participates in `FormData` submission, `form.reset()`, constraint validation, and parent `<fieldset disabled>` toggling via `ElementInternals`.
+
+#### Usage Example
+
+```html
+<vi-number-input
+  accessible-name="Dosage"
+  name="dosage"
+  min="0"
+  max="100"
+  step="1"
+  decimal-step="0.01"
+  precision="2"
+  unit="mg"
+  .value=${12.34}
+>
+  <span slot="helper">Step by 1 on integer part or 0.01 on fraction.</span>
+</vi-number-input>
+```
+
+---
+
 ## Storybook
 
 The project uses **Storybook 10** with the `@storybook/web-components-vite` framework.

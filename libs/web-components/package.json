@@ -340,6 +340,22 @@
       "types": "./tree/vi-tree.d.ts",
       "default": "./tree/vi-tree.js"
     },
+    "./number-input": {
+      "types": "./number-input/index.d.ts",
+      "default": "./number-input/index.js"
+    },
+    "./number-input/vi-number-input": {
+      "types": "./number-input/vi-number-input.d.ts",
+      "default": "./number-input/vi-number-input.js"
+    },
+    "./decimal-input": {
+      "types": "./decimal-input/index.d.ts",
+      "default": "./decimal-input/index.js"
+    },
+    "./decimal-input/vi-decimal-input": {
+      "types": "./decimal-input/vi-decimal-input.d.ts",
+      "default": "./decimal-input/vi-decimal-input.js"
+    },
     "./list/vi-list": {
       "types": "./list/vi-list.d.ts",
       "default": "./list/vi-list.js"
@@ -519,6 +535,8 @@
     "kebab-menu/",
     "list/",
     "tree/",
+    "number-input/",
+    "decimal-input/",
     "upload/",
     "content-switcher/",
     "masked-input/",

@@ -1,0 +1,190 @@
+/**
+ * Number Input component base styles.
+ *
+ * Host-agnostic foundation for numeric stepper inputs (`vi-number-input`).
+ * Uses Flux UI semantic tokens and `func.to-rem()` exclusively for light/dark parity.
+ */
+
+@use '../styles/variables' as tokens;
+@use '../styles/functions' as func;
+
+@layer components {
+  .vi-number-input {
+    display: flex;
+    flex-direction: column;
+    gap: #{tokens.$spacing-xs};
+    width: 100%;
+    box-sizing: border-box;
+    font-family: var(--vi-input-font-family, #{tokens.$font-family-base});
+  }
+
+  .vi-number-input__control {
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+    min-height: var(--vi-input-height, #{func.to-rem(36px)});
+    box-sizing: border-box;
+    background-color: var(--vi-input-bg, #{tokens.$layer-01});
+    border: #{tokens.$border-width-thin} solid
+      var(--vi-input-border-color, #{tokens.$border-02});
+    border-radius: var(--vi-input-radius, #{tokens.$border-radius-sm});
+    overflow: hidden;
+    transition:
+      border-color 150ms ease,
+      box-shadow 150ms ease;
+
+    &:hover:not(.vi-number-input__control--disabled) {
+      border-color: var(--vi-input-border-hover, #{tokens.$border-03});
+    }
+
+    &:focus-within:not(.vi-number-input__control--disabled) {
+      border-color: var(--vi-focus, #{tokens.$focus});
+      box-shadow: 0 0 0 #{func.to-rem(1px)} var(--vi-focus, #{tokens.$focus});
+    }
+
+    &--invalid {
+      border-color: var(--vi-color-error, #{tokens.$color-error});
+
+      &:focus-within:not(.vi-number-input__control--disabled) {
+        border-color: var(--vi-color-error, #{tokens.$color-error});
+        box-shadow: 0 0 0 #{func.to-rem(1px)}
+          var(--vi-color-error, #{tokens.$color-error});
+      }
+    }
+
+    &--valid {
+      border-color: var(--vi-color-success, #{tokens.$color-success});
+    }
+
+    &--disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      background-color: var(--vi-input-disabled-bg, #{tokens.$layer-02});
+    }
+
+    &--readonly {
+      background-color: var(--vi-input-readonly-bg, #{tokens.$layer-02});
+    }
+  }
+
+  .vi-number-input__prefix,
+  .vi-number-input__suffix {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 #{tokens.$spacing-xs};
+    color: var(--vi-input-affix-color, #{tokens.$text-secondary});
+    font-size: var(--vi-input-font-size, #{tokens.$font-size-sm});
+    flex-shrink: 0;
+  }
+
+  .vi-number-input__input {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+    margin: 0;
+    padding: #{func.to-rem(6px)} #{tokens.$spacing-sm};
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--vi-input-color, #{tokens.$text-primary});
+    font-family: inherit;
+    font-size: var(--vi-input-font-size, #{tokens.$font-size-sm});
+    line-height: #{tokens.$line-height-normal};
+    appearance: textfield;
+    -moz-appearance: textfield;
+
+    &::placeholder {
+      color: var(--vi-input-placeholder, #{tokens.$text-disabled});
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+    }
+
+    // Hide browser-native number spinners
+    &::-webkit-outer-spin-button,
+    &::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+  }
+
+  .vi-number-input__unit {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 #{tokens.$spacing-xs};
+    color: var(--vi-number-input-unit-color, #{tokens.$text-secondary});
+    font-size: var(--vi-number-input-unit-font-size, #{func.to-rem(13px)});
+    user-select: none;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .vi-number-input__steppers {
+    display: flex;
+    flex-direction: column;
+    border-left: #{tokens.$border-width-thin} solid
+      var(--vi-input-border-color, #{tokens.$border-02});
+    flex-shrink: 0;
+  }
+
+  .vi-number-input__stepper {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 50%;
+    width: var(--vi-number-input-stepper-size, #{func.to-rem(28px)});
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--vi-number-input-stepper-color, #{tokens.$text-secondary});
+    cursor: pointer;
+    transition: background-color 120ms ease;
+
+    &:first-child {
+      border-bottom: #{tokens.$border-width-thin} solid
+        var(--vi-input-border-color, #{tokens.$border-02});
+    }
+
+    &:hover:not(:disabled) {
+      background-color: var(
+        --vi-number-input-stepper-hover-bg,
+        #{tokens.$layer-hover-01}
+      );
+      color: var(--vi-input-color, #{tokens.$text-primary});
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    &:focus-visible {
+      outline: #{tokens.$border-width-base} solid
+        var(--vi-focus, #{tokens.$focus});
+      outline-offset: -2px;
+    }
+  }
+
+  .vi-number-input__helper {
+    font-size: #{tokens.$font-size-xs};
+    color: #{tokens.$text-secondary};
+  }
+
+  .vi-number-input__validation {
+    font-size: #{tokens.$font-size-xs};
+    color: var(--vi-color-error, #{tokens.$color-error});
+
+    &--valid {
+      color: var(--vi-color-success, #{tokens.$color-success});
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .vi-number-input__control,
+    .vi-number-input__stepper {
+      transition: none;
+    }
+  }
+}
